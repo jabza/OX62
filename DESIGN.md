@@ -262,9 +262,9 @@ Each front button shows its own five actions along the bottom of the screen. The
 | Waterfall | Switches between 2D and 3D |
 | Memory | Saves the VFO to Memories |
 
-**APP** opens the 12 apps. The row underneath is four quick switches, with Settings always last: Wi-Fi, Bluetooth, MCP, RX only, Settings.
+**APP** opens the 12 apps. The row underneath is four quick switches, then Go to frequency: Wi-Fi, Bluetooth, MCP, RX only, Go to frequency.
 
-One of these five will become **Go to frequency**, which opens a number pad. Without it, only the hand microphone could type a frequency. Which one makes way is [still to decide](#15-still-to-decide).
+**Go to frequency** opens a number pad. Without it, only the hand microphone could type a frequency. Settings isn't in this row, because it's already one of the 12 apps just above.
 
 **KEY** is for sending Morse: Speed, Key type, Tone, Tone volume and Break-in. Iambic mode and the dot/dash ratio are in Settings.
 
@@ -516,7 +516,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 
 ## 15. Still to decide
 
-1. **Go to frequency.** Which of the five under APP makes way for it, and how its number pad looks.
+1. **The number pad.** How it looks, and what its five actions are.
 2. **Stock's other settings.** Each one needs a yes or no. The main ones are listening on one VFO while transmitting on the other (split), moving only where you transmit (XIT), speech compression, the tone controls, the microphone choice, and the hand microphone's F1 to F3 buttons.
 3. **Languages.** Which ones come with the first version.
 4. **Inside each app.** The 12 apps are agreed, but not yet what each of their screens looks like.
