@@ -458,7 +458,7 @@ There are 19 apps on two pages, in this order. The first page has the ones you'd
 
 **Morse** opens on a list in plain words:
 
-- **Chat** shows the words as they're sent. Underneath are three things you can say back: "Answer them", "Give a report" and "Say goodbye", with your callsign already filled in. After the goodbye, the last one saves the contact in Logbook. The line at the bottom says in words what's going on.
+- **Chat** shows the words as they're sent. Underneath are three things you can say back: "Answer them", "Give a report" and "Say goodbye", with your callsign already filled in. After the goodbye, the last one saves the contact in Logbook. The line at the bottom says in words what's going on. When somebody has finished a message, it says that in plain English too: "GE TNX FER CALL UR RST 579" becomes "Good evening, thanks for the call, your report is 579".
 - **Learn the letters, Write what you hear, Callsign game** and **Send freely** are for practice, and never transmit. They keep your scores, so you get more of what you find hard.
 
 **Morse on the main screen.** When you tune into the Morse part of a band, the radio goes to CW by itself. Stop on somebody who's sending, and a box of three lines shows their words, scrolling as more comes in. How fast they send is in the bar at the top, between the band and the frequency. With only noise there's no box at all. It goes when you tune on.
