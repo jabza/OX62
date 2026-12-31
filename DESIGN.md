@@ -578,7 +578,7 @@ It follows the Broadcasts app in OpenX6X00 closely:
 - **If others hear a band and you don't,** it says so, because the reason may be your antenna.
 - **View: Map** shows how far the chosen band reaches. A filled dot is a station you hear, and a ring is one that others hear. The part of the world in daylight is a little lighter.
 - **With no internet,** you still have what you hear and the forecast.
-- **Show: Beacons** has 18 transmitters around the world that send at fixed times. **Hear beacons** listens for each of them in turn, on five bands, and shows how strong each one is. It takes 15 minutes to try them all. **Listen to** goes with the one you've chosen from band to band.
+- **List: Beacons** has 18 transmitters around the world that send at fixed times. **Hear beacons** listens for each of them in turn, on five bands, and shows how strong each one is. It takes 15 minutes to try them all. **Listen to** goes with the one you've chosen from band to band.
 
 ### Inside Activity
 
