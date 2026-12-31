@@ -740,6 +740,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 | Internet voice apps, such as Zello, EchoLink and DMR | They don't use the radio |
 | Internet radio | A phone or computer does it better |
 | Winlink mail | No clear need |
+| Telling you when a station comes on air | Not needed. Broadcasts already shows when it's next on |
 | Recording video of the screen | Not in version 1.0. It keeps the processor busy and fills the card, and a screenshot is usually enough |
 | Setting the clock from FT8 stations | The other ways cover it |
 | Stock's remote control over Wi-Fi (WFSERVER), and others like it | The USB cable does this job, and only the web page and Claude can get in over a network |
