@@ -1,4 +1,4 @@
-From 43f7450815a1feffd9a45d1797b341d72ed3ba93 Mon Sep 17 00:00:00 2001
+From 34d44d29229bae54bda657bc6e8b89f6273f55ec Mon Sep 17 00:00:00 2001
 From: Angelos Oikonomopoulos <angelos@igalia.com>
 Date: Fri, 27 Nov 2026 20:04:33 -0800
 Subject: [PATCH] [2.52][BBQJIT] Use correct location in BBQJIT::addRefI31

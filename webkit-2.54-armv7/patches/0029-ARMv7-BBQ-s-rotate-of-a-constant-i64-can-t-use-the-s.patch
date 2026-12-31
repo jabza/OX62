@@ -1,4 +1,4 @@
-From dac2e28418e1b2b1c63473915544891fb841b189 Mon Sep 17 00:00:00 2001
+From 78406f54c445f8afff07598092d43c7f0acf73e6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 22:42:28 +0000
 Subject: [PATCH] [ARMv7] BBQ's rotate of a constant i64 can't use the shift's

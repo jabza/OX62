@@ -1,4 +1,4 @@
-From 21cef7b470990dc00956e829478cd5a0ee65d557 Mon Sep 17 00:00:00 2001
+From ba5fdc9889c78ef26d33a8f6c61e23a8d0d8e677 Mon Sep 17 00:00:00 2001
 From: Angelos Oikonomopoulos <angelos@igalia.com>
 Date: Thu, 5 Nov 2026 04:42:16 -0800
 Subject: [PATCH] [2.52][32-bit] Available memory calculation can overflow

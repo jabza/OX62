@@ -1,4 +1,4 @@
-From ee59ed76f1ec9d1957a12bb158698329d5020e12 Mon Sep 17 00:00:00 2001
+From 88d26eff4e0a447e06334f28c9d149d14e8e3224 Mon Sep 17 00:00:00 2001
 From: Angelos Oikonomopoulos <angelos@igalia.com>
 Date: Wed, 9 Dec 2026 06:32:41 -0800
 Subject: [PATCH] [2.52][LLInt][32-bits] Fix tag check in

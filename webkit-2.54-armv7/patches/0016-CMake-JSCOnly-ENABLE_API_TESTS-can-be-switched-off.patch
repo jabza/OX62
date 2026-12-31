@@ -1,4 +1,4 @@
-From 75bb48f243ae0de8b7bfc754c87fb173ce1e10d5 Mon Sep 17 00:00:00 2001
+From 4657f178112b06c40ad3ff8cb2b8893190fe8b9f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 20:23:04 +0000
 Subject: [PATCH] [CMake] JSCOnly: ENABLE_API_TESTS can be switched off

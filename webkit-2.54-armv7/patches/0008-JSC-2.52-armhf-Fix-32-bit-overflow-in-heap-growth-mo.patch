@@ -1,4 +1,4 @@
-From afc333747b1a4ea246c4af7c480258d9c4aced32 Mon Sep 17 00:00:00 2001
+From 6bf17a2dc40956fd1b2cbfddfdc93ebb54c2765a Mon Sep 17 00:00:00 2001
 From: Angelos Oikonomopoulos <angelos@igalia.com>
 Date: Wed, 9 Dec 2026 06:07:03 -0800
 Subject: [PATCH] [JSC][2.52][armhf] Fix 32-bit overflow in heap growth mode

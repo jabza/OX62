@@ -1,4 +1,4 @@
-From a983eaaf52d36f172d916d8815213d966f43b6b1 Mon Sep 17 00:00:00 2001
+From ada2b0da8fe0a9d70ef6083d8360cffd881b64d6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 21:17:35 +0000
 Subject: [PATCH] [JSC] A build can insist on compiled JavaScript and

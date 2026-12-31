@@ -1,4 +1,4 @@
-From c3491a5557e39d151934ec29c29eb30e64d0984a Mon Sep 17 00:00:00 2001
+From 6ec76149fb5442b07de30b0eee39d3dd4a1eabf0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 21:17:32 +0000
 Subject: [PATCH] [ARMv7] CheckPrivateBrand's base is a cell now

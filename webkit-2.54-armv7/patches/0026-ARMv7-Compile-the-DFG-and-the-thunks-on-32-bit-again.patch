@@ -1,4 +1,4 @@
-From 0a5e82941ae13c19667c0e10144122f04657eed8 Mon Sep 17 00:00:00 2001
+From e89454263c7dc6bb78821ec3c48d6d3315cadd22 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 21:35:45 +0000
 Subject: [PATCH] [ARMv7] Compile the DFG and the thunks on 32-bit again

@@ -1,4 +1,4 @@
-From d6bcce8ab25b10d9ebd56f8aef9e8f54d9c5f82a Mon Sep 17 00:00:00 2001
+From 8e1a47b2de74f94f5dedb81d861c994d59e47540 Mon Sep 17 00:00:00 2001
 From: Angelos Oikonomopoulos <angelos@igalia.com>
 Date: Wed, 9 Dec 2026 06:03:20 -0800
 Subject: [PATCH] [2.52][Yarr][armhf] Account for the prologueStackPointerDelta

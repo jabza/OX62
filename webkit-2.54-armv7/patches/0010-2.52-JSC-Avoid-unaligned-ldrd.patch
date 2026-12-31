@@ -1,4 +1,4 @@
-From f2084b59205c06eebdefdb8937f42f78b0a7d0b8 Mon Sep 17 00:00:00 2001
+From a00a404dbd725f7419b8f9d3af743e43db373ac1 Mon Sep 17 00:00:00 2001
 From: Angelos Oikonomopoulos <angelos@igalia.com>
 Date: Wed, 9 Dec 2026 06:23:53 -0800
 Subject: [PATCH] [2.52][JSC] Avoid unaligned ldrd

@@ -1,4 +1,4 @@
-From 60bb4105859ab2dc015d58176aec1e8aa00d3cc2 Mon Sep 17 00:00:00 2001
+From 7f9acbbd37b1d07531a2f4fab0a8daf7e51a314d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 21:10:04 +0000
 Subject: [PATCH] [ARMv7] BBQ needs a few helpers of B3 without B3

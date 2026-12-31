@@ -1,4 +1,4 @@
-From 674e001366b74a03a7ae348c88a17cf1c300d95b Mon Sep 17 00:00:00 2001
+From 9a04b20bde472382f25a6a61d7fa805275adc20f Mon Sep 17 00:00:00 2001
 From: Angelos Oikonomopoulos <angelos@igalia.com>
 Date: Wed, 9 Dec 2026 06:34:29 -0800
 Subject: [PATCH] [2.52][Yarr][armhf] Fix register corruption on armhf

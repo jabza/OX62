@@ -6,14 +6,15 @@ let seed; const R = (n) => { seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) 
 const P = (...a) => a[R(a.length)];
 const lit = () => P('0', '1', '-1', '2', '3', '7', '31', '32', '255', '65536', '1000003', '2147483647', '-2147483648', '4294967295', '0.5', '-0', '1.5', '5.42', '1e10', '9007199254740991', '1e300', 'NaN', 'Infinity', 'true', 'null', 'undefined', '"a"', '"12"', '""', '12n', '"xyz"', '-7n', '123456789012345678901234567890n');
 const V = () => P('a', 'b', 'c', 'd', 'x', 'y');
-const bin = () => P('+', '+', '-', '-', '*', '*', '/', '%', '&', '|', '^', '<<', '>>', '>>>', '**'), cmp = () => P('<', '<=', '>', '>=', '==', '!=', '===', '!==');
+const bin = () => P('+', '+', '-', '-', '*', '*', '/', '%', '&', '|', '^', '>>', '>>>'), cmp = () => P('<', '<=', '>', '>=', '==', '!=', '===', '!==');
 const prop = () => P('p', 'q', 'r', 's', 'length');
 function E(d) {
     if (d <= 0) return P(V, V, V, lit)();
     const e = () => E(d - 1);
-    switch (R(30)) {
+    switch (R(31)) {
     case 0: case 1: case 2: case 3: case 4: case 5: return `S(() => ${e()} ${bin()} ${e()})`;
-    case 6: case 7: case 8: return `(N(${e()}) ${P('+', '-', '*', '/', '%', '&', '|', '^', '<<', '>>', '>>>')} N(${e()}))`;
+    case 30: return `S(() => { const l = ${e()}, r = ${e()}; return l << (typeof r === 'bigint' ? r & 63n : r); })`;
+    case 6: case 7: case 8: return `(N(${e()}) ${P('+', '-', '*', '/', '%', '&', '|', '^', '<<', '>>', '>>>', '**')} N(${e()}))`;
     case 9: case 10: return `(${e()} ${cmp()} ${e()})`.replace(/^/, 'C(() => ') + ')';
     case 11: return `(${e()} ? ${e()} : ${e()})`;
     case 12: return `Math.${P('floor', 'ceil', 'round', 'trunc', 'abs', 'sqrt', 'sign', 'fround', 'clz32')}(N(${e()}))`;

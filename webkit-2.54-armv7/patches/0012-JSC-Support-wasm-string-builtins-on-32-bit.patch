@@ -1,4 +1,4 @@
-From 823c7a5e51dc71a748bd67e60e528125c8483772 Mon Sep 17 00:00:00 2001
+From b7821290b80a90d4b78bee6fd688ce21ef3a976f Mon Sep 17 00:00:00 2001
 From: "Mikhail R. Gadelha" <mikhail@igalia.com>
 Date: Wed, 9 Dec 2026 06:31:53 -0800
 Subject: [PATCH] [JSC] Support wasm string builtins on 32-bit

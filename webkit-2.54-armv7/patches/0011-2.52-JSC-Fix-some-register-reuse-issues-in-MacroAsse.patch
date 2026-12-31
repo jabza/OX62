@@ -1,4 +1,4 @@
-From 60a98efb40cf19a09cfc30564a0045b851e8c04d Mon Sep 17 00:00:00 2001
+From dad38a0c9f1a15a9a0ad9fa211385a2c500c9e78 Mon Sep 17 00:00:00 2001
 From: Angelos Oikonomopoulos <angelos@igalia.com>
 Date: Wed, 9 Dec 2026 06:31:08 -0800
 Subject: [PATCH] [2.52][JSC] Fix some register-reuse issues in

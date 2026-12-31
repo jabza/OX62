@@ -1,4 +1,4 @@
-From a274ce736b4f508b7c468899cad557fe37bd0c8c Mon Sep 17 00:00:00 2001
+From 5ae347ee7c3426a3273eb07c53ec51ebbb1cb4d8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 22:48:37 +0000
 Subject: [PATCH] [ARMv7] BBQ's slow paths save and restore both halves of

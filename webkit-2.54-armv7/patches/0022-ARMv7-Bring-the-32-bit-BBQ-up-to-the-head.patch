@@ -1,4 +1,4 @@
-From f367c635e026af7b27e4002f07a426e16c3b8155 Mon Sep 17 00:00:00 2001
+From f1ce6d8e9f67f678768e37a799d403bab31c28f0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 21:10:07 +0000
 Subject: [PATCH] [ARMv7] Bring the 32-bit BBQ up to the head

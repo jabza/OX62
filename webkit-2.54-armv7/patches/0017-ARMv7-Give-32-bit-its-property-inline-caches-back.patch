@@ -1,4 +1,4 @@
-From 03e06ebe420662f25413868958156833e0e55e83 Mon Sep 17 00:00:00 2001
+From e84c2698ef4f207ae94b2d3c7b5e24342cce2302 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 21:09:53 +0000
 Subject: [PATCH] [ARMv7] Give 32-bit its property inline caches back

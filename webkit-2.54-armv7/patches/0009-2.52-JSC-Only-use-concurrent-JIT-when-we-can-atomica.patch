@@ -1,4 +1,4 @@
-From 60be97cb43991750623e076ef86b88f63e970f37 Mon Sep 17 00:00:00 2001
+From 4d11e4927ea0d19d70a338a2aa13282e0049723d Mon Sep 17 00:00:00 2001
 From: Angelos Oikonomopoulos <angelos@igalia.com>
 Date: Wed, 9 Dec 2026 06:20:05 -0800
 Subject: [PATCH] [2.52][JSC] Only use concurrent JIT when we can atomically

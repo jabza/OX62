@@ -1,4 +1,4 @@
-From bf25dcc1cb2030b8f8664d16eeb14ae0d67bade4 Mon Sep 17 00:00:00 2001
+From ff749d6d548dfaf0afede4183d998871b096bcb1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 20:18:08 +0000
 Subject: [PATCH] [ARMv7] Don't build B3

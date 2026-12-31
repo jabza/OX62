@@ -1,4 +1,4 @@
-From 1005b87ff35aefe3f65a9dcf9cf307e1481afc48 Mon Sep 17 00:00:00 2001
+From 7d1a02a6e9d8a49413f392179dffddb38e352d21 Mon Sep 17 00:00:00 2001
 From: Angelos Oikonomopoulos <angelos@igalia.com>
 Date: Wed, 9 Dec 2026 06:35:13 -0800
 Subject: [PATCH] [2.52][32-bit][bmalloc] Fix pathological behavior in

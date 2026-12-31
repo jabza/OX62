@@ -1,4 +1,4 @@
-From d7b03fd934446e21823e3788acc231eacc6bf2d9 Mon Sep 17 00:00:00 2001
+From ad4d095d807013f26945f35dbfbd876272f5f160 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 20:16:55 +0000
 Subject: [PATCH] [ARMv7] Switch the JIT on again

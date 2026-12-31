@@ -1,4 +1,4 @@
-From f3f0f1897258d43c90df8a7dbcfab95ea6e7dadc Mon Sep 17 00:00:00 2001
+From d0dd7870239fc3bc1d33817ea62a3ac9e63ae1b2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 22:42:28 +0000
 Subject: [PATCH] [ARMv7] BBQ's select has to choose both halves of a 64-bit

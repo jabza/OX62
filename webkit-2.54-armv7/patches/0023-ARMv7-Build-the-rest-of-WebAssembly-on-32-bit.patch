@@ -1,4 +1,4 @@
-From fda2745777301515d1b973bdb99b39fdafea0be2 Mon Sep 17 00:00:00 2001
+From 3fa935f0b2e598699b2af692c652b771fa28d5ad Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 21:10:10 +0000
 Subject: [PATCH] [ARMv7] Build the rest of WebAssembly on 32-bit

@@ -6,7 +6,7 @@ WPE WebKit and WebKitGTK 2.54 switched the JavaScript compilers off on ARMv7 and
 
 ## The patches
 
-30 patches on `webkitglib/2.54` at `5bc83b47b348071004f7a448ad3b07b684ffebe4` (2.54.6 and a few fixes). 12 of them are fixes by WebKit's own 32-bit developers, cherry-picked from `webkitglib/2.52` with their authors and links kept.
+31 patches on `webkitglib/2.54` at `5bc83b47b348071004f7a448ad3b07b684ffebe4` (2.54.6 and a few fixes). 12 of them are fixes by WebKit's own 32-bit developers, cherry-picked from `webkitglib/2.52` with their authors and links kept.
 
 | Patches | What they do |
 |---|---|
@@ -19,6 +19,7 @@ WPE WebKit and WebKitGTK 2.54 switched the JavaScript compilers off on ARMv7 and
 | 0025 | `-DOX62_NEVER_C_LOOP=ON` stops the build if the C loop is on or a compiler is off |
 | 0026 | The rest that is needed to compile the DFG and the thunks |
 | 0027 to 0030 | Mistakes the WebAssembly tests found: 32-bit addresses, and both halves of 64-bit values in `select`, `rotl`/`rotr` and the slow paths |
+| 0031 | Loads aligned pairs with one instruction again: 59 instead of 70 instructions a turn in a small loop with one load and one store |
 
     git clone --branch webkitglib/2.54 https://github.com/WebKit/WebKit.git webkit
     cd webkit && git checkout 5bc83b47b348071004f7a448ad3b07b684ffebe4
@@ -32,28 +33,31 @@ All with `clang-18 -O2`, `-mcpu=cortex-a7`, Thumb-2, hard float.
 
 | Test | Patches | Result |
 |---|---|---|
-| `JSTests/stress`, every 20th file, default and eager options | 0001 to 0026 | 261 files, all pass. **Not repeated since** |
-| `JSTests/wasm` (11 folders), every 5th file, default and eager | 0001 to 0029 | 130 of 142 files pass, 12 fail |
+| `JSTests/stress`, every 20th file, default and eager options | 0001 to 0026 | 261 files, all pass. **Being repeated on the last patches** |
+| `JSTests/wasm` (11 folders), every 5th file, default and eager | 0001 to 0029 | 130 of 142 files pass |
+| The same with every 5th file from the third on | 0001 to 0030 | 148 of 152 files pass |
+| The 7 of these files that crashed | 0001 to 0031, 5 of them 0001 to 0030 | All pass |
 | `test/wasmops.js`: every numeric WebAssembly instruction with many values, each operand form | 0001 to 0029 | No wrong results. The same script found 4,532 in Debian's ready-made 2.52.6 for armhf |
 | `test/no-c-loop.sh` | 0001 to 0026 | Passes: compiled by Baseline, DFG and BBQ. A loop needs 6.5 ns a turn, and 357 ns with the compilers off (busy computer, so only roughly) |
 
-The 12 WebAssembly files that fail:
+10 files still fail, all for reasons outside what 32-bit has:
 
-- **Not on 32-bit in this version** (3): `stress/jspi-basic.js`, `jspi-rejection.js`, `jspi-suspending-reentry-from-conversion.js`. JSPI is new since 2.52 and only written for 64-bit; patch 0020 switches it off.
-- **Options of the test** (1): `stress/block-signature-create-adhoc-type-definition.js` wants the `fuzzilli` function of a fuzzing build.
-- **SIMD** (1): `stress/inline-wasm-simd-into-non-simd.js`. There's no SIMD on 32-bit.
-- **Crashes** (7): `gc/arrays.js`, `gc/bug252538.js`, `gc/bug266043.js`, `gc/bug267381.js`, `gc/structs.js`, `regress/298194.js`, `stress/wasm-gc-eliminate-allocations-escape.js`. With patch 0030 five of them pass. `bug267381.js` and `298194.js` haven't been run again.
+- **JSPI** (5): `stress/jspi-basic.js`, `jspi-rejection.js`, `jspi-suspending-reentry-from-conversion.js`, `jspi-exceptions-from-wasm.js`, `jspi-stack-traces.js`. It's new since 2.52 and only written for 64-bit; patch 0020 switches it off.
+- **SIMD** (3): `stress/inline-wasm-simd-into-non-simd.js`, `stress/simd-multimemory.js`, `gc/struct-new-default-v128.js`. There's no SIMD on 32-bit. (`struct-new-default-v128.js` was run on its own.)
+- **Not for this build** (2): `stress/block-signature-create-adhoc-type-definition.js` wants the `fuzzilli` function of a fuzzing build. `v8/exceptions-utils.js` is a helper of other tests, not a test.
+
+These are samples: about three fifths of the WebAssembly files haven't run yet.
 
 ## Not done yet
 
-- The full test sets, and JavaScript's sample again on the last patches.
+- The full test sets.
 - A speed comparison with 2.52 on real pages.
 - The complete WPE WebKit, WebGL and video.
 - Real hardware.
 
 ## Please look here first
 
-1. **0017 and 0018**: is keeping the "data IC without handlers" way for `USE(JSVALUE32_64)` the right mend, or should 32-bit get handlers of its own?
+1. **0017 and 0018**: they keep the "data IC without handlers" way for `USE(JSVALUE32_64)`, as 2.52 had it. Handlers don't exist for 32-bit: in `InlineCacheCompiler.cpp` all of them, and `compileHandler`, are empty outside `CPU(ADDRESS64)`. A 32-bit engine that only uses the new form of the caches never stores one.
 2. **0019**: `InPlaceInterpreter32_64.asm` is left out, because 32-bit never interprets WebAssembly. Is anything else relying on it?
 3. **0022**: the largest one that isn't a revert. It brings the 32-bit BBQ up to 2.54's shared interface.
 4. Changes to the engine between March and December that nobody tried on 32-bit. The tests found some; what have they missed?

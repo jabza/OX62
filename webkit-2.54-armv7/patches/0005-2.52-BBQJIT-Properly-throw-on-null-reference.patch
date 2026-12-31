@@ -1,4 +1,4 @@
-From 0300ce6be7f533a549c2a321f61ca8ed9d828aa2 Mon Sep 17 00:00:00 2001
+From bfa5e12a41b6961094cb1528bcd83da7c137dfdf Mon Sep 17 00:00:00 2001
 From: Angelos Oikonomopoulos <angelos@igalia.com>
 Date: Fri, 27 Nov 2026 13:48:18 -0800
 Subject: [PATCH] [2.52][BBQJIT] Properly throw on null reference

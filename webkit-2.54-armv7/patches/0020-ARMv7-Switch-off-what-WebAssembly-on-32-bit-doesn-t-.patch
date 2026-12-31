@@ -1,4 +1,4 @@
-From 1326f66bb7077ba690746368b3db1751b746d5bf Mon Sep 17 00:00:00 2001
+From 7afbc879cc2737a155329115f27a1d7f34bdf3db Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 21:10:02 +0000
 Subject: [PATCH] [ARMv7] Switch off what WebAssembly on 32-bit doesn't have
