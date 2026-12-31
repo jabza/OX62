@@ -251,6 +251,8 @@ On the main screen, the outer ring steps through six settings, shown at the bott
 
 ![The six settings on the double knob](docs/images/double-knob.png)
 
+The icons match the knobs: a dial for the volume knob, and a ring with a dot inside for the double knob's outer and inner rings. They are the same in all three themes.
+
 - **RIT** moves what you hear slightly, without moving where you transmit. It goes back to zero when you tune somewhere else.
 - **Memories** steps through your saved frequencies, and the radio jumps to each one.
 - When you pick something on a button that has a number, like NR strength, the inner ring changes that until you press GEN.
