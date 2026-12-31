@@ -257,6 +257,18 @@ The icons match the knobs: a dial for the volume knob, and a ring with a dot ins
 - **Memories** steps through your saved frequencies, and the radio jumps to each one.
 - When you pick something on a button that has a number, like NR strength, the inner ring changes that until you press GEN.
 
+### Listening back
+
+The radio always keeps the last 30 seconds of sound in memory, so you can hear something again straight away.
+
+![Listening back, 12 seconds behind live](docs/images/listen-back.png)
+
+- **Press the double knob** on the main screen to jump back 10 seconds and start playing.
+- **Turn the inner ring** to move back or forward, a second at a time. The waterfall moves with the sound.
+- **Press again** to go back to live. Tuning or transmitting does it too, and so does reaching the end.
+- **On the radio's speaker or wired headphones, you miss what's said while you listen back.** Xiegu's firmware either plays the receiver or plays a recording, and it sends Linux no live sound while it plays one. The waterfall keeps going.
+- **On Bluetooth and the web page nothing is missed.** You stay behind live until you press again.
+
 ### The six front buttons
 
 Each front button shows its own five actions along the bottom of the screen. There are only ever five, with no second page. Anything else goes in Settings.
@@ -692,6 +704,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 | PipeWire is light enough | Use PulseAudio |
 | RX only really stops the microphone's talk button and the Morse key | Set the power to zero. OpenX6X00 still measured a tiny signal that way, so say so clearly |
 | Live video is smooth enough | Send fewer pictures a second |
+| Listening back starts and stops quickly on the speaker, with no loud click | Offer it on Bluetooth and the web page only |
 | Talking from a browser sounds clear, and stops at once when the connection drops | Only allow messages, Morse and digital modes from the web page |
 | The WPS button works on this Wi-Fi chip | Password only |
 | A Bluetooth headset's microphone works | Listening only |
