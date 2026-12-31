@@ -548,11 +548,11 @@ It follows the Broadcasts app in OpenX6X00 closely:
 
 ![Broadcasts: its four lists and what's inside them](docs/images/broadcasts.png)
 
-- There are four lists. **Local** has FM and AM stations near your grid square, **Global** has shortwave from around the world, **Special** has number stations, time signals and the like, and **Aircraft** has the frequencies aircraft use on HF.
+- **List** changes what you see. **Local** has FM and AM stations near your grid square, **Global** has shortwave from around the world, **Countries** has the same stations country by country, **Special** has number stations, time signals and the like, and **Aircraft** has the frequencies aircraft use on HF.
 - A green dot means it's on air now, and a grey one means it isn't. Local stations have bars for how strong they should be with you.
-- The outer ring chooses and a press tunes there. If a station is on several frequencies at once, a press opens them first.
-- Global can be grouped by country. Special shows what's on now and next, or can be grouped by kind.
-- **Search** is the fifth choice on the List button. Type a name, country, language or frequency, and it looks through all the lists at once, best first. The first row is the search box.
+- The outer ring chooses, and the middle button plays it. It says **Listen to** with the frequency, or **Open** for a country or a station on several frequencies at once. Pressing the knob does the same.
+- **Show** has just what's on air, or everything. Special shows what's on now and next, or can be grouped by kind.
+- **Search** is the last choice on the List button. Type a name, country, language or frequency, and it looks through all the lists at once, best first. The first row is the search box.
 - **Memory** saves the station to your Memories.
 - The app keeps no lists of its own. Every list you see is a question to the Stations service.
 
