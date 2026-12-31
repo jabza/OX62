@@ -325,7 +325,7 @@ One service holds all the station lists, and shows the best match at the top lef
 - the shortwave timetable
 - special stations, such as number stations and time signals
 - aircraft frequencies on HF
-- Spots
+- stations from the Activity app
 - birdies, which are false signals made by the radio itself
 - the band plan
 
@@ -333,7 +333,7 @@ If nothing matches, you see the band, like "20m".
 
 ![Station names on the main screen](docs/images/station-names.png)
 
-The main screen, Broadcasts, Memories, Spots, the web page and Claude all ask this one service, so they always agree. The lists are kept on the radio and work with no internet, apart from Spots. One **Update** button refreshes them all.
+The main screen, Broadcasts, Memories, Activity, the web page and Claude all ask this one service, so they always agree. The lists are kept on the radio and work with no internet, apart from Activity. One **Update** button refreshes them all.
 
 ### When you leave the radio alone
 
@@ -351,8 +351,8 @@ There are 12 apps on one screen, in this order:
 | **Morse** | **Practice** and **Talk**, described below | One place for one skill |
 | **Scanner** | Steps through frequencies and stops when something is on air | Listens while you do something else |
 | **Antenna check** | Sends a weak signal across the band and shows where your antenna works best | Helps you set up an antenna and find faults |
-| **Bands** | Which bands are working: activity, a forecast, a world map, and 18 beacons your radio listens for | The beacons show what really reaches your antenna |
-| **Spots** | Who has been reported on air, including from hills and parks | Pick someone and the radio tunes to them |
+| **Bands** | Which bands are working: how busy each one is, a forecast, a world map, and 18 beacons your radio listens for | The beacons show what really reaches your antenna |
+| **Activity** | Who has been reported on air, including from hills and parks | Pick someone and the radio tunes to them |
 | **Broadcasts** | Local, worldwide and special stations, plus aircraft frequencies on HF | Finds stations by name |
 | **Flights** | The aircraft around you, over the internet | See the planes while you listen to airband |
 | **Weather** | A forecast from the internet, plus weather charts (WeFax), ship warnings (NavTex) and Volmet off the air | Works with no internet when you're out |
@@ -435,7 +435,7 @@ Anything that already has its own button or knob isn't repeated here, apart from
 | Signals | Waterfall › | Contrast and level adjust themselves unless you change them | **2D:** contrast, level, speed, view, moves as you tune, smooth scrolling, zoom in on Morse. **3D:** depth, tilt, height, noise floor, peaks, smooth movement, colours |
 |  | Spectrum › | The graph above the waterfall | Size, smoothing, level, line width, fill, peak hold, peak hold time, grid lines |
 |  | Red line › | Where you're tuned, and the shade for the filter | On, width, filter shade, shade |
-|  | Marks › | Which names and marks show on the main screen | Station names, memories, spots, birdies, band strip, calling frequencies |
+|  | Marks › | Which names and marks show on the main screen | Station names, memories, activity, birdies, band strip, calling frequencies |
 |  | Sound view › | A picture of the sound beside the waterfall | On, shows, smoothing, level |
 
 **Connect**
@@ -551,7 +551,7 @@ MCP is the standard way for an AI assistant like Claude to use other systems. Th
 | Listen and decode everything OX62 can | Change your Logbook |
 | Wait for something, like a callsign or a country, for hours | Change settings that aren't about receiving |
 | Record sound and give you a link | Change or delete a Memory |
-| Read your Logbook, Heard list, Memories, Spots, Broadcasts and Weather | |
+| Read your Logbook, Heard list, Memories, Activity, Broadcasts and Weather | |
 | Save a new Memory, if you ask it to | |
 
 - **You approve each connection at the radio.** On the web page, press **New connection** and name it. The radio shows a six-digit code, and typing it in gives you a key for that one connection. You can remove it in Settings.
