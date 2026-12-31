@@ -377,7 +377,7 @@ There are 12 apps on one screen, in this order:
 
 There are 43 settings, where stock has more than 80. Everything that changes how the radio works or sounds is here, unless it already has its own button or knob.
 
-- There are five pages, and the five buttons along the bottom choose between them. Each page fits on one screen, so there's nothing to scroll.
+- There are five pages: Radio, Transmit, Display, Connect and System. The five buttons along the bottom choose between them. Each page fits on one screen, so there's nothing to scroll.
 - The outer ring chooses a setting and the inner ring changes it, the same as everywhere else.
 - Changes happen straight away, so there's no Save button. Factory reset asks you first.
 
@@ -411,7 +411,7 @@ There are 43 settings, where stock has more than 80. Everything that changes how
 | Iambic mode | A or B. Morse operators learn one and can't easily use the other |
 | Dot/dash ratio | For your own style of sending. It starts at the standard 3 to 1 |
 
-**Screen**
+**Display**
 
 | Setting | Why it's there |
 |---|---|
