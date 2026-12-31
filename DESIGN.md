@@ -252,7 +252,7 @@ On the main screen, the outer ring steps through six settings, shown at the bott
 
 ![The six settings on the double knob](docs/images/double-knob.png)
 
-**What you choose has its own button.** Where an app or a list has a button free, the middle one is for what you've chosen, such as Open, Listen to or Send. Pressing the double knob does the same.
+**What you choose has its own button.** Where an app or a list has a button free, the middle one is for what you've chosen, such as Open, Listen to or Send. If it's the only button on the screen, it's the first one, on the left. Pressing the double knob does the same.
 
 The icons match the knobs: a dial for the volume knob, and a ring with a dot inside for the double knob's outer and inner rings. They are the same in all three themes.
 
@@ -458,7 +458,7 @@ There are 19 apps on two pages, in this order. The first page has the ones you'd
 
 **Morse** opens on a list in plain words:
 
-- **Chat** shows the words as they're sent. Underneath is what you can say back, such as "Answer them" or "Say goodbye", with your callsign already filled in. It says in words what's going on, and a small line explains the short words Morse is full of, such as TNX for thanks.
+- **Chat** shows the words as they're sent. Underneath are three things you can say back: "Answer them", "Give a report" and "Say goodbye", with your callsign already filled in. After the goodbye, the last one saves the contact in Logbook. It says in words what's going on, and a small line explains the short words Morse is full of, such as TNX for thanks.
 - **Learn the letters, Write what you hear, Callsign game** and **Send freely** are for practice, and never transmit. They keep your scores, so you get more of what you find hard.
 
 **Morse on the main screen.** When you tune into the Morse part of a band, the radio goes to CW by itself. Stop on somebody who's sending, and a box of three lines shows their words, scrolling as more comes in. How fast they send is in the bar at the top, between the band and the frequency. With only noise there's no box at all. It goes when you tune on.
@@ -487,7 +487,7 @@ Every screen of the app, first Chat, then practice:
 
 - **Guide** has seven chapters: Start here, Things to hear, The bands, Signals, Antennas, Ham radio and Problems. **Carry on** goes back to where you stopped reading.
 - **A page can do things.** Example plays a short recording, so you know what to listen for. Hear it tunes to the real thing, and Open goes to the app that reads it.
-- **Words** explains about 140 terms, from A to Z.
+- **Words** explains about 150 terms, from A to Z.
 - **Cheat sheets** are one screen each, to glance at while you're on the air: the alphabet with its Morse, what to say in a first contact, Q codes, signal reports, short forms, numbers in Morse, this radio's buttons, and wire lengths.
 - It's all built in, so it needs no internet. It's written for listeners first, and for any country. Where rules differ, it says so.
 
