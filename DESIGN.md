@@ -510,7 +510,17 @@ Every screen of the app, first Chat, then practice:
 - **Auto** makes contacts by itself. It answers people who call you, and CQs from anyone you haven't contacted yet on that band, new countries first. It has its own button, and starts off each time you open the app. **Stop** ends the contact and turns Auto off, and so does leaving the radio untouched for 30 minutes.
 - **Contacts made by Auto may not count for awards.** The ARRL's DXCC award and contests don't accept automated contacts.
 
-FT4 works the same way.
+**Show: Map** has a live map in place of the list:
+
+![FT8 on the map: choosing somebody, the next person, a contact, and zoomed in](docs/images/ft8-map.png)
+
+- **It changes by itself after each turn.** A ring is somebody the radio has heard, and a filled dot is somebody you've contacted on this band and mode. Save a contact, and their ring fills in. Those heard in the last minute have their callsign beside them. After 15 minutes without being heard, they leave the map.
+- **The outer ring goes from person to person,** from west to east. The side shows their callsign, country, distance and signal, and the line below says what they're doing.
+- **Answer, Auto and Call CQ work as in the list.** During a contact, the line to them is gold while you send and green while you listen.
+- **It zooms by itself,** as near as it can with everybody on the map.
+- **The big knob still sets where you transmit.** The map fades away for the waterfall, and then comes back.
+
+FT4 works the same way. JS8, WSPR and HFDL have the map too. RTTY, PSK, Olivia and SSTV don't, because their signals don't say where they come from.
 
 ### Inside Field guide
 
@@ -557,6 +567,16 @@ It follows the Broadcasts app in OpenX6X00 closely:
 - The app keeps no lists of its own. Every list you see is a question to the Stations service.
 
 ![Search in Broadcasts](docs/images/broadcasts-search.png)
+
+### Inside Bands
+
+![Bands and Beacons, each as a list and as a map](docs/images/bands.png)
+
+- **There are two things to look at, each as a list or a map.** **View** steps between Bands and Beacons, and **Show** between List and Map.
+- **Bands** tells you which band to use now: how many stations have been reported on each one, and the forecast by day and by night. Its map shows where those stations are, with the part of the world that's in daylight a little lighter.
+- **Beacons** tells you what really reaches your antenna. 18 transmitters around the world send at fixed times, and the radio listens for each of them. It takes 15 minutes to try them all on five bands.
+- **Listen to** goes to the band you've chosen. With a beacon, the radio goes with it from band to band, 10 seconds on each.
+- **Heard by** counts only the stations heard on your continent, or in the whole world. The numbers and Bands' map need the internet. The forecast and the beacons don't.
 
 ### Inside Activity
 
