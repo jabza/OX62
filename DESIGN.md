@@ -36,7 +36,7 @@ The callsign, grid square and signals in the pictures are made up.
 - **Everything needs a reason to be there.** If we can't give a good one, it doesn't go in. That includes every app.
 - **Use what the industry has proven.** The test is what the Steam Deck and Android do, as both are built on Linux.
 - **The X6200 comes first.** It isn't ham radio first. Shortwave, FM radio and airband matter as much as the ham bands.
-- **Keep the flow people know.** We start from how Xiegu's own system behaves, and only change something for a reason.
+- **Copy what stock does, where possible.** We start from how Xiegu's own system behaves, and only change something for a reason.
 - **Keep it simple and light.** No hidden pages, no surprises, and nothing changes by itself unless this document says so.
 - **One of everything.** Every list, button and knob works the same way on every screen.
 - **It is for many users.** Nothing about one person's radio is built in.
@@ -373,6 +373,26 @@ There are 12 apps on one screen, in this order:
 
 **The birdie search is in Settings**, away from Antenna check. It needs the antenna unplugged, and Antenna check needs it plugged in. Birdies found are marked on the waterfall, and Scanner and Claude skip them.
 
+### Settings that come from stock
+
+These work as they do on stock, with the same choices and the same starting point:
+
+| Setting | What it does |
+|---|---|
+| Split | Listens on VFO A and transmits on VFO B. A tag shows on the main screen when it's on |
+| XIT | Moves only where you transmit |
+| Speech compression | Makes your voice carry further on low power |
+| Tone controls | Adjusts bass and treble for shortwave, FM radio and your microphone |
+| Microphone choice | Built-in, hand microphone, or automatic |
+| Hand microphone F1 to F3 | The job each button does: PRE, noise reduction and filter to start with |
+| PTT mode | Hold to talk, or press once to talk and again to stop. It starts on hold to talk |
+| Tuning steps | The step for each mode |
+| Computer sound levels | The sound going in and out over the USB cable |
+| Message volume | How loud you hear your own recordings as they're sent |
+| Headphones or speaker | What's plugged into the side socket, to protect your ears |
+| Charging | Turns charging on or off |
+| Factory reset | Puts every setting back to how it started, and asks you first |
+
 ## 9. The phone page and other ways in
 
 These are the only ways in from outside:
@@ -523,11 +543,11 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 
 ## 15. Still to decide
 
-1. **Stock's other settings.** Each one needs a yes or no. The main ones are listening on one VFO while transmitting on the other (split), moving only where you transmit (XIT), speech compression, the tone controls, the microphone choice, and the hand microphone's F1 to F3 buttons.
+1. **Stock's screen settings.** Which ones to keep, such as spectrum smoothing, peak hold and colours.
 2. **Languages.** Which ones come with the first version.
 3. **Inside each app.** The 12 apps are agreed, but not yet what each of their screens looks like.
 
-Already promised to Settings: TX allowed, HAM BAND / ALL BAND, microphone gain, contrast (which adjusts itself), notch by hand, blanker width, iambic mode, dot/dash ratio, birdie search, Wi-Fi, hotspot, phones and connections, SSH, clock, GPS, languages, screen times, and both updates.
+Already promised to Settings, as well as [the ones that come from stock](#settings-that-come-from-stock): TX allowed, HAM BAND / ALL BAND, microphone gain, contrast (which adjusts itself), notch by hand, blanker width, iambic mode, dot/dash ratio, birdie search, Wi-Fi, hotspot, phones and connections, SSH, clock, GPS, languages, screen times, and both updates.
 
 ## 16. Considered and left out
 
