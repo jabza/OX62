@@ -292,7 +292,7 @@ Each front button shows its own five actions along the bottom of the screen. The
 - **On voice** they are recordings of you, so they start empty. **On Morse** they are text, ready to use with your callsign filled in.
 - A press sends, and another press stops it. Holding lets you record, type or rename. An empty one never transmits.
 - A message can repeat by itself, but only if you turn that on for it. You set the wait between repeats there too.
-- **Record** saves what you're hearing. A press starts it, another stops it, and holding shows your recordings.
+- **Record** saves what you're hearing, and the 30 seconds before you pressed it. A press starts it, another stops it, and holding shows your recordings.
 
 **DFN** cleans up the sound: Noise reduction, NR strength, Noise blanker, NB strength and Notch. The strengths have their own buttons so you can change them without switching anything off. The notch finds the whistle by itself. Choosing it by hand, and the blanker width, are in Settings.
 
@@ -485,7 +485,7 @@ Anything that already has its own button or knob isn't repeated here, apart from
 |---|---|---|---|
 | Lights | Brightness | How bright the screen is. It's also on the double knob |  |
 |  | Button lights | On, off, or only when you touch something |  |
-|  | When left alone › | The Matrix rain, dimming, and the screen going dark | Matrix rain, rain after, rain speed, dim after, dim to, screen off, only on battery |
+|  | When left alone › | The Matrix rain, dimming, and the screen going dark | Matrix rain, rain after, rain speed, dim timer (starts off), dim to, dark timer (starts off), only on battery |
 | Look | Theme › | Matrix, Xiegu or 1-bit. You can also pick your own colours | Theme, waterfall colours, spectrum line, spectrum fill, filter shade, text |
 |  | Status bar › | What the top of the screen shows | Meter style (bars or needle), signal meter, signal peak, battery, battery time left, clock seconds |
 | Signals | Waterfall › | Contrast and level adjust themselves unless you change them | **2D:** contrast, level, speed, view, moves as you tune, smooth scrolling, zoom in on Morse. **3D:** depth, tilt, height, noise floor, peaks, smooth movement, colours |
@@ -515,7 +515,8 @@ Anything that already has its own button or knob isn't repeated here, apart from
 |---|---|---|---|
 | General | Language › | For every word on the radio | Language, units, keyboard layout |
 |  | Clock › | It sets itself, but you can also do it from a time station or by hand | Set itself, set from radio, date, time, time zone, hours, time server |
-|  | Charging | On or off when it's plugged in |  |
+|  | Sleep timer | Switches the radio off by itself, after 15 minutes to 2 hours. Starts off, and goes back to off each time. It warns you a minute before, and any button keeps the radio on. It never switches off while you're sending |  |
+| Power | Charging | On or off when it's plugged in |  |
 | You | Callsign › | For your messages, your Logbook and the main screen | Callsign, ending, name |
 |  | Grid square › | Sets your country, time zone and local stations | Grid square, find by town, country |
 | System | Updates › | OX62, Xiegu's radio firmware and the station lists | Check for updates, OX62, go back a version, radio firmware, station lists |
