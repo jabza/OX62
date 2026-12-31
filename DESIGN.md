@@ -225,6 +225,8 @@ The WR12 is Xiegu's add-on receiver, for 54 MHz to 1 GHz. It plugs into the HOST
 - **RX only** is the master switch. When it's on, nothing transmits, whatever else is set.
 - **The radio only transmits by itself in two apps**, and only after you've switched it on there: WSPR, and FT8 or FT4 with Auto on.
 - **A bad antenna match lowers the power** by itself, to protect the radio.
+- **On battery the most is 5 watts**, and 8 with a power supply. The screen always shows what you really get.
+- **If a Bluetooth headset disconnects while you're talking through it**, the radio stops sending.
 - **OX62 doesn't ask about licences.** The ham band list is a worldwide one and is wider than some countries allow. Following your own licence is up to you.
 
 ### From the web page
@@ -432,7 +434,7 @@ The main screen, Broadcasts, Memories, Activity, the web page and Claude all ask
 
 ### When you leave the radio alone
 
-After 5 minutes the screen shows falling green code, and you still hear everything. You can change the time or turn it off in Settings. The first touch only brings the screen back, so nothing changes by accident. Transmitting or a low battery warning stops it at once. The screen doesn't go dark by itself unless you set a time for it.
+After 5 minutes the screen shows falling green code, and you still hear everything. You can change the time or turn it off in Settings. The first touch only brings the screen back, so nothing changes by accident. Transmitting or a low battery warning stops it at once. The screen doesn't go dark by itself unless you set a time for it. A short press of the power button makes it dark straight away, while the radio carries on.
 
 ## 8. The apps
 
@@ -501,10 +503,10 @@ Every screen of the app, first Chat, then practice:
 ![FT8: listening, choosing where to transmit, and Auto](docs/images/ft8.png)
 
 - **The list scrolls down by itself.** In each turn, the stations most worth answering are at the bottom, so they're always in view.
-- **The big knob sets where you transmit.** While you turn it, the list fades away and the waterfall fills the space, so you can see the gaps. The list comes back 3 seconds after you stop. **Quiet spot** finds a gap for you.
+- **The big knob sets where you transmit.** While you turn it, the list fades away and the waterfall fills the space, so you can see the gaps. The list comes back 3 seconds after you stop. To begin with, the radio finds a quiet gap by itself.
 - **Nobody is chosen until you turn the double knob.** Then the middle button says **Answer**, with their callsign.
 - **A contact needs one press.** The radio sends each message in turn, and saves the contact in your Logbook at the end.
-- **Auto** answers people who call you, by itself. It's behind **Mode**, and starts off each time you open the app. It never answers other people's CQs. **Stop** ends the contact and turns Auto off.
+- **Auto** answers people who call you, by itself. It has its own button, and starts off each time you open the app. It never answers other people's CQs. **Stop** ends the contact and turns Auto off.
 
 FT4 works the same way.
 
@@ -876,6 +878,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 | Telling you when a station comes on air | Not needed. Broadcasts already shows when it's next on |
 | Speech that reads the screen out, and a large-text theme | Not in version 1.0 |
 | A walkie-talkie screen, with the radio held upright | Not needed |
+| Tailscale and WireGuard | A Cloudflare Tunnel does the same job, away from home |
 | Listening to other people's receivers over the internet | A phone or computer does it better |
 | Recording video of the screen | Not in version 1.0. It keeps the processor busy and fills the card, and a screenshot is usually enough |
 | Setting the clock from FT8 stations | The other ways cover it |
