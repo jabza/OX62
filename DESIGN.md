@@ -377,98 +377,104 @@ There are 12 apps on one screen, in this order:
 
 ![The five Settings pages, and the Waterfall submenu](docs/images/settings.png)
 
+These are six more of the submenus:
+
+![Six submenus: Tuning knob, Sound tone, Microphone, Spectrum, Theme and When left alone](docs/images/settings-more.png)
+
 There are five pages with ten settings on each: Radio, Transmit, Display, Connect and System. Together they cover everything in stock's settings, plus the best of OpenX6X00's. The one exception is stock's remote control over Wi-Fi, covered in [Considered and left out](#16-considered-and-left-out).
 
 - The five buttons along the bottom choose the page. Ten fit comfortably on one screen, so there's nothing to scroll.
 - Settings that belong together sit in a group with a heading. The outer ring goes down the left side, then down the right.
-- The outer ring chooses a setting and the inner ring changes it, the same as everywhere else.
-- A setting with an arrow (›) opens a submenu. That keeps the detail there for anyone who wants it, and out of the way for everyone else.
-- In a submenu, the first button along the bottom is **Back**, and the last is **Default**, which puts that submenu back to how it started.
+- The outer ring chooses a setting and the inner ring changes it straight away, the same as everywhere else. Turning it flips a switch, moves a slider or steps through a list, so there's nothing to open first.
+- On or off is always drawn as a switch, and a level is always drawn as a slider.
+- A setting with an arrow (›) also opens a submenu when you press the knob. That keeps the detail there for anyone who wants it, and out of the way for everyone else.
+- In a submenu, the first button along the bottom is **Back**, and the last is **Default**, which puts that submenu back to how it started. Where a submenu has two parts, like 2D and 3D, the buttons between them switch over.
 - Changes happen straight away, so there's no Save button. Factory reset asks you first.
 
-Anything that already has its own button or knob isn't repeated here, apart from RX only, Wi-Fi and Bluetooth.
+Anything that already has its own button or knob isn't repeated here, apart from RX only, Wi-Fi, Bluetooth, MCP and brightness, because people look for them here too.
 
 **Radio**
 
-| Group | Setting | What it's for |
-|---|---|---|
-| Tuning | Band buttons | Stock's HAM BAND / ALL BAND |
-|  | Tuning knob › | The steps for each mode, and going further when you turn the big knob faster |
-|  | Transverter › | For a box that moves the radio to another band. The screen then shows the real frequency |
-| Plugged in | Side socket | Headphones or speaker, to protect your ears |
-|  | Mic buttons › | The jobs of F1, F2, F3, up and down on the hand microphone |
-| Receiving | Filters › | Sets both edges of every preset by hand, or puts them back to default |
-|  | AGC fine-tune › | How quickly AGC reacts and how strongly |
-|  | Noise and notch › | Noise blanker width, and the notch by itself or by hand |
-| Sound | Sound tone › | Stock's sliders for what you hear, with separate ones for FM radio |
-|  | Sound levels › | How loud you hear yourself and your recordings while transmitting, the sound in and out over the USB cable, and beeps for buttons and start-up |
+| Group | Setting | What it's for | Inside |
+|---|---|---|---|
+| Tuning | Band buttons | Stock's HAM BAND / ALL BAND |  |
+|  | Tuning knob › | How far each click goes, and going further when you turn it faster | Voice step, Morse step, digital step, AM step, airband step, FM step, FM radio step, speed-up, speed-up starts, step follows zoom |
+|  | Transverter › | For a box that moves the radio to another band. The screen then shows the real frequency | On, from, to, shift, highest power. There are two, each with its own |
+| Plugged in | Side socket | Headphones or speaker, to protect your ears |  |
+|  | Mic buttons › | The jobs of the buttons on the hand microphone | F1, F2, F3, F1 held, F2 held, F3 held, up and down |
+| Receiving | Filters › | Both edges of every preset, for the mode you're in | Default from, default to, DX from, DX to, crowded from, crowded to |
+|  | AGC fine-tune › | How quickly AGC reacts and how strongly, and which speed Auto picks for each mode | Hang time, knee, slope, auto for voice, auto for Morse, auto for digital, auto for AM and FM |
+|  | Noise and notch › | The parts of DFN that have no button | Blanker width, notch, notch frequency, notch width |
+| Sound | Sound tone › | Stock's sliders for what you hear | **Normal:** on, and a slider each for 300, 700, 1200, 1800 and 2300 Hz. **FM radio:** on, and a slider each for 50, 300, 1500, 5000 and 12000 Hz |
+|  | Sound levels › | Every level that has no knob | Hear yourself, your recordings, USB cable in, USB cable out, button beeps, beep volume, start-up sound, speaker |
 
 **Transmit**
 
-| Group | Setting | What it's for |
-|---|---|---|
-| Limits | RX only | The master switch that stops all transmitting. It's also in the row under the apps |
-|  | TX allowed | Ham bands, or Anywhere |
-|  | Power limits › | The most power for FT8 and other digital modes, as long transmissions heat the radio, and the power used to tune an external antenna tuner |
-| Frequency | Split | Listens on VFO A and transmits on VFO B, to reach busy faraway stations. A tag shows on the main screen when it's on |
-|  | XIT | Moves only where you transmit |
-| Voice | Press to talk | Hold to talk, or press once to start and again to stop. It starts on hold |
-|  | VOX › | Transmits when you speak, with no button to press. It starts off |
-|  | Microphone › | Automatic, built-in or hand, the gain for each one, and stock's tone sliders for your voice |
-|  | Speech compression | Makes your voice carry further on low power |
-| Morse | Morse key › | Iambic mode A or B, the dot/dash ratio, and stock's trainer, which lets you send without transmitting |
+| Group | Setting | What it's for | Inside |
+|---|---|---|---|
+| Limits | RX only | The master switch that stops all transmitting. It's also in the row under the apps |  |
+|  | TX allowed | Ham bands, or Anywhere |  |
+|  | Power limits › | The most power for each job. Long transmissions heat the radio | Everything, digital modes, tuner power, tuner time |
+| Frequency | Split | Listens on VFO A and transmits on VFO B, to reach busy faraway stations. A tag shows on the main screen when it's on |  |
+|  | XIT | Moves only where you transmit |  |
+| Voice | Press to talk | Hold to talk, or press once to start and again to stop |  |
+|  | VOX › | Transmits when you speak, with no button to press | On, sensitivity, ignore speaker, stop after |
+|  | Microphone › | Which one to use, its gain, and stock's tone sliders for your voice | Use, built-in gain, hand gain, tone, and a slider each for 300, 700, 1200, 1800 and 2300 Hz |
+|  | Speech compression | Off, low, medium or high. Makes your voice carry further on low power |  |
+| Morse | Morse key › | Everything about the key that KEY has no button for. The trainer lets you send without transmitting | Iambic mode, dash length, swap dot and dash, learn a USB key, trainer |
 
 **Display**
 
-| Group | Setting | What it's for |
-|---|---|---|
-| Signals | Waterfall › | Contrast, brightness, speed, moving as you tune, and zooming in on Morse. The first two adjust themselves unless you change them |
-|  | 3D waterfall › | Depth, tilt and height |
-|  | Spectrum › | Size, smoothing, level, line width, peak hold and grid lines |
-|  | Sound view › | A picture of the sound beside the waterfall, with its own smoothing and level |
-|  | Red line › | On or off, and how wide |
-| Look | Theme › | Matrix, Xiegu or 1-bit. You can also change the waterfall colours, or pick your own for the spectrum, filter shade and text |
-|  | Marks › | Which names and marks show: Memories, Spots, stations, birdies and the strip showing the parts of the band |
-|  | Status bar › | S units or dBm on the signal meter, and percentage or volts for the battery |
-| Lights | Button lights | On, off, or only when you touch something |
-|  | When left alone › | How long before the Matrix rain, how fast it falls, and when the screen dims or goes dark. The last two start on never |
+| Group | Setting | What it's for | Inside |
+|---|---|---|---|
+| Lights | Brightness | How bright the screen is. It's also on the double knob |  |
+|  | Button lights | On, off, or only when you touch something |  |
+|  | When left alone › | The Matrix rain, dimming, and the screen going dark | Matrix rain, rain after, rain speed, dim after, dim to, screen off, only on battery |
+| Look | Theme › | Matrix, Xiegu or 1-bit. You can also pick your own colours | Theme, waterfall colours, spectrum line, spectrum fill, filter shade, text |
+|  | Status bar › | What the top of the screen shows | Signal meter, signal peak, battery, battery time left, clock seconds |
+| Signals | Waterfall › | Contrast and level adjust themselves unless you change them | **2D:** contrast, level, speed, view, moves as you tune, smooth scrolling, zoom in on Morse. **3D:** depth, tilt, height, noise floor, peaks, smooth movement, colours |
+|  | Spectrum › | The graph above the waterfall | Size, smoothing, level, line width, fill, peak hold, peak hold time, grid lines |
+|  | Red line › | Where you're tuned, and the shade for the filter | On, width, filter shade, shade |
+|  | Marks › | Which names and marks show on the main screen | Station names, memories, spots, birdies, band strip, calling frequencies |
+|  | Sound view › | A picture of the sound beside the waterfall | On, shows, smoothing, level |
 
 **Connect**
 
-| Group | Setting | What it's for |
-|---|---|---|
-| Networks | Wi-Fi › | Pick a network, or use a plugged-in Wi-Fi adapter |
-|  | Hotspot › | The radio makes its own Wi-Fi |
-|  | Network › | Changes the name `x6200.local`, for anyone with two radios. Also fixed addresses, and a wired network adapter on USB |
-| Devices | Bluetooth › | Connect headphones or a keyboard, and set the headphone volume |
-|  | GPS › | Shows whether one is plugged in and working, or uses your phone's position |
-| Ways in | Phone page › | On or off, the video quality, and the phones and computers you've let in |
-|  | MCP connections › | The keys you've approved, and removing them |
-|  | Away from home › | Sets up the Cloudflare Tunnel |
-|  | SSH | For developers |
-| Public map | Report stations heard | Sends the stations you decode to PSK Reporter, a public map of who can hear who. It includes your callsign and grid square, so it starts off |
+| Group | Setting | What it's for | Inside |
+|---|---|---|---|
+| Networks | Wi-Fi › | Joining a network, or using a plugged-in Wi-Fi adapter | On, networks, router button (WPS), hidden network, adapter, country |
+|  | Hotspot › | The radio makes its own Wi-Fi. It goes off again when you restart | On, name, password, square code |
+|  | Network › | The radio's name, for anyone with two, and its addresses | Radio name, Wi-Fi address, cable address, IP address, gateway, name server |
+| Devices | Bluetooth › | Headphones and keyboards | On, your devices, find new, headphone volume, mute the speaker, headset microphone, adapter |
+|  | GPS › | Where the radio gets its position | Use, position, set the clock, update grid square |
+| Ways in | Phone page › | The web page, and who you've let in | On, show the code, phones, remove all, video quality, sound quality |
+|  | MCP connections › | The keys you've approved. MCP can also be switched with the volume knob | MCP on, connections, what it did, remove all |
+|  | Away from home › | Sets up the Cloudflare Tunnel, and chooses what it can reach | On, web address, tunnel key, status, phone page, MCP |
+|  | SSH | For developers |  |
+| Public map | Report stations heard | Sends the stations you decode to PSK Reporter, a public map of who can hear who. It includes your callsign and grid square, so it starts off |  |
 
 **System**
 
-| Group | Setting | What it's for |
-|---|---|---|
-| General | Language › | For every word on the radio. Also metric or US units, and a plugged-in keyboard's layout |
-|  | Clock › | Sets itself. This is where you set it from the radio or by hand, change the time server, and choose 12 or 24 hours |
-|  | Charging | On or off when it's plugged in |
-| You | Callsign › | For your messages, your Logbook and the main screen |
-|  | Grid square › | Sets your country, time zone and local stations |
-| Upkeep | Updates › | OX62, Xiegu's radio firmware and the station lists. This is also where you go back to the last version of OX62 |
-|  | Birdie search › | Finds the radio's own false signals |
-|  | Backup › | Save your settings and Memories to a file, and bring them back |
-|  | Factory reset › | Puts everything back to how it started, or just runs the first set-up again |
-|  | About › | Versions, and any fault reports |
+| Group | Setting | What it's for | Inside |
+|---|---|---|---|
+| General | Language › | For every word on the radio | Language, units, keyboard layout |
+|  | Clock › | It sets itself, but you can also do it from a time station or by hand | Set itself, set from radio, date, time, time zone, hours, time server |
+|  | Charging | On or off when it's plugged in |  |
+| You | Callsign › | For your messages, your Logbook and the main screen | Callsign, ending, name |
+|  | Grid square › | Sets your country, time zone and local stations | Grid square, find by town, country |
+| System | Updates › | OX62, Xiegu's radio firmware and the station lists | Check for updates, OX62, go back a version, radio firmware, station lists |
+|  | Birdie search › | Finds the radio's own false signals | Search now, what it found, clear the list |
+|  | Backup › | Saves everything to a file, and brings it back | Save now, bring back, save to, memories, logbook, passwords |
+|  | Factory reset › | Asks you first | First set-up again, settings only, everything |
+|  | About › | What's inside, and how it's doing | Versions, fault reports, battery, temperature, card space, licences |
 
 **Where stock's other settings are**
 
 | Stock setting | Where it is in OX62 |
 |---|---|
 | PRE, ATT and AGC | GEN |
-| TX power, RIT, backlight and spectrum span | The double knob, where span is called Zoom |
+| TX power, RIT and spectrum span | The double knob, where span is called Zoom |
+| Backlight | Brightness, on the Display page and on the double knob |
 | Key type, speed, tone, tone level and QSK time | KEY, where QSK time is called Break-in |
 | Noise reduction, noise blanker and notch | DFN |
 | Filters 1 to 3 | DFL |
