@@ -263,7 +263,7 @@ The radio always keeps the last minute in memory: the sound, the spectrum, the w
 
 ![The Playback menu just opened, and 12 seconds back](docs/images/playback.png)
 
-**Pressing the double knob opens the Playback menu**, and pressing it again closes it. Opening it changes nothing: you go on hearing live until you choose something. Closing it always takes you back to live.
+**Pressing the double knob opens the Playback menu**, and pressing it again closes it. Opening it changes nothing: you go on hearing live until you choose something. Closing it stops and saves any recording, and takes you back to live.
 
 | Button | What it does |
 |---|---|
@@ -276,7 +276,7 @@ The radio always keeps the last minute in memory: the sound, the spectrum, the w
 - **The inner ring** moves back or forward too, a second at a time, or five when you turn it quickly.
 - **The spectrum, waterfall and signal meter all move with the sound**, in 2D and in 3D. The clock and the frequency bar stay live.
 - **Tuning, transmitting or reaching the end** takes you back to live as well.
-- **A recording carries on when you close the menu**, tune or open an app. REC shows in the frequency bar until you stop it.
+- **A recording carries on while you tune, press a front button or open an app.** REC shows in the frequency bar. Pressing the double knob on the main screen always stops and saves it.
 - **On the radio's speaker or wired headphones, you miss what's said while you listen back.** Xiegu's firmware either plays the receiver or plays a recording, and it sends Linux no live sound while it plays one. The spectrum and waterfall come in separately and are still saved, so you can go back and see what you missed, but not hear it.
 - **On Bluetooth and the web page nothing is missed.** You stay behind live for as long as you like.
 
