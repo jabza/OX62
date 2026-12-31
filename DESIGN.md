@@ -446,7 +446,7 @@ Anything that already has its own button or knob isn't repeated here, apart from
 |  | MCP connections › | The keys you've approved, and removing them |
 |  | Away from home › | Sets up the Cloudflare Tunnel |
 |  | SSH | For developers |
-| Sharing | Share what you hear | Sends the stations you decode to PSK Reporter, a public map. It includes your callsign and grid square, so it starts off |
+| Public map | Report stations heard | Sends the stations you decode to PSK Reporter, a public map of who can hear who. It includes your callsign and grid square, so it starts off |
 
 **System**
 
