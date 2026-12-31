@@ -33,7 +33,7 @@ The callsign, grid square and signals in the pictures are made up.
 
 ## 1. The rules we design by
 
-- **Everything needs a reason to be there.** If we can't give a good one, it doesn't go in. That includes every app.
+- **Everything needs a reason to be there.** If we can't give a good one, it doesn't go in. That includes every app and every setting, because too many choices are overwhelming.
 - **Use what the industry has proven.** The test is what the Steam Deck and Android do, as both are built on Linux.
 - **The X6200 comes first.** It isn't ham radio first. Shortwave, FM radio and airband matter as much as the ham bands.
 - **Copy what stock does, where possible.** We start from how Xiegu's own system behaves, and only change something for a reason.
@@ -273,7 +273,7 @@ Each front button shows its own five actions along the bottom of the screen. The
 - **Go** tunes there, picks the usual mode and takes you to the main screen.
 - The frequency button on the hand microphone opens the same pad.
 
-**KEY** is for sending Morse: Speed, Key type, Tone, Tone volume and Break-in. Iambic mode and the dot/dash ratio are in Settings.
+**KEY** is for sending Morse: Speed, Key type, Tone, Tone volume and Break-in. Iambic mode is in Settings.
 
 **MSG** has the same four messages on voice and on Morse, plus Record.
 
@@ -283,7 +283,7 @@ Each front button shows its own five actions along the bottom of the screen. The
 - A message can repeat by itself, but only if you turn that on for it.
 - **Record** saves what you're hearing. A press starts it, another stops it, and holding shows your recordings.
 
-**DFN** cleans up the sound: Noise reduction, NR strength, Noise blanker, NB strength and Notch. The strengths have their own buttons so you can change them without switching anything off. The notch finds the whistle by itself. Choosing it by hand, and the blanker width, are in Settings.
+**DFN** cleans up the sound: Noise reduction, NR strength, Noise blanker, NB strength and Notch. The strengths have their own buttons so you can change them without switching anything off. The notch finds the whistle by itself. Choosing it by hand is in Settings.
 
 **DFL** sets the filter. Every mode has three presets, with Default always first, then Filter width and Filter shift.
 
@@ -373,25 +373,88 @@ There are 12 apps on one screen, in this order:
 
 **The birdie search is in Settings**, away from Antenna check. It needs the antenna unplugged, and Antenna check needs it plugged in. Birdies found are marked on the waterfall, and Scanner and Claude skip them.
 
-### Settings that come from stock
+### What's in Settings
 
-These work as they do on stock, with the same choices and the same starting point:
+There are 31 settings, where stock has more than 80. Each one has a reason to be there. Volume, brightness, filters and anything else with its own button or knob isn't repeated here.
 
-| Setting | What it does |
+**You**
+
+| Setting | Why it's there |
 |---|---|
-| Split | Listens on VFO A and transmits on VFO B. A tag shows on the main screen when it's on |
-| XIT | Moves only where you transmit |
+| Callsign | For your messages, your Logbook and the main screen |
+| Grid square | Sets your country, time zone and local stations |
+| Language | For every word on the radio |
+| Clock | Sets itself. This is where you set it from the radio or by hand |
+| GPS | Shows whether one is plugged in and working |
+
+**Radio**
+
+| Setting | Why it's there |
+|---|---|
+| TX allowed | Ham bands, or Anywhere |
+| Split | Listens on VFO A and transmits on VFO B, to reach busy faraway stations. A tag shows on the main screen when it's on |
+| Band buttons | Stock's HAM BAND / ALL BAND |
+| Microphone gain | Voices and microphones differ |
+| Microphone tone | Normal, more bass or more treble |
 | Speech compression | Makes your voice carry further on low power |
-| Tone controls | Adjusts bass and treble for shortwave, FM radio and your microphone |
-| Microphone choice | Built-in, hand microphone, or automatic |
-| Hand microphone F1 to F3 | The job each button does: PRE, noise reduction and filter to start with |
-| PTT mode | Hold to talk, or press once to talk and again to stop. It starts on hold to talk |
-| Tuning steps | The step for each mode |
-| Computer sound levels | The sound going in and out over the USB cable |
-| Message volume | How loud you hear your own recordings as they're sent |
-| Headphones or speaker | What's plugged into the side socket, to protect your ears |
-| Charging | Turns charging on or off |
-| Factory reset | Puts every setting back to how it started, and asks you first |
+| Sound tone | Normal, more bass or more treble, for what you hear |
+| Notch | Finds the whistle by itself, or lets you do it by hand |
+| Iambic mode | A or B. Morse operators learn one and can't easily use the other |
+| Side socket | Headphones or speaker, to protect your ears |
+
+**Screen**
+
+| Setting | Why it's there |
+|---|---|
+| Waterfall contrast | Adjusts itself, or lets you do it by hand |
+| Matrix rain | How long before it starts, or off |
+| Screen off | How long before the screen goes dark. It starts on never |
+
+**Connections**
+
+| Setting | Why it's there |
+|---|---|
+| Wi-Fi | Pick a network |
+| Bluetooth | Connect headphones or a keyboard |
+| Hotspot | The radio makes its own Wi-Fi |
+| Phones | The phones and computers you've let in, and removing them |
+| MCP connections | The keys you've approved, and removing them |
+| Away from home | Sets up the Cloudflare Tunnel |
+| SSH | For developers |
+
+**System**
+
+| Setting | Why it's there |
+|---|---|
+| OX62 update | Check, install, or go back |
+| Radio firmware | Update Xiegu's firmware |
+| Station lists | Update them all |
+| Birdie search | Finds the radio's own false signals |
+| Fault reports | What went wrong, if anything did |
+| Factory reset | Puts every setting back to how it started. It asks you first |
+
+**Settings we left out**
+
+| Left out | What happens instead |
+|---|---|
+| XIT | Split does the same job |
+| Microphone choice | The radio uses the hand microphone when it's plugged in, and the built-in one when it isn't |
+| Jobs for the hand microphone's F1 to F3 | They do what they do on stock to start with: PRE, noise reduction and filter |
+| Press once to talk | You hold to talk, so the radio can't be left transmitting by mistake |
+| Tuning steps for each mode | Each mode remembers the step you last used |
+| Computer sound levels | The computer has its own volume controls for both |
+| Message volume | It follows the volume knob |
+| Charging on or off | It always charges when it's plugged in |
+| 15 tone sliders | Two simple choices, Microphone tone and Sound tone |
+| Dot/dash ratio | Always 3 to 1, the standard |
+| Noise blanker width | NB strength does the job |
+| Spectrum smoothing, levels and grid lines | Set well once, for everyone |
+| Peak hold | The waterfall already shows what was there |
+| Morse zoom | Zoom is on the double knob |
+| Waterfall moves as you tune | It always does |
+| Sound view | The waterfall already shows the signal |
+| Colours | The theme sets them |
+| Hiding the red line, and changing the spectrum and waterfall sizes | The main screen's layout sets them |
 
 ## 9. The phone page and other ways in
 
@@ -543,11 +606,8 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 
 ## 15. Still to decide
 
-1. **Stock's screen settings.** Which ones to keep, such as spectrum smoothing, peak hold and colours.
-2. **Languages.** Which ones come with the first version.
-3. **Inside each app.** The 12 apps are agreed, but not yet what each of their screens looks like.
-
-Already promised to Settings, as well as [the ones that come from stock](#settings-that-come-from-stock): TX allowed, HAM BAND / ALL BAND, microphone gain, contrast (which adjusts itself), notch by hand, blanker width, iambic mode, dot/dash ratio, birdie search, Wi-Fi, hotspot, phones and connections, SSH, clock, GPS, languages, screen times, and both updates.
+1. **Languages.** Which ones come with the first version.
+2. **Inside each app.** The 12 apps are agreed, but not yet what each of their screens looks like.
 
 ## 16. Considered and left out
 
