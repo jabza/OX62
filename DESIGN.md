@@ -252,7 +252,7 @@ On the main screen, the outer ring steps through six settings, shown at the bott
 
 ![The six settings on the double knob](docs/images/double-knob.png)
 
-**What you choose has its own button.** Where an app or a list has a button free, it's used for what you've chosen, such as Open, Listen to or Send, on the right where possible. Pressing the double knob does the same.
+**What you choose has its own button.** Where an app or a list has a button free, the middle one is for what you've chosen, such as Open, Listen to or Send. Pressing the double knob does the same.
 
 The icons match the knobs: a dial for the volume knob, and a ring with a dot inside for the double knob's outer and inner rings. They are the same in all three themes.
 
