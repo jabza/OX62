@@ -1,0 +1,6 @@
+/build*/
+/os/build/
+*.pem
+*.raucb
+*.img
+*.img.xz
