@@ -252,6 +252,8 @@ On the main screen, the outer ring steps through six settings, shown at the bott
 
 ![The six settings on the double knob](docs/images/double-knob.png)
 
+**What you choose has its own button.** Where an app or a list has a button free, it's used for what you've chosen, such as Open, Listen to or Send, on the right where possible. Pressing the double knob does the same.
+
 The icons match the knobs: a dial for the volume knob, and a ring with a dot inside for the double knob's outer and inner rings. They are the same in all three themes.
 
 - **RIT** moves what you hear slightly, without moving where you transmit. It goes back to zero when you tune somewhere else.
@@ -462,6 +464,12 @@ There are 19 apps on two pages, in this order. The first page has the ones you'd
 **Morse on the main screen.** When you tune into the Morse part of a band, the radio goes to CW by itself. Stop on somebody who's sending, and a box of three lines shows their words, scrolling as more comes in. With only noise there's no box at all. It goes when you tune on.
 
 ![Morse on the main screen, in Scanner and in its app](docs/images/morse.png)
+
+Every screen of the app, first for reading and answering, then for practice:
+
+![Reading and answering](docs/images/morse-read.png)
+
+![The four for practice](docs/images/morse-learn.png)
 
 **Antenna check** transmits at about 1 watt, and only when you press Start. It is good at finding the best spot, but isn't an exact measurement.
 
