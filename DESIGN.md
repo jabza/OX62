@@ -266,6 +266,13 @@ Each front button shows its own five actions along the bottom of the screen. The
 
 **Go to frequency** opens a number pad. Without it, only the hand microphone could type a frequency. Settings isn't in this row, because it's already one of the 12 apps just above.
 
+![The number pad for typing a frequency](docs/images/number-pad.png)
+
+- You choose numbers with the double knob, or type them on a USB keyboard. You type in MHz, so 14.074 is FT8 on 20 metres.
+- Point, Delete, Cancel and Go are always in the same place along the bottom, so the knob only has to choose numbers.
+- **Go** tunes there, picks the usual mode and takes you to the main screen.
+- The frequency button on the hand microphone opens the same pad.
+
 **KEY** is for sending Morse: Speed, Key type, Tone, Tone volume and Break-in. Iambic mode and the dot/dash ratio are in Settings.
 
 **MSG** has the same four messages on voice and on Morse, plus Record.
@@ -516,10 +523,9 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 
 ## 15. Still to decide
 
-1. **The number pad.** How it looks, and what its five actions are.
-2. **Stock's other settings.** Each one needs a yes or no. The main ones are listening on one VFO while transmitting on the other (split), moving only where you transmit (XIT), speech compression, the tone controls, the microphone choice, and the hand microphone's F1 to F3 buttons.
-3. **Languages.** Which ones come with the first version.
-4. **Inside each app.** The 12 apps are agreed, but not yet what each of their screens looks like.
+1. **Stock's other settings.** Each one needs a yes or no. The main ones are listening on one VFO while transmitting on the other (split), moving only where you transmit (XIT), speech compression, the tone controls, the microphone choice, and the hand microphone's F1 to F3 buttons.
+2. **Languages.** Which ones come with the first version.
+3. **Inside each app.** The 12 apps are agreed, but not yet what each of their screens looks like.
 
 Already promised to Settings: TX allowed, HAM BAND / ALL BAND, microphone gain, contrast (which adjusts itself), notch by hand, blanker width, iambic mode, dot/dash ratio, birdie search, Wi-Fi, hotspot, phones and connections, SSH, clock, GPS, languages, screen times, and both updates.
 
