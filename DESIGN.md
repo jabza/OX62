@@ -407,7 +407,7 @@ After 5 minutes the screen shows falling green code, and you still hear everythi
 
 ## 8. The apps
 
-There are 17 apps on two pages, in this order. The first page has the ones you'd use most.
+There are 18 apps on two pages, in this order. The first page has the ones you'd use most.
 
 ![The first page of apps](docs/images/apps-menu.png)
 
@@ -432,6 +432,7 @@ There are 17 apps on two pages, in this order. The first page has the ones you'd
 |---|---|---|
 | **Field guide** | An introduction to radio: a guide, the words people use, and cheat sheets | Someone new can learn from the radio itself, with no internet |
 | **Explore** | Suggests about ten things worth hearing right now, from where you are | You don't need to know any frequencies |
+| **CB channels** | The CB radio channels of your country by number, with a bar for each that shows who's talking | CB goes by channel number, not by frequency |
 | **Watch** | Listens to a few frequencies for hours, then shows what came on, with recordings | Scanner needs you there, and this doesn't |
 | **Noise finder** | Shows how noisy each band is and what the noise might be, and helps you walk to where it comes from | Noise from things at home spoils more listening than anything else |
 | **Birdies** | Finds the false signals the radio makes itself | You, Scanner and Claude don't mistake them for stations |
@@ -461,11 +462,12 @@ There are 17 apps on two pages, in this order. The first page has the ones you'd
 - **Cheat sheets** are one screen each, to glance at while you're on the air: the alphabet with its Morse, what to say in a first contact, Q codes, signal reports, short forms, numbers in Morse, this radio's buttons, and wire lengths.
 - It's all built in, so it needs no internet. It's written for listeners first, and for any country. Where rules differ, it says so.
 
-### Inside Explore, Watch, Noise finder and Birdies
+### Inside the rest of the second page
 
-![Explore, Watch, Noise finder and Birdies](docs/images/page-two.png)
+![Explore, CB channels, Watch, Noise finder and Birdies](docs/images/page-two.png)
 
 - **Explore** puts together what's on air now, the band forecast for where you are, and what your radio has really heard. The bars show your chance of hearing each one. It mixes different kinds, and **More ideas** gives you the next twelve. It works with no internet.
+- **CB channels** works like a CB set: each click of the big knob is the next channel. The bars show which channels are busy. The radio can see about 33 of the 40 at once, and **Scan** looks at them all. It knows the channels of Europe, the UK, Germany, the USA, Australia and Poland, and starts with your own country's. It's for listening. TX allowed decides about sending, as it does everywhere, and CB isn't a ham band.
 - **Watch** takes turns between your frequencies, as there's only one receiver. It can miss a short call if you choose more than one. The next morning, each frequency has a line showing when something was on, and you can play each recording. **Save** keeps one in Logbook. The battery won't last a whole night, so it tells you when to plug in.
 - **Noise finder** measures every band, then again after you've switched something off, so you can see what made the difference. **Hunt** is for walking around with the radio: the line rises as you get closer, and you can mark places. What it says about the cause is a guess, and it tells you how sure it is.
 - **Birdies** needs the antenna unplugged, while Antenna check needs it plugged in, so they're separate apps. The birdies it finds are marked on the waterfall, and Scanner and Claude skip them.
@@ -648,7 +650,7 @@ It has the same three tabs on every device. On a small screen they look like thi
 | Tab | What it's for | Away from home? |
 |---|---|---|
 | **Radio** | Tune, change band, mode and filter, listen, and talk | Yes |
-| **Apps** | The same 17 apps, laid out to fit your screen | Yes |
+| **Apps** | The same 18 apps, laid out to fit your screen | Yes |
 | **Screen** | Live video of the radio's own screen, with its six front buttons | No, and it isn't shown |
 
 - At home the address is `x6200.local`. The radio also shows its number address, as some older devices can't open names like that.
@@ -781,7 +783,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 
 ## 15. Still to decide
 
-1. **Inside each app.** The 17 apps are agreed, but the screens of some are still to be drawn.
+1. **Inside each app.** The 18 apps are agreed, but the screens of some are still to be drawn.
 
 ## 16. Considered and left out
 
