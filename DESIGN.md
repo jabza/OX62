@@ -297,7 +297,20 @@ Each front button shows its own five actions along the bottom of the screen. The
 | Waterfall | Switches between 2D and 3D |
 | Memory | Saves the VFO to Memories |
 
-**APP** opens the apps, up to 12 on a page. The row underneath is **Apps**, then four quick switches: Wi-Fi, Bluetooth, MCP and RX only.
+**APP** opens the apps. **Holding it opens the app that suits where you're tuned:**
+
+| Where you are | What opens |
+|---|---|
+| The Morse part of a band | Morse, ready to read and answer |
+| A spot for FT8 or another digital mode | Digital modes, already in that mode |
+| A broadcast station, or an aircraft frequency on HF | Broadcasts, on that station |
+| Weather charts, NavTex or Volmet | Weather |
+| Airband | Flights |
+| A CB channel | CB channels, on that channel |
+
+Anywhere else nothing opens, and a short message says so.
+
+The menu has up to 12 apps on a page. The row underneath is **Apps**, then four quick switches: Wi-Fi, Bluetooth, MCP and RX only.
 
 **Apps** steps through the pages of apps and says which one you're on. Turning the outer ring past the last app on a page does the same. The menu opens on the page with the app you used last.
 
@@ -312,7 +325,7 @@ Each front button shows its own five actions along the bottom of the screen. The
 - **Go** tunes there, picks the usual mode and takes you to the main screen.
 - The frequency button on the hand microphone opens the same pad.
 
-**KEY** is for sending Morse: Speed, Key type, Tone, Tone volume and Break-in. Iambic mode and the dot/dash ratio are in Settings.
+**KEY** is for sending Morse: Speed, Key type, Tone, Tone volume and Break-in. **Holding it opens the rest of the Morse key's settings**, such as iambic mode and the dash length.
 
 **MSG** sends short messages. It has the same five on voice and on Morse.
 
@@ -581,7 +594,7 @@ Anything that already has its own button or knob isn't repeated here, apart from
 |  | VOX › | Transmits when you speak, with no button to press | On, sensitivity, ignore speaker, stop after |
 |  | Microphone › | Which one to use, its gain, and stock's tone sliders for your voice | Use, built-in gain, hand gain, tone, and a slider each for 300, 700, 1200, 1800 and 2300 Hz |
 |  | Speech compression | Off, low, medium or high. Makes your voice carry further on low power |  |
-| Morse | Morse key › | Everything about the key that KEY has no button for. The trainer lets you send without transmitting | Iambic mode, dash length, swap dot and dash, learn a USB key, trainer |
+| Morse | Morse key › | Everything about the key that KEY has no button for. Holding KEY opens it. The trainer lets you send without transmitting | Iambic mode, dash length, swap dot and dash, learn a USB key, trainer |
 
 **Display**
 
