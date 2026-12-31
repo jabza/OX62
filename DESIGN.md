@@ -373,7 +373,7 @@ The same service answers questions about stations in general, not only the one y
 
 The answer comes from all the lists at once, and says which frequency to try first. For one station you get everything there is: every frequency, its hours and days, the language, where it's sent from and what you'll hear.
 
-The main screen, Broadcasts, Memories, Activity, the web page and Claude all ask this one service, so they always agree. The lists are kept on the radio and work with no internet, apart from Activity. One **Update** button refreshes them all.
+The main screen, Broadcasts, Memories, Activity, the web page and Claude all ask this one service, so they always agree. The lists are kept on the radio in SQLite files that are only ever read, and they work with no internet, apart from Activity. One **Update** button refreshes them all.
 
 ### When you leave the radio alone
 
@@ -423,7 +423,11 @@ It follows the Broadcasts app in OpenX6X00 closely:
 - A green dot means it's on air now, and a grey one means it isn't. Local stations have bars for how strong they should be with you.
 - The outer ring chooses and a press tunes there. If a station is on several frequencies at once, a press opens them first.
 - Global can be grouped by country. Special shows what's on now and next, or can be grouped by kind.
+- **Search** is the fifth choice on the List button. Type a name, country, language or frequency, and it looks through all the lists at once, best first. The first row is the search box.
 - **Memory** saves the station to your Memories.
+- The app keeps no lists of its own. Every list you see is a question to the Stations service.
+
+![Search in Broadcasts](docs/images/broadcasts-search.png)
 
 ### What's in Settings
 
