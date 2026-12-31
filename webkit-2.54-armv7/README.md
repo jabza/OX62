@@ -33,12 +33,13 @@ All with `clang-18 -O2`, `-mcpu=cortex-a7`, Thumb-2, hard float.
 
 | Test | Patches | Result |
 |---|---|---|
-| `JSTests/stress`, every 20th file, default and eager options | 0001 to 0026 | 261 files, all pass. **Being repeated on the last patches** |
+| `JSTests/stress`, every 20th file, default and eager options | 0001 to 0031 | 261 files, all pass |
 | `JSTests/wasm` (11 folders), every 5th file, default and eager | 0001 to 0029 | 130 of 142 files pass |
 | The same with every 5th file from the third on | 0001 to 0030 | 148 of 152 files pass |
 | The 7 of these files that crashed | 0001 to 0031, 5 of them 0001 to 0030 | All pass |
-| `test/wasmops.js`: every numeric WebAssembly instruction with many values, each operand form | 0001 to 0029 | No wrong results. The same script found 4,532 in Debian's ready-made 2.52.6 for armhf |
-| `test/no-c-loop.sh` | 0001 to 0026 | Passes: compiled by Baseline, DFG and BBQ. A loop needs 6.5 ns a turn, and 357 ns with the compilers off (busy computer, so only roughly) |
+| `test/wasmops.js`: every numeric WebAssembly instruction with many values, each operand form | 0001 to 0031 | No wrong results. The same script found 4,532 in Debian's ready-made 2.52.6 for armhf |
+| `test/no-c-loop.sh` | 0001 to 0026 | Passes: compiled by Baseline, DFG and BBQ |
+| The plain loop of that test, instructions counted | 0001 to 0031 | 19 a turn, and 692 with the compilers off |
 
 10 files still fail, all for reasons outside what 32-bit has:
 
@@ -50,6 +51,7 @@ These are samples: about three fifths of the WebAssembly files haven't run yet.
 
 ## Not done yet
 
+- `test/no-c-loop.sh` measures time, and can fail on a very busy computer because the DFG compiles in the background. It did once with patches 0001 to 0031. It should wait for the compiler, and count instructions.
 - The full test sets.
 - A speed comparison with 2.52 on real pages.
 - The complete WPE WebKit, WebGL and video.
