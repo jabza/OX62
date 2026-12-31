@@ -448,7 +448,7 @@ There are 19 apps on two pages, in this order. The first page has the ones you'd
 | **Morse** | Reads, answers and teaches Morse, described below | One place for one skill |
 | **Scanner** | Steps through frequencies and stops when something is on air | Listens while you do something else |
 | **Antenna check** | Sends a weak signal across the band and shows where your antenna works best | Helps you set up an antenna and find faults |
-| **Bands** | Which bands are working: how busy each one is, a forecast, a world map, and 18 beacons your radio listens for | The beacons show what really reaches your antenna |
+| **Bands** | Which bands are working: what others hear, what you hear, a forecast and a world map | Tells you which band to use now |
 | **Activity** | Who has been reported on air, including from hills and parks | Pick someone and the radio tunes to them |
 | **Broadcasts** | Local, worldwide and special stations, plus aircraft frequencies on HF | Finds stations by name |
 | **Flights** | The aircraft around you, over the internet | See the planes while you listen to airband |
@@ -570,13 +570,15 @@ It follows the Broadcasts app in OpenX6X00 closely:
 
 ### Inside Bands
 
-![Bands and Beacons, each as a list and as a map](docs/images/bands.png)
+![Bands: the list, the map, checking the bands, and a band you can't hear](docs/images/bands.png)
 
-- **There are two things to look at, each as a list or a map.** **View** steps between Bands and Beacons, and **Show** between List and Map.
-- **Bands** tells you which band to use now: how many stations have been reported on each one, and the forecast by day and by night. Its map shows where those stations are, with the part of the world that's in daylight a little lighter.
-- **Beacons** tells you what really reaches your antenna. 18 transmitters around the world send at fixed times, and the radio listens for each of them. It takes 15 minutes to try them all on five bands.
-- **Listen to** goes to the band you've chosen. With a beacon, the radio goes with it from band to band, 10 seconds on each.
-- **Heard by** counts only the stations heard on your continent, or in the whole world. The numbers and Bands' map need the internet. The forecast and the beacons don't.
+- **It answers one question: which band should I use now?** Each band shows how many stations people in Europe (or wherever you are) can hear, how many **you** can hear, and the forecast by day and by night.
+- **Check bands** finds out what you can hear. The radio listens for FT8 on each band for half a minute, 6 minutes in all, and then goes back to where it was. It only receives.
+- **The You column also fills in by itself** as you use the radio, from everything it has read in the last hour.
+- **If others hear a band and you don't,** it says so, because the reason may be your antenna.
+- **Show: Map** shows how far the chosen band reaches. A filled dot is a station you hear, and a ring is one that others hear. The part of the world in daylight is a little lighter.
+- **With no internet,** you still have what you hear and the forecast.
+- **There's no page for the beacons,** the 18 transmitters around the world that send at fixed times. Listening for FT8 tells you the same thing sooner, on every band. You can still hear them from Broadcasts, under Special.
 
 ### Inside Activity
 
