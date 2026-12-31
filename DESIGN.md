@@ -303,7 +303,7 @@ Each front button shows its own five actions along the bottom of the screen. The
 
 | Where you are | What opens |
 |---|---|
-| The Morse part of a band | Morse, ready to read and answer |
+| The Morse part of a band | Morse, in its Chat |
 | A spot for FT8 or another digital mode | Digital modes, already in that mode |
 | A broadcast station, or an aircraft frequency on HF | Broadcasts, on that station |
 | Weather charts, NavTex or Volmet | Weather |
@@ -458,16 +458,16 @@ There are 19 apps on two pages, in this order. The first page has the ones you'd
 
 **Morse** opens on a list in plain words:
 
-- **Read and answer** shows the words as they're sent. Underneath is what you can say back, such as "Answer them" or "Say goodbye", with your callsign already filled in. It says in words what's going on, and a small line explains the short words Morse is full of, such as TNX for thanks.
+- **Chat** shows the words as they're sent. Underneath is what you can say back, such as "Answer them" or "Say goodbye", with your callsign already filled in. It says in words what's going on, and a small line explains the short words Morse is full of, such as TNX for thanks.
 - **Learn the letters, Write what you hear, Callsign game** and **Send freely** are for practice, and never transmit. They keep your scores, so you get more of what you find hard.
 
 **Morse on the main screen.** When you tune into the Morse part of a band, the radio goes to CW by itself. Stop on somebody who's sending, and a box of three lines shows their words, scrolling as more comes in. How fast they send is in the bar at the top, between the band and the frequency. With only noise there's no box at all. It goes when you tune on.
 
 ![Morse on the main screen, in Scanner and in its app](docs/images/morse.png)
 
-Every screen of the app, first for reading and answering, then for practice:
+Every screen of the app, first Chat, then practice:
 
-![Reading and answering](docs/images/morse-read.png)
+![Chat](docs/images/morse-read.png)
 
 ![The four for practice](docs/images/morse-learn.png)
 
