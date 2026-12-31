@@ -157,7 +157,7 @@ The splash screen spells out OX62 in falling code, in white and grey on black, s
 - One service looks after the settings, and everything else asks it.
 - There are two files: one for settings and memories, and one for the logbook.
 - SQLite's power-cut protection stays on.
-- The logbook can be saved to, and filled from, an ADIF file. That's the standard format every logging program and website reads.
+- The logbook follows **ADIF**, the standard that logging programs and websites use to pass contacts to each other. ADIF is a file format, not a database, so the contacts are kept in SQLite under ADIF's own names and values, as QLog and Wavelog do. Nothing has to be translated on the way in or out.
 
 ### Sound, Wi-Fi and Bluetooth
 
@@ -355,6 +355,7 @@ The needle uses the same scale, so it always agrees with the bars. The small tri
 - **There is one design, not three.** Every screen has the same layout, sizes, wording and parts in all three themes. A theme only changes the colours, the lettering, the style of the edges and how signals are drawn.
 - **Matrix uses OpenX6X00's own colours and font** (Share Tech Mono), exactly, on every screen and on the web page.
 - **Inside the apps, OpenX6X00's layouts are the pattern**, refined where we can make them clearer. The main screen, the apps menu and Settings have OX62's own layouts.
+- **Nothing is said twice on one screen.** The frequency bar stays the same in every app, with the band or the station's name at its left. The app's own name is only in the line below.
 - **Things on one line share one centre.** In the frequency bar that's the frequency, its mode and a name that stands alone. Where a side has two lines, like NR, NB and DNF above your callsign, the pair sits around that same centre.
 - **Every screen is checked in all three themes** before a release.
 
@@ -461,7 +462,7 @@ It follows the Broadcasts app in OpenX6X00 closely:
 - **Contacts** has the newest first, and **Find** looks through all of them. The last column says how each one stands online: Waiting, Sent, Confirmed or Refused.
 - **New contact** needs only a callsign. The time, frequency, mode and power come from the radio, and the name and place are filled in from HamQTH when you're online. HamQTH is a free callsign list, and it needs an account.
 - **Heard** is a list or a map, with you in the middle.
-- **On the web page** you can bring in an old log from an ADIF file, leaving out contacts you already have, and save all or part of your log to one.
+- **On the web page** you can bring in an old log from an ADIF file, leaving out contacts you already have, and save all or part of your log to one. Anything in it that OX62 doesn't use is kept, and goes out again with the rest. So do the marks for what's been sent and confirmed.
 
 **Logbook works with the online logbooks:**
 
