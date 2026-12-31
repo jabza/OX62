@@ -164,6 +164,7 @@ The splash screen spells out OX62 in falling code, in white and grey on black, s
 
 - **PipeWire** shares the sound out to the speaker, decoders, Bluetooth and web page. Its video part stays in, for the [Screen tab](#the-web-server). PulseAudio is the fallback if PipeWire is too much for the processor.
 - **Wi-Fi** brings across OpenX6X00's fix for channel 11, where the X6200's own clocks cause interference. You can join by pressing the WPS button on your router, or with a password. The kind of WPS where you type a number is left out, as it is easy to break into.
+- **Wired internet** works through a USB network adapter in the HOST socket. Plug it in, and the radio uses it instead of Wi-Fi.
 - **Bluetooth** is off until you turn it on, then remembers your choice.
 
 ### Building it
@@ -204,6 +205,13 @@ You land on the main screen exactly where you left it: same VFO, frequency, mode
 - If you picked somewhere to go, like a station in Broadcasts, you stay there.
 - The same goes for Claude.
 
+### With a WR12 plugged in
+
+The WR12 is Xiegu's add-on receiver, for 54 MHz to 1 GHz. It plugs into the HOST socket and sits between the antenna and the radio.
+
+- OX62 supports it, so you can tune up there like anywhere else. It's only for listening.
+- **While the WR12 is receiving, nothing can transmit**, whatever is pressed, because that could damage it.
+
 ## 5. Transmitting
 
 | Who | Can transmit? |
@@ -215,6 +223,7 @@ You land on the main screen exactly where you left it: same VFO, frequency, mode
 
 - **TX allowed** is a list with two choices. **Ham bands** is where it starts, and **Anywhere** is 0.1 to 55 MHz. It stays where you set it. FM radio and airband are always receive only.
 - **RX only** is the master switch. When it's on, nothing transmits, whatever else is set.
+- **The radio only transmits by itself in two apps**, and only after you've switched it on there: WSPR, and FT8 or FT4 with Auto on.
 - **A bad antenna match lowers the power** by itself, to protect the radio.
 - **OX62 doesn't ask about licences.** The ham band list is a worldwide one and is wider than some countries allow. Following your own licence is up to you.
 
@@ -486,6 +495,18 @@ Every screen of the app, first Chat, then practice:
 **Heard and Contacts are separate lists**, so a station you only heard never ends up in your contacts or your exported logbook.
 
 **Everything you save is in Logbook.** Its List button steps through Contacts, Heard, Recordings and Pictures. Pictures holds your screenshots, and the SSTV pictures and weather charts you've received, which also stay in the apps that made them. There is one copy of each, so deleting it in one place deletes it in both. Passwords, keys and the six-digit code are blanked out in a screenshot.
+
+### Inside FT8
+
+![FT8: listening, choosing where to transmit, and Auto](docs/images/ft8.png)
+
+- **The list scrolls down by itself.** In each turn, the stations most worth answering are at the bottom, so they're always in view.
+- **The big knob sets where you transmit.** While you turn it, the list fades away and the waterfall fills the space, so you can see the gaps. The list comes back 3 seconds after you stop. **Quiet spot** finds a gap for you.
+- **Nobody is chosen until you turn the double knob.** Then the middle button says **Answer**, with their callsign.
+- **A contact needs one press.** The radio sends each message in turn, and saves the contact in your Logbook at the end.
+- **Auto** answers people who call you, by itself. It's behind **Mode**, and starts off each time you open the app. It never answers other people's CQs. **Stop** ends the contact and turns Auto off.
+
+FT4 works the same way.
 
 ### Inside Field guide
 
@@ -853,6 +874,9 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 | Winlink mail | No clear need |
 | Sending contacts straight to Wavelog, World Radio League and others | The biggest sites come first. The others take the ADIF file |
 | Telling you when a station comes on air | Not needed. Broadcasts already shows when it's next on |
+| Speech that reads the screen out, and a large-text theme | Not in version 1.0 |
+| A walkie-talkie screen, with the radio held upright | Not needed |
+| Listening to other people's receivers over the internet | A phone or computer does it better |
 | Recording video of the screen | Not in version 1.0. It keeps the processor busy and fills the card, and a screenshot is usually enough |
 | Setting the clock from FT8 stations | The other ways cover it |
 | Stock's remote control over Wi-Fi (WFSERVER), and others like it | The USB cable does this job, and only the web page and Claude can get in over a network |
