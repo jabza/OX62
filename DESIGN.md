@@ -555,7 +555,7 @@ Every other site, including the ones for parks (POTA) and hills (SOTA), takes an
 - **Older contacts only go if you ask for them.**
 - **A contact is never sent twice on purpose.** If the answer gets lost, OX62 asks the site before trying again, and where a site can't be asked, it tells you.
 - **A refused contact** says why, and goes again once you've corrected it.
-- **You can edit a contact until it's been sent.** Once it's on any site it's locked on the radio, so the two can't say different things. A mistake found later is corrected on the site itself.
+- **You can edit a contact until it's been sent.** Once it's on any site it's locked on the radio, so the two can't say different things. If you find a mistake later, add the contact again with New. LoTW, for one, never lets anybody change or delete what was sent.
 - **The radio's copy is always the main one.** Nothing a site sends back changes a contact, apart from marking it confirmed.
 
 ### What's in Settings
