@@ -8,6 +8,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif()
 add_compile_options(-Wall -Wextra -fstack-protector-strong)
+include(GNUInstallDirs)
 
 # Every build on GitHub runs the tests with this on, and one that fails can't be released.
 option(OX62_CHECK_MEMORY "Stop at the first memory mistake (slower, not for the radio)" OFF)
@@ -21,10 +22,20 @@ find_package(Threads REQUIRED)
 pkg_check_modules(SYSTEMD REQUIRED IMPORTED_TARGET libsystemd)
 find_package(nlohmann_json 3.11 REQUIRED)
 
+option(OX62_TESTS "Build the tests" ON)
+if(OX62_TESTS)
+  enable_testing()
+endif()
+include(tests/test.cmake)
+
 add_subdirectory(src/common)
 
-option(OX62_TESTS "Build the tests" ON)
-if(OX62_TESTS AND NOT CMAKE_CROSSCOMPILING)
-  enable_testing()
-  add_subdirectory(tests)
-endif()
+# Each service has a folder of its own. To build only some of them: cmake -DOX62_ONLY="radio;settings"
+set(OX62_ONLY "" CACHE STRING "Folders in src to build, or nothing for all of them")
+file(GLOB services RELATIVE ${CMAKE_SOURCE_DIR}/src CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*/CMakeLists.txt)
+foreach(file ${services})
+  get_filename_component(name ${file} DIRECTORY)
+  if(NOT name STREQUAL common AND (NOT OX62_ONLY OR name IN_LIST OX62_ONLY))
+    add_subdirectory(src/${name})
+  endif()
+endforeach()

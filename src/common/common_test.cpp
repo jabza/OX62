@@ -1,10 +1,10 @@
 #include <atomic>
 #include <thread>
 
+#include "bus.hpp"
 #include "check.hpp"
-#include "common/bus.hpp"
-#include "common/paths.hpp"
-#include "common/ring.hpp"
+#include "paths.hpp"
+#include "ring.hpp"
 
 using namespace ox;
 
@@ -150,7 +150,10 @@ static void ring() {
     CHECK_EQ(torn, 0);
 }
 
+void settings_test();
+
 int main() {
+    settings_test();
     timers();
     calls();
     a_caller_that_ends();

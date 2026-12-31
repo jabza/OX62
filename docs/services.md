@@ -84,11 +84,15 @@ Each is one single-threaded loop (`src/common/loop.hpp`). Work that takes long, 
 |---|---|---|
 | `tune` | `hz`, and if wanted `mode`, `vfo` | Without a mode, the usual one when crossing into a different part |
 | `nudge` | `clicks`, `fast` | The big knob: whole steps, landing on a multiple of the step |
+| `rit` | `hz` | Forgotten when you tune somewhere else |
+| `step` | `by` (1 or -1) | The FST button |
+| `lock` | `on` | |
+| `mute` | `on` | |
 | `mode` | `mode` | |
 | `band` | `by` (1 or -1) or `name` | Where you last were on it |
 | `vfo` | `use` ("A", "B", "other") or `copy` true | |
 | `filter` | `preset`, or `low_hz` and `high_hz` | |
-| `receive` | any of `agc pre att atu nr nr_strength nb nb_strength notch squelch rf_gain volume span_hz` | Only while borrowing. Everyone else changes the setting |
+| `receive` | any of the receiving settings, by name: `radio.agc`, `radio.nr`, … | Only while borrowing. Everyone else changes the setting |
 | `borrow` | `why`, `vfo` ("B" to work there), `speaker` (false for quiet), `touch` ("end" or "share"), `no_sending` | |
 | `give_back` | `stay` true to leave the frequency and mode where they are | |
 | `take_control` | `name` | From the Web server only |
@@ -128,9 +132,9 @@ Radio itself checks RX only, TX allowed, the power limits, the antenna protectio
 
 | Door | What |
 |---|---|
-| Look | `name {hz, mode}` → {`name`, `kind`, `detail`}, `marks {from_hz, to_hz}`, `list {list, show, filter, group, search, limit, offset}` where `list` is "local", "global", "special" or "aircraft", `state` |
-| Listen | `spots [{…}]` (from Activity), `birdies [hz, …]` (from the birdie search) |
-| Change | `update` |
+| Look | `here` (the name of what the radio is tuned to), `name {hz}`, `names {from, to, kinds, max}`, `local`, `countries`, `global`, `special`, `aircraft`, `activity`, `place`, `find_town {text}`, `country_of {calls}`, `birdies`, `lists` |
+| Listen | `spots [{…}]` (from Activity) |
+| Change | `update_lists`, `add_birdies`, `clear_birdies` |
 
 ### Sound
 
