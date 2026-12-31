@@ -327,7 +327,11 @@ The menu has up to 12 apps on a page. The row underneath is **Apps**, then four 
 - **Go** tunes there, picks the usual mode and takes you to the main screen.
 - The frequency button on the hand microphone opens the same pad.
 
-**KEY** is for sending Morse: Speed, Key type, Tone, Tone volume and Break-in. **Holding it opens the rest of the Morse key's settings**, such as iambic mode and the dash length.
+**KEY** is for sending Morse: Speed, Key type, Tone, Tone volume and Break-in. **Holding it opens the rest of the Morse key's settings**, and **Chat**, which goes straight to the Morse app.
+
+![Pressing KEY, and holding it](docs/images/key-menu.png)
+
+Key type is what you've plugged in: a paddle, a straight key, or a USB key. The first time you choose USB, it asks you to press the dot and then the dash.
 
 **MSG** sends short messages. It has the same five on voice and on Morse.
 
@@ -602,7 +606,7 @@ Anything that already has its own button or knob isn't repeated here, apart from
 |  | VOX › | Transmits when you speak, with no button to press | On, sensitivity, ignore speaker, stop after |
 |  | Microphone › | Which one to use, its gain, and stock's tone sliders for your voice | Use, built-in gain, hand gain, tone, and a slider each for 300, 700, 1200, 1800 and 2300 Hz |
 |  | Speech compression | Off, low, medium or high. Makes your voice carry further on low power |  |
-| Morse | Morse key › | Everything about the key that KEY has no button for. Holding KEY opens it. The trainer lets you send without transmitting | Iambic mode, dash length, swap dot and dash, learn a USB key, trainer |
+| Morse | Morse key › | Everything about the key that KEY has no button for. Holding KEY opens it. The trainer lets you send without transmitting | Iambic mode, dash length, swap dot and dash, Chat, trainer |
 
 **Display**
 
