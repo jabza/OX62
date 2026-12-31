@@ -300,6 +300,8 @@ Each front button shows its own five actions along the bottom of the screen. The
 
 **Apps** steps through the pages of apps and says which one you're on. Turning the outer ring past the last app on a page does the same. The menu opens on the page with the app you used last.
 
+**Plug in a keyboard, or pair one, and the keys on the screen disappear**, everywhere in the system. You see just the box you're typing in. Turn the double knob and they're back.
+
 **Go to**, in the Memories app, opens a number pad for typing a frequency. F-INP on the hand microphone opens it from anywhere.
 
 ![The number pad for typing a frequency](docs/images/number-pad.png)
@@ -407,7 +409,7 @@ After 5 minutes the screen shows falling green code, and you still hear everythi
 
 ## 8. The apps
 
-There are 18 apps on two pages, in this order. The first page has the ones you'd use most.
+There are 19 apps on two pages, in this order. The first page has the ones you'd use most.
 
 ![The first page of apps](docs/images/apps-menu.png)
 
@@ -436,6 +438,7 @@ There are 18 apps on two pages, in this order. The first page has the ones you'd
 | **Watch** | Listens to a few frequencies for hours, then shows what came on, with recordings | Scanner needs you there, and this doesn't |
 | **Noise finder** | Shows how noisy each band is and what the noise might be, and helps you walk to where it comes from | Noise from things at home spoils more listening than anything else |
 | **Birdies** | Finds the false signals the radio makes itself | You, Scanner and Claude don't mistake them for stations |
+| **Terminal** | A Linux command line on the radio's own screen | You can look inside the radio without a laptop |
 
 **Morse** has two halves:
 
@@ -471,6 +474,15 @@ There are 18 apps on two pages, in this order. The first page has the ones you'd
 - **Watch** takes turns between your frequencies, as there's only one receiver. It can miss a short call if you choose more than one. The next morning, each frequency has a line showing when something was on, and you can play each recording. **Save** keeps one in Logbook. The battery won't last a whole night, so it tells you when to plug in.
 - **Noise finder** measures every band, then again after you've switched something off, so you can see what made the difference. **Hunt** is for walking around with the radio: the line rises as you get closer, and you can mark places. What it says about the cause is a guess, and it tells you how sure it is.
 - **Birdies** needs the antenna unplugged, while Antenna check needs it plugged in, so they're separate apps. The birdies it finds are marked on the waterfall, and Scanner and Claude skip them.
+
+### Inside Terminal
+
+![Terminal, typing with the knobs, and any screen with a keyboard plugged in](docs/images/terminal.png)
+
+- **You're an ordinary user, `ox62`, not root.** You can look around, read the logs, run scripts and use the network, and your files survive updates. You can't change the system, read saved passwords, or transmit. A wrong command can't harm the radio.
+- **Type** opens the same on-screen keyboard as everywhere else, with your earlier commands on a button.
+- What's running carries on when you leave the app.
+- It's only on the radio itself. The web page and MCP have no terminal.
 
 ### Inside Broadcasts
 
@@ -592,7 +604,7 @@ Anything that already has its own button or knob isn't repeated here, apart from
 | Ways in | Web server › | Using the radio from a browser, and who you've let in | On, transmit, show the code, devices, remove all, video quality, sound quality |
 |  | MCP connections › | The keys you've approved. MCP can also be switched with the volume knob | MCP on, connections, what it did, remove all |
 |  | Away from home › | Sets up the Cloudflare Tunnel, and chooses what it can reach | On, web address, tunnel key, status, web server, MCP |
-|  | SSH | For developers |  |
+|  | SSH › | For developers | On, root access, show the password |
 | Public map | Report stations heard | Sends the stations you decode to PSK Reporter, a public map of who can hear who. It includes your callsign and grid square, so it starts off |  |
 
 **System**
@@ -650,7 +662,7 @@ It has the same three tabs on every device. On a small screen they look like thi
 | Tab | What it's for | Away from home? |
 |---|---|---|
 | **Radio** | Tune, change band, mode and filter, listen, and talk | Yes |
-| **Apps** | The same 18 apps, laid out to fit your screen | Yes |
+| **Apps** | The same apps, apart from Terminal, laid out to fit your screen | Yes |
 | **Screen** | Live video of the radio's own screen, with its six front buttons | No, and it isn't shown |
 
 - At home the address is `x6200.local`. The radio also shows its number address, as some older devices can't open names like that.
@@ -683,6 +695,8 @@ It works as stock does: one cable carries the sound and the controls. Programs c
 ### SSH, for developers
 
 It is off until you turn it on in Settings, and off again after a restart. The radio makes a new password each time and shows it on its screen. It only works on your home network.
+
+You log in as the same ordinary user as in the Terminal app. Logging in as root needs a second switch, **Root access**, which is also off again after a restart. Root can change anything, even what protects the transmitter.
 
 ## 10. Claude and MCP
 
@@ -783,7 +797,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 
 ## 15. Still to decide
 
-1. **Inside each app.** The 18 apps are agreed, but the screens of some are still to be drawn.
+1. **Inside each app.** The 19 apps are agreed, but the screens of some are still to be drawn.
 
 ## 16. Considered and left out
 
