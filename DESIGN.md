@@ -371,7 +371,7 @@ There are 12 apps on one screen, in this order:
 
 **Heard and Contacts are separate lists**, so a station you only heard never ends up in your contacts or your exported logbook.
 
-**The birdie search is in Settings**, away from Antenna check. It needs the antenna unplugged, and Antenna check needs it plugged in. Birdies found are marked on the waterfall, and Scanner and Claude skip them.
+**The birdie search is in Settings, on the Radio page**, away from Antenna check. It needs the antenna unplugged, and Antenna check needs it plugged in. Birdies found are marked on the waterfall, and Scanner and Claude skip them.
 
 ### What's in Settings
 
@@ -379,9 +379,9 @@ There are 12 apps on one screen, in this order:
 
 These are six more of the submenus:
 
-![Six submenus: Tuning knob, Sound tone, Microphone, Spectrum, Theme and When left alone](docs/images/settings-more.png)
+![Six submenus: Tuning knob, Tone and levels, Microphone, Spectrum, Theme and When left alone](docs/images/settings-more.png)
 
-There are five pages with ten settings on each: Radio, Transmit, Display, Connect and System. Together they cover everything in stock's settings, plus the best of OpenX6X00's. The one exception is stock's remote control over Wi-Fi, covered in [Considered and left out](#16-considered-and-left-out).
+There are five pages with up to ten settings on each: Radio, Transmit, Display, Connect and System. Together they cover everything in stock's settings, plus the best of OpenX6X00's. The one exception is stock's remote control over Wi-Fi, covered in [Considered and left out](#16-considered-and-left-out).
 
 - The five buttons along the bottom choose the page. Ten fit comfortably on one screen, so there's nothing to scroll.
 - Settings that belong together sit in a group with a heading. The outer ring goes down the left side, then down the right.
@@ -405,8 +405,8 @@ Anything that already has its own button or knob isn't repeated here, apart from
 | Receiving | Filters › | Both edges of every preset, for the mode you're in | Default from, default to, DX from, DX to, crowded from, crowded to |
 |  | AGC fine-tune › | How quickly AGC reacts and how strongly, and which speed Auto picks for each mode | Hang time, knee, slope, auto for voice, auto for Morse, auto for digital, auto for AM and FM |
 |  | Noise and notch › | The parts of DFN that have no button | Blanker width, notch, notch frequency, notch width |
-| Sound | Sound tone › | Stock's sliders for what you hear | **Normal:** on, and a slider each for 300, 700, 1200, 1800 and 2300 Hz. **FM radio:** on, and a slider each for 50, 300, 1500, 5000 and 12000 Hz |
-|  | Sound levels › | Every level that has no knob | Hear yourself, your recordings, USB cable in, USB cable out, button beeps, beep volume, start-up sound, speaker |
+|  | Birdie search › | Finds the radio's own false signals | Search now, what it found, clear the list |
+| Sound | Tone and levels › | Stock's sliders for what you hear, and every level that has no knob | **Tone:** on, and a slider each for 300, 700, 1200, 1800 and 2300 Hz. **FM tone:** the same for FM radio, at 50, 300, 1500, 5000 and 12000 Hz. **Levels:** hear yourself, your recordings, USB cable in, USB cable out, button beeps, beep volume, start-up sound, speaker |
 
 **Transmit**
 
@@ -463,7 +463,6 @@ Anything that already has its own button or knob isn't repeated here, apart from
 | You | Callsign › | For your messages, your Logbook and the main screen | Callsign, ending, name |
 |  | Grid square › | Sets your country, time zone and local stations | Grid square, find by town, country |
 | System | Updates › | OX62, Xiegu's radio firmware and the station lists | Check for updates, OX62, go back a version, radio firmware, station lists |
-|  | Birdie search › | Finds the radio's own false signals | Search now, what it found, clear the list |
 |  | Backup › | Saves everything to a file, and brings it back | Save now, bring back, save to, memories, logbook, passwords |
 |  | Factory reset › | Asks you first | First set-up again, settings only, everything |
 |  | About › | What's inside, and how it's doing | Versions, fault reports, battery, temperature, card space, licences |
