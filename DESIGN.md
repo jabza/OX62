@@ -435,7 +435,7 @@ MCP is the standard way for an AI assistant like Claude to use other systems. Th
 - **You approve each connection at the radio.** On the web page, press **New connection** and name it. The radio shows a six-digit code, and typing it in gives you a key for that one connection. You can remove it in Settings.
 - **Claude's key and your phone's code are separate.** Claude can only reach the MCP, and your phone can only reach the page.
 - **It uses VFO B**, puts the radio back when it's done, and stops as soon as you touch a control.
-- **You can turn MCP on and off** by holding the volume knob, or from the row under the apps. Turning it off stops whatever Claude is doing.
+- **MCP is off on a new radio.** You turn it on and off by holding the volume knob, or from the row under the apps. Turning it off stops whatever Claude is doing.
 - **The MCP icon** is hidden when it's off, dim when it's on, and lit when something is connected.
 
 ## 11. The first time you switch on
@@ -515,7 +515,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 ## 15. Still to decide
 
 1. **Typing a frequency.** At the moment only the hand microphone's number keys can do it, as on stock. Without that microphone, there is no way to type one in on the radio.
-2. **MCP on a new radio.** Whether it starts on or off, and whether it remembers after a restart.
+2. **MCP after a restart.** Whether it remembers that you turned it on, or goes off again.
 3. **Stock's other settings.** Each one needs a yes or no. The main ones are listening on one VFO while transmitting on the other (split), moving only where you transmit (XIT), speech compression, the tone controls, the microphone choice, and the hand microphone's F1 to F3 buttons.
 4. **Languages.** Which ones come with the first version.
 5. **Inside each app.** The 12 apps are agreed, but not yet what each of their screens looks like.
