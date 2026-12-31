@@ -558,6 +558,17 @@ It follows the Broadcasts app in OpenX6X00 closely:
 
 ![Search in Broadcasts](docs/images/broadcasts-search.png)
 
+### Inside Activity
+
+![Activity: who's been heard nearby, and the hills and parks](docs/images/activity.png)
+
+- **Show** starts on **Heard nearby**: only people heard by somebody on your continent, as you're more likely to hear them too. The other two are **Everyone**, and **Hills and parks**, for people out and about with a radio.
+- **Listen to** tunes to the person you've chosen. The app stays open, so you can go on down the list.
+- **Order** puts the newest first, or goes by frequency and follows the big knob.
+- **Log** starts a contact with them in your Logbook, with everything it knows filled in.
+- A green dot means they were reported in the last two minutes.
+- It needs the internet, and it never tells anyone about you.
+
 ### Inside Memories
 
 ![Memories, and changing one](docs/images/memories.png)
