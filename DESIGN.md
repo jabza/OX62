@@ -360,6 +360,19 @@ If nothing matches, you see the band, like "20m".
 
 ![Station names on the main screen](docs/images/station-names.png)
 
+The same service answers questions about stations in general, not only the one you're on:
+
+| You can ask by | Like |
+|---|---|
+| Name | When is The Buzzer on? |
+| Country or language | What can I hear in English now? |
+| Kind | Which time signals are there? |
+| Part of the spectrum | What's between 6 and 7 MHz? |
+| Time | What starts in the next hour? |
+| Where you are | What is aimed at my part of the world? |
+
+The answer comes from all the lists at once, and says which frequency to try first. For one station you get everything there is: every frequency, its hours and days, the language, where it's sent from and what you'll hear.
+
 The main screen, Broadcasts, Memories, Activity, the web page and Claude all ask this one service, so they always agree. The lists are kept on the radio and work with no internet, apart from Activity. One **Update** button refreshes them all.
 
 ### When you leave the radio alone
@@ -591,7 +604,8 @@ MCP is the standard way for an AI assistant like Claude to use other systems. Th
 | Listen and decode everything OX62 can | Change your Logbook |
 | Wait for something, like a callsign or a country, for hours | Change settings that aren't about receiving |
 | Record sound and give you a link | Change or delete a Memory |
-| Read your Logbook, Heard list, Memories, Activity, Broadcasts and Weather | |
+| Search all the station lists, and say what's on and when | |
+| Read your Logbook, Heard list, Memories, Activity and Weather | |
 | Save a new Memory, if you ask it to | |
 
 - **You approve each connection at the radio.** On the web page, press **New connection** and name it. The radio shows a six-digit code, and typing it in gives you a key for that one connection. You can remove it in Settings.
