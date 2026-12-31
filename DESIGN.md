@@ -259,12 +259,12 @@ The icons match the knobs: a dial for the volume knob, and a ring with a dot ins
 
 ### Listening back
 
-The radio always keeps the last 30 seconds in memory: the sound, the spectrum, the waterfall and the signal meter. So you can hear and see something again straight away.
+The radio always keeps the last minute in memory: the sound, the spectrum, the waterfall and the signal meter. So you can hear and see something again straight away.
 
 ![Listening back, 12 seconds behind live](docs/images/listen-back.png)
 
 - **Press the double knob** on the main screen to jump back 10 seconds and start playing.
-- **Turn the inner ring** to move back or forward, a second at a time. The spectrum, waterfall and signal meter all move with the sound, in 2D and in 3D. The clock and the frequency bar stay live.
+- **Turn the inner ring** to move back or forward, a second at a time, or five when you turn it quickly. The spectrum, waterfall and signal meter all move with the sound, in 2D and in 3D. The clock and the frequency bar stay live.
 - **Press again** to go back to live. Tuning or transmitting does it too, and so does reaching the end.
 - **Press Record while you're listening back** and the recording starts from the moment you're hearing. You go back to live, and it carries on recording from there.
 - **On the radio's speaker or wired headphones, you miss what's said while you listen back.** Xiegu's firmware either plays the receiver or plays a recording, and it sends Linux no live sound while it plays one. The spectrum and waterfall come in separately and are still saved, so you can go back and see what you missed, but not hear it.
