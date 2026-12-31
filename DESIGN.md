@@ -421,7 +421,7 @@ There are 12 apps on one screen, in this order:
 | **Flights** | The aircraft around you, over the internet | See the planes while you listen to airband |
 | **Weather** | A forecast from the internet, plus weather charts (WeFax), ship warnings (NavTex) and Volmet off the air | Works with no internet when you're out |
 | **Memories** | Your saved frequencies | Gets you back to them quickly |
-| **Logbook** | **Contacts**, with an optional hill or park reference, **Heard**, with a map, and what you've saved: **Recordings** and **Pictures**. It sends your contacts to online logbooks too | Keeps a record on the radio, even with no signal |
+| **Logbook** | **Contacts**, with an optional hill or park reference, and **Heard**, each as a list or a map, and what you've saved: **Recordings** and **Pictures**. It sends your contacts to online logbooks too | Keeps a record on the radio, even with no signal |
 | **Settings** | Everything else, including GPS and the clock | One place for all of it |
 
 **Morse** has two halves:
@@ -459,10 +459,11 @@ It follows the Broadcasts app in OpenX6X00 closely:
 
 ![Logbook: contacts, a new contact, the sites, what you've heard, recordings and pictures](docs/images/logbook.png)
 
-- **Contacts** has the newest first, and **Find** looks through all of them. The last column says how each one stands online: Waiting, Sent, Confirmed or Refused.
+- **Contacts and Heard can each be a list or a map**, with you in the middle of the map. The second button, **Show**, switches between them on both pages. Recordings and Pictures have no places to show, so they're only lists.
+- **Contacts** has the newest first. The last column says how each one stands online: Waiting, Sent, Confirmed or Refused. On its map, a filled dot is confirmed and a ring isn't yet.
 - **New contact** needs only a callsign. The time, frequency, mode and power come from the radio, and the name and place are filled in from HamQTH when you're online. HamQTH is a free callsign list, and it needs an account.
-- **Heard** is a list or a map, with you in the middle.
-- **On the web page** you can bring in an old log from an ADIF file, leaving out contacts you already have, and save all or part of your log to one. Anything in it that OX62 doesn't use is kept, and goes out again with the rest. So do the marks for what's been sent and confirmed.
+- **Heard** has every station the decoders have read. On its map, a filled dot was heard in the last hour and a ring was earlier.
+- **On the web page** you can search your contacts, bring in an old log from an ADIF file, leaving out contacts you already have, and save all or part of your log to one. Anything in it that OX62 doesn't use is kept, and goes out again with the rest. So do the marks for what's been sent and confirmed.
 
 **Logbook works with four online logbooks:**
 
