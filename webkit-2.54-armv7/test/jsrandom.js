@@ -60,6 +60,7 @@ const N = (v) => { switch (typeof v) { case 'number': return v; case 'string': r
 const S = (f) => { try { const v = f(); if (typeof v === 'bigint') return BigInt.asIntN(200, v); if (typeof v === 'string' && v.length > 200) return v.slice(0, 50); return v; } catch (e) { return e.name; } };
 const C = (f) => { try { return f(); } catch (e) { return false; } };
 const T = (v) => v === null || v === undefined ? { p: 1, length: 2 } : v;
+const K = (a, b) => N(a) + N(b);
 const str = (v) => typeof v === 'object' ? 'obj' : String(v);
 function* gen(n) { for (let i = 0; i < n; i++) yield i * 1.5; }
 class Priv { #n = 1; v = 2; get() { return this.#n; } add(k) { this.#n = (this.#n + k) | 0; return #n in this ? this.#n : 0; } }
@@ -68,7 +69,7 @@ for (let s = first; s < first + count; s++) {
     seed = Math.imul(s + 1, 0x9e3779b1) | 0; for (let i = 0; i < 5; i++) R(2);
     const body = Array.from({ length: 4 + R(6) }, () => St(2)).join('\n  ');
     const src = `${helpers}
-${[0, 1, 2].map(i => `function H${i}(a, b) { let c = 1, d = 2, x = 3, y = 4; const o = { p: a, q: b, r: 3, s: 4 }, arr = [1, 2.5, a, 'z', b, 6, 7, 8], typed = I, f64 = D, poly = L, priv = W, map = M; ${St(0)} return ${E(1).replace(/H\d\(/g, 'S((')}; }`).join('\n')}
+${[0, 1, 2].map(i => `function H${i}(a, b) { let c = 1, d = 2, x = 3, y = 4; const o = { p: a, q: b, r: 3, s: 4 }, arr = [1, 2.5, a, 'z', b, 6, 7, 8], typed = I, f64 = D, poly = L, priv = W, map = M; ${St(0).replace(/H\d\(/g, 'K(')} return ${E(1).replace(/H\d\(/g, 'K(')}; }`).join('\n')}
 const I = new ${P('Int32Array', 'Uint32Array', 'Uint8Array', 'Int16Array', 'Uint8ClampedArray')}(16), D = new Float64Array(8), L = [{ p: 1, q: 2 }, { q: 3, p: 4, length: 5 }, { r: 1, get p() { return 7; }, set p(v) { this.r = v; }, q: 1 }, Object.create({ p: 8, q: 9 })], W = ${P('new Priv', 'new Sub')}, M = new Map([[1, 2], [3, 'x']]);
 function main(a, b, o, arr) { let c = 1, d = 2.5, x = 0, y = 0; const typed = I, f64 = D, poly = L, priv = W, map = M;
   ${body}

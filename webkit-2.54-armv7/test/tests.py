@@ -67,7 +67,7 @@ def run(job):
     path, mode = job; c = cmd(path, mode)
     if c is None: return None
     d, args = c; t = time.time()
-    p = subprocess.Popen(args, cwd=d, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, env={**os.environ, 'TMPDIR': B + '/tmp'})
+    p = subprocess.Popen(args, cwd=d, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, env={**os.environ, 'TZ': 'America/Los_Angeles', 'TMPDIR': B + '/tmp'})
     try: out, _ = p.communicate(timeout=o.timeout); r = p.returncode
     except subprocess.TimeoutExpired:
         os.killpg(p.pid, signal.SIGKILL); out, _ = p.communicate(); r = 'TIMEOUT'
