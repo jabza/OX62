@@ -1,0 +1,544 @@
+# OX62 design
+
+OX62 is a robust, safe and cohesive open source operating system made for one radio, the Xiegu X6200. It makes complete use of what the radio can do, and treats everything it can do equally.
+
+| | |
+|---|---|
+| **Status** | Design only. No code has been written yet. |
+| **Last changed** | 31 December 2026 |
+| **Licence** | GPL 3 |
+
+Everything here has been agreed one piece at a time, except what is listed under [Still to decide](#15-still-to-decide). Some choices also need proving on a real radio, and those are listed under [To prove on a real radio](#14-to-prove-on-a-real-radio).
+
+The callsign, grid square and signals in the pictures are made up.
+
+## Contents
+
+1. [The rules we design by](#1-the-rules-we-design-by)
+2. [What we are building on](#2-what-we-are-building-on)
+3. [The foundation](#3-the-foundation)
+4. [How the radio behaves](#4-how-the-radio-behaves)
+5. [Transmitting](#5-transmitting)
+6. [Knobs and buttons](#6-knobs-and-buttons)
+7. [The main screen](#7-the-main-screen)
+8. [The apps](#8-the-apps)
+9. [The phone page and other ways in](#9-the-phone-page-and-other-ways-in)
+10. [Claude and MCP](#10-claude-and-mcp)
+11. [The first time you switch on](#11-the-first-time-you-switch-on)
+12. [Everyday care](#12-everyday-care)
+13. [Testing and releases](#13-testing-and-releases)
+14. [To prove on a real radio](#14-to-prove-on-a-real-radio)
+15. [Still to decide](#15-still-to-decide)
+16. [Considered and left out](#16-considered-and-left-out)
+
+## 1. The rules we design by
+
+- **Everything needs a reason to be there.** If we can't give a good one, it doesn't go in. That includes every app.
+- **Use what the industry has proven.** The test is what the Steam Deck and Android do, as both are built on Linux.
+- **The X6200 comes first.** It isn't ham radio first. Shortwave, FM radio and airband matter as much as the ham bands.
+- **Keep the flow people know.** We start from how Xiegu's own system behaves, and only change something for a reason.
+- **Keep it simple and light.** No hidden pages, no surprises, and nothing changes by itself unless this document says so.
+- **One of everything.** Every list, button and knob works the same way on every screen.
+- **It is for many users.** Nothing about one person's radio is built in.
+
+## 2. What we are building on
+
+| Part of the X6200 | What it is |
+|---|---|
+| Processor | Allwinner A33/R16, four Cortex-A7 cores |
+| Memory | 1 GB |
+| Graphics chip | Mali-400 |
+| Screen | 800 × 480, mounted on its side |
+| Wi-Fi and Bluetooth | Realtek RTL8723DU |
+| Radio chip | STM32H725, running Xiegu's own firmware |
+
+**The radio chip keeps Xiegu's official firmware**, 1.0.8 at the time of writing. It does the receiving, filtering and transmitting. OX62 replaces everything above it.
+
+That firmware sets some limits:
+
+- Linux gets the sound from one receiver, plus a picture of the spectrum about 28 times a second. It doesn't get the raw signal, so OX62 can't decode a whole band of stations at once.
+- The microphone's talk button may reach the radio chip directly, without asking Linux. See [To prove on a real radio](#14-to-prove-on-a-real-radio).
+
+OX62 also learns from [OpenX6X00](https://github.com/Guru-RF/OpenX6X00), the open source system for the X6100 and X6200. Good parts can move across, as both are written in C and C++.
+
+## 3. The foundation
+
+| Part | Choice | Why |
+|---|---|---|
+| Linux | 6.18 | A long-term version, supported until December 2028 |
+| Startup code | U-Boot, latest release | The standard for devices like this |
+| Updates | RAUC, from GitHub releases | Used by the Steam Deck |
+| Starting and watching services | systemd | Used by the Steam Deck and most Linux computers |
+| Messages between services | D-Bus | Already there, as systemd, Wi-Fi and Bluetooth use it |
+| Our own code | C++ | The proven decoders are already C and C++ |
+| Screen toolkit | LVGL 9.6.1, unmodified | Light, and knobs are a standard part of it |
+| Drawing | The graphics chip draws everything | Leaves the processor free for decoding |
+| Settings and logbook | SQLite | Survives power cuts, and used throughout Android |
+| Sound | PipeWire | Used by the Steam Deck |
+| Wi-Fi | NetworkManager | Proven on this exact Wi-Fi chip |
+| Bluetooth | BlueZ | The standard for Linux |
+| Build system | Buildroot, on GitHub | Only puts in what we list |
+
+### How it fits together
+
+```
+ At the radio     Phone or computer     Claude        Program on a computer
+      |                   |                |                    |
+   Display           Web server       MCP server           USB cable
+      |                   |                |                    |
+      +-------------------+---- D-Bus -----+--------------------+
+                                  |
+    Radio    Sound    Settings    Station names    FT8    Morse    Scanner   ...
+      |
+ Xiegu's radio chip
+```
+
+- **A service** is a program that runs in the background and does the work. **An app** is what you open and see.
+- **Every service runs separately.** If one crashes, only that one restarts. If FT8 stops, you keep listening.
+- **Only the Radio service talks to the radio chip.** Everything else asks it.
+- **Display does all the drawing.** Apps don't draw their own screens. FT8 hands over what it decoded, and Display shows it.
+- **Work is done once.** FT8 decodes once, and the radio's screen, the web page and Claude all see the same list.
+- **Live sound and the waterfall take a direct route**, because they are a constant stream and not messages.
+
+### The card
+
+OX62 runs from its own SD card, 8 GB or bigger. Taking the card out gives you Xiegu's original system back.
+
+| Part | Size | What it holds |
+|---|---|---|
+| Startup code | 4 MB | The first thing the processor runs |
+| System A | 1 GB | A complete OX62 with its own Linux, read-only |
+| System B | 1 GB | The spare copy, where updates go |
+| Data | The rest | Settings, memories and the logbook, on a format that survives power cuts |
+
+- **Two system copies** mean a bad update can always be undone, Linux included.
+- **There is no separate boot partition**, because U-Boot can read Linux from inside each copy. A shared one would be a weak spot, since one bad update there would break both.
+- **The data area can't be opened by a Windows PC or Mac.** You get files off through the web page.
+
+### Starting up
+
+1. The processor runs the startup code.
+2. The startup code picks System A or System B and starts its Linux.
+3. Radio, sound and screen start first. Wi-Fi, Bluetooth and the rest follow, so you aren't kept waiting for them.
+
+The very first stage stays on the 2017 version Xiegu uses, which wakes up the memory. A newer one left some X6200s with a dark screen. It is the one place we don't use the latest.
+
+The splash screen is plain: a white OX62 logo on black, the OX62 version at the bottom left and the radio firmware version at the bottom right.
+
+![The splash screen](docs/images/splash.png)
+
+### Updates
+
+1. The radio looks for a new version on GitHub and shows a small sign. You can also press **Check**.
+2. It never installs until you press **Install**.
+3. It installs to the spare copy while you carry on using the radio.
+4. It saves a copy of your settings, then switches over when you restart.
+5. The new version gets three tries to show that it works. If it doesn't, the old one comes back by itself.
+
+- **You can also go back by hand**, from Settings. Your settings go back with it, but your logbook is never touched.
+- **Every update is signed**, and the radio refuses any that aren't.
+
+### systemd
+
+- Starts services in the right order, and restarts any that crash or freeze.
+- Puts radio and sound first, so a busy app can't make the tuning knob lag.
+- Restarts the whole radio, using a timer in the processor, if everything stops.
+- Closes everything properly when you switch off.
+
+### Drawing the screen
+
+- **The graphics chip draws one complete picture each time**, already turned the right way round. If nothing has changed, nothing is drawn.
+- **There is no display server and there are no layers.** Those are for systems where many programs draw at once, and here only Display does. It also means there is no list of "what changed where" to go wrong.
+- **We draw the waterfall and spectrum ourselves**, inside the same picture, as no toolkit comes with one.
+- **If the speed test on the radio fails**, the next step is to look at the results together. Qt is the next toolkit to try if LVGL is the cause.
+
+### Settings, memories and the logbook
+
+- One service looks after the settings, and everything else asks it.
+- There are two files: one for settings and memories, and one for the logbook.
+- SQLite's power-cut protection stays on.
+- The logbook can be exported in the standard format other logging programs read.
+
+### Sound, Wi-Fi and Bluetooth
+
+- **PipeWire** shares the sound out to the speaker, decoders, Bluetooth and web page. Its video part stays in, for the [Screen tab](#the-phone-page). PulseAudio is the fallback if PipeWire is too much for the processor.
+- **Wi-Fi** brings across OpenX6X00's fix for channel 11, where the X6200's own clocks cause interference. You can join by pressing the WPS button on your router, or with a password. The kind of WPS where you type a number is left out, as it is easy to break into.
+- **Bluetooth** is off until you turn it on, then remembers your choice.
+
+### Building it
+
+- Buildroot 2026.11 to begin with, then the next long-term release, 2027.02.
+- Builds run on GitHub, and only when someone asks for one.
+- C++ is kept simple, and every build is checked automatically for memory mistakes. A build that fails can't be released.
+
+## 4. How the radio behaves
+
+### Tuning and mode
+
+1. As you tune, the radio picks the usual mode for where you are: CW in the Morse part, LSB or USB in the voice and digital parts, and AM or FM for broadcast stations.
+2. It only picks when you cross into a different part, never while you move around inside one.
+3. You can change the mode yourself at any time, and it stays until you cross into a different part.
+4. VFO A and VFO B each store their frequency and mode, so swapping takes you back to exactly how you left it.
+5. Nothing else changes when you tune. There is no setting for any of this.
+
+### One setting for the whole radio
+
+PRE, ATT, AGC and the antenna tuner (ATU) don't belong to a band or a VFO. They only change when you change them.
+
+Each mode remembers its own filter, so changing it on voice doesn't touch Morse.
+
+### Changing band
+
+- The BAND buttons step through 1.8, 3.5, 7, 10, 14, 18, 21, 24, 28 and 50 MHz, then FM radio, then airband. This is the same as stock.
+- Stock's HAM BAND / ALL BAND setting stays, and starts on HAM BAND.
+- You land where you last were on that band, in the mode you were using.
+
+### Switching on
+
+You land on the main screen exactly where you left it: same VFO, frequency, mode and volume. The radio saves your place shortly after you stop tuning, so this works even if the battery died. It always starts up receiving.
+
+### Apps borrow the radio
+
+- An app can tune the radio for its own needs. When you close it, the radio goes back to exactly how it was, even if the app crashed.
+- If you picked somewhere to go, like a station in Broadcasts, you stay there.
+- The same goes for Claude.
+
+## 5. Transmitting
+
+| Who | Can transmit? |
+|---|---|
+| **You, at the radio** | Yes |
+| **A program on a computer, over the USB cable** | Yes, as on stock |
+| **The phone page** | Never |
+| **Claude** | Never |
+
+- **TX allowed** is a list with two choices. **Ham bands** is where it starts, and **Anywhere** is 0.1 to 55 MHz. It stays where you set it. FM radio and airband are always receive only.
+- **RX only** is the master switch. When it's on, nothing transmits, whatever else is set.
+- **A bad antenna match lowers the power** by itself, to protect the radio.
+- **OX62 doesn't ask about licences.** The ham band list is a worldwide one and is wider than some countries allow. Following your own licence is up to you.
+
+The phone page can't do anything that sends. That covers talking, MSG messages, Antenna check, tuning the ATU, and sending in Digital modes or Morse.
+
+## 6. Knobs and buttons
+
+### On top, all as stock
+
+| Button | Press | Hold |
+|---|---|---|
+| AM/FM | Switches between AM and FM | |
+| CW | Morse | |
+| SSB | LSB or USB | |
+| A/B | Swaps between VFO A and B | Makes both the same |
+| ATU | Turns the antenna tuner on | Tunes the antenna |
+| FST | Changes the tuning step | Locks the buttons and knobs |
+
+### Knobs
+
+- **The big knob** tunes.
+- **The volume knob** steps through volume, squelch and RF gain when you press it. **Holding it turns MCP on or off.**
+- **The double knob** has one rule everywhere: the outer ring chooses, and the inner ring changes.
+
+On the main screen, the outer ring steps through six settings, shown at the bottom left. They are the same in every mode:
+
+![The six settings on the double knob](docs/images/double-knob.png)
+
+- **RIT** moves what you hear slightly, without moving where you transmit. It goes back to zero when you tune somewhere else.
+- **Memories** steps through your saved frequencies, and the radio jumps to each one.
+- When you pick something on a button that has a number, like NR strength, the inner ring changes that until you press GEN.
+
+### The six front buttons
+
+Each front button shows its own five actions along the bottom of the screen. There are only ever five, with no second page. Anything else goes in Settings.
+
+![The five actions for each front button](docs/images/front-buttons.png)
+
+**GEN** is what you see when you switch on.
+
+| Action | What it does |
+|---|---|
+| AGC | Evens out loud and quiet signals |
+| PRE | Boosts weak signals |
+| ATT | Turns down very strong ones |
+| Waterfall | Switches between 2D and 3D |
+| Memory | Saves the VFO to Memories |
+
+**APP** opens the 12 apps. The row underneath is four quick switches, with Settings always last: Wi-Fi, Bluetooth, MCP, RX only, Settings.
+
+**KEY** is for sending Morse: Speed, Key type, Tone, Tone volume and Break-in. Iambic mode and the dot/dash ratio are in Settings.
+
+**MSG** has the same four messages on voice and on Morse, plus Record.
+
+- **CQ, Answer, Report and 73** cover a contact from start to finish.
+- **On voice** they are recordings of you, so they start empty. **On Morse** they are text, ready to use with your callsign filled in.
+- A press sends, and another press stops it. Holding lets you record, type or rename. An empty one never transmits.
+- A message can repeat by itself, but only if you turn that on for it.
+- **Record** saves what you're hearing. A press starts it, another stops it, and holding shows your recordings.
+
+**DFN** cleans up the sound: Noise reduction, NR strength, Noise blanker, NB strength and Notch. The strengths have their own buttons so you can change them without switching anything off. The notch finds the whistle by itself. Choosing it by hand, and the blanker width, are in Settings.
+
+**DFL** sets the filter. Every mode has three presets, with Default always first, then Filter width and Filter shift.
+
+| Mode | Default | Preset 2 | Preset 3 |
+|---|---|---|---|
+| LSB and USB | 2.5 kHz | DX, 2.2 kHz | Crowded, 1.8 kHz |
+| Morse | 500 Hz | Crowded, 250 Hz | Weak, 150 Hz |
+| Digital | 3.1 kHz | PSK, 500 Hz | WSPR, 200 Hz |
+| AM | 8 kHz | Crowded, 5 kHz | Weak, 4 kHz |
+| FM | 8 kHz | Narrow, 6 kHz | Weak, 5 kHz |
+| FM radio | 16 kHz | Crowded, 8 kHz | DX, 6 kHz |
+
+Filter shift is dimmed in Morse, AM and FM, because the filter has to stay centred on the signal. The numbers come from OpenX6X00 and will be fine-tuned by ear.
+
+## 7. The main screen
+
+![The main screen with the 2D waterfall](docs/images/main-screen.png)
+
+- **The look** is green on black, in the style of the Matrix theme in OpenX6X00. It's the only theme to begin with. Colours are kept separate from the layout, so more can be added later.
+- **Top left** has the VFO you're on, mode, AGC, PRE, ATT and ATU, with small icons underneath. Each is dim when it's off. The other VFO isn't shown.
+- **The signal meter** marks the strongest recent signal with a bright block, which stays for a second and a half.
+- **Top right** has the battery, the time left and the clock.
+- **The bar below** has the name of what you're tuned to, the frequency, the mode, then **your callsign to the left of your grid square**. A red RX only tag and the MCP icon appear here when they're on.
+- **The middle** is one third spectrum and two thirds waterfall. A red line 3 pixels wide shows where you're tuned, with a red shade for the filter. The waterfall background is dark teal.
+- **The coloured strip** shows the parts of the band: CW, digital and voice. The red line goes underneath it. The small grey part is for beacons, which are test transmitters. It isn't red, because red is only for where you're tuned and for warnings.
+
+### The 3D waterfall
+
+It fills the middle of the screen, in the OpenX6X00 style. The pale line at the front is what's there right now. The radio starts on 2D and remembers your choice.
+
+![The main screen with the 3D waterfall](docs/images/main-screen-3d.png)
+
+### Names for what you hear
+
+One service holds all the station lists, and shows the best match at the top left:
+
+- your own Memories, which always win
+- local FM and AM stations
+- the shortwave timetable
+- special stations, such as number stations and time signals
+- aircraft frequencies on HF
+- Spots
+- birdies, which are false signals made by the radio itself
+- the band plan
+
+If nothing matches, you see the band, like "20m".
+
+![Station names on the main screen](docs/images/station-names.png)
+
+The main screen, Broadcasts, Memories, Spots, the web page and Claude all ask this one service, so they always agree. The lists are kept on the radio and work with no internet, apart from Spots. One **Update** button refreshes them all.
+
+### When you leave the radio alone
+
+After 5 minutes the screen shows falling green code, and you still hear everything. You can change the time or turn it off. The first touch only brings the screen back, so nothing changes by accident. Transmitting or a low battery warning stops it at once. The screen doesn't go dark by itself unless you set a time for it.
+
+## 8. The apps
+
+There are 12 apps on one screen, in this order:
+
+![The apps menu](docs/images/apps-menu.png)
+
+| App | What it does | Its reason to be there |
+|---|---|---|
+| **Digital modes** | FT8 and FT4, JS8, WSPR, RTTY, PSK31 and PSK63, Olivia, SSTV pictures, and HFDL from aircraft | Only the radio can turn these signals into text and pictures |
+| **Morse** | **Practice** and **Talk**, described below | One place for one skill |
+| **Scanner** | Steps through frequencies and stops when something is on air | Listens while you do something else |
+| **Antenna check** | Sends a weak signal across the band and shows where your antenna works best | Helps you set up an antenna and find faults |
+| **Bands** | Which bands are working: activity, a forecast, a world map, and 18 beacons your radio listens for | The beacons show what really reaches your antenna |
+| **Spots** | Who has been reported on air, including from hills and parks | Pick someone and the radio tunes to them |
+| **Broadcasts** | Local, worldwide and special stations, plus aircraft frequencies on HF | Finds stations by name |
+| **Flights** | The aircraft around you, over the internet | See the planes while you listen to airband |
+| **Weather** | A forecast from the internet, plus weather charts (WeFax), ship warnings (NavTex) and Volmet off the air | Works with no internet when you're out |
+| **Memories** | Your saved frequencies | Gets you back to them quickly |
+| **Logbook** | **Contacts**, with an optional hill or park reference, and **Heard**, with a map | Keeps a record on the radio, even with no signal |
+| **Settings** | Everything else, including GPS and the clock | One place for all of it |
+
+**Morse** has two halves:
+
+- **Practice** never transmits. It teaches letters, lets you send freely with your own key, tests you on callsigns, and has you copy what you hear. It keeps your scores, so it can give you more of what you find hard.
+- **Talk** reads and sends on one screen, because in a real contact you do both.
+
+**Antenna check** transmits at about 1 watt, and only when you press Start. It is good at finding the best spot, but isn't an exact measurement.
+
+**Weather** shows how old the forecast is, only updates while it's open, and sends the weather service a rounded position.
+
+**Heard and Contacts are separate lists**, so a station you only heard never ends up in your contacts or your exported logbook.
+
+**The birdie search is in Settings**, away from Antenna check. It needs the antenna unplugged, and Antenna check needs it plugged in. Birdies found are marked on the waterfall, and Scanner and Claude skip them.
+
+## 9. The phone page and other ways in
+
+These are the only ways in from outside:
+
+| Way in | Who for | Works away from home? |
+|---|---|---|
+| **Phone page** | You, on a phone or computer | Yes, if you set it up |
+| **MCP** | Claude | Yes, if you set it up |
+| **USB cable** | Programs on a computer | No |
+| **SSH** | Developers | No |
+
+There is no open door for other apps.
+
+### The phone page
+
+![The phone page's three tabs](docs/images/phone-page.png)
+
+| Tab | What it's for | Away from home? |
+|---|---|---|
+| **Radio** | Tune, change band, mode and filter, and listen | Yes |
+| **Apps** | The same 12 apps, laid out for a phone | Yes |
+| **Screen** | Live video of the radio's own screen, with its six front buttons | No, and it isn't shown |
+
+- At home the address is `x6200.local`. The radio also shows its number address, as some older phones can't open names like that.
+- It is one page for everything. On a computer it spreads out to fill the screen.
+- Video only runs while the Screen tab is open, because making it is hard work for the radio.
+- Sound is only sent while you've pressed Listen.
+
+### Who gets in
+
+- **Nobody, without the six-digit code shown on the radio.** You type it in once, and that phone is remembered.
+- Three wrong tries cancel the code, and the wait for a new one gets longer each time.
+- Settings lists every phone and computer you've let in, and you can remove any of them.
+- One person is in control at a time. Others can watch, and touching the radio always takes control back.
+
+### Away from home
+
+- This uses a Cloudflare Tunnel with your own account and your own web address. It is off until you set it up, and no address is built into OX62.
+- Your address opens the same phone page. You enter the code once for that address too, so do it while you're next to the radio.
+- The Screen tab is home only, because Cloudflare's terms ask for a paid service to send video. The radio's own hotspot counts as home.
+
+### With no Wi-Fi around
+
+- The radio can make its own Wi-Fi. You turn it on in Settings, point your phone at a square code to join, and open `x6200.local`. It goes off again when you restart.
+- The radio can also join your phone's hotspot, like any other Wi-Fi. That gives it internet too.
+
+### A computer on the USB cable
+
+It works as stock does: one cable carries the sound and the controls. Programs can transmit, because that's the main reason people plug one in. RX only and TX allowed still apply.
+
+### SSH, for developers
+
+It is off until you turn it on in Settings, and off again after a restart. The radio makes a new password each time and shows it on its screen. It only works on your home network.
+
+## 10. Claude and MCP
+
+MCP is the standard way for an AI assistant like Claude to use other systems. The radio's own screens always say MCP.
+
+| Claude can | Claude can't |
+|---|---|
+| Tune, and change the mode, filter and volume | Transmit, ever |
+| Look at the bands and say what's active | Run Antenna check, because it transmits |
+| Listen and decode everything OX62 can | Change your Logbook |
+| Wait for something, like a callsign or a country, for hours | Change settings that aren't about receiving |
+| Record sound and give you a link | Change or delete a Memory |
+| Read your Logbook, Heard list, Memories, Spots, Broadcasts and Weather | |
+| Save a new Memory, if you ask it to | |
+
+- **You approve each connection at the radio.** On the web page, press **New connection** and name it. The radio shows a six-digit code, and typing it in gives you a key for that one connection. You can remove it in Settings.
+- **Claude's key and your phone's code are separate.** Claude can only reach the MCP, and your phone can only reach the page.
+- **It uses VFO B**, puts the radio back when it's done, and stops as soon as you touch a control.
+- **You can turn MCP on and off** by holding the volume knob, or from the row under the apps. Turning it off stops whatever Claude is doing.
+- **The MCP icon** is hidden when it's off, dim when it's on, and lit when something is connected.
+
+## 11. The first time you switch on
+
+One step at a time, and it only appears once:
+
+![The first switch-on, step by step](docs/images/first-switch-on.png)
+
+1. **Language.** Each is written in its own words, and the screen changes to it straight away.
+2. **Wi-Fi.** Press the WPS button on your router, or pick a network and type the password.
+3. **Your callsign.** For your messages, your Logbook and the main screen.
+4. **Your grid square.** Type it, or type your town to find it. This also sets your country, time zone and local stations.
+5. **Ready.** Shows what you've set.
+
+Every step after the first can be skipped, and everything can be changed later in Settings. The list of towns is on the radio, so it works with no internet.
+
+**Every word on the radio can be translated from day one.** Anything not translated yet shows in English. The six languages in the picture are only examples.
+
+## 12. Everyday care
+
+### Battery
+
+- It always charges to full, as stock does.
+- At 5% it tells you to connect power.
+- When it's nearly empty it gives a 30 second warning, saves everything and switches off properly.
+
+### Clock
+
+FT8 and some other digital modes need the clock to be right to about a second.
+
+- **It sets itself** from the internet, then a GPS plugged into the radio, then your phone when the page is open.
+- **Set from radio** is a button in Settings. The radio listens for a time station, such as RWM in Moscow or WWV in Colorado, then goes back to where you were. It is a button because it interrupts what you're hearing.
+- You can also set it by hand.
+- The main screen shows your local time, worked out from your grid square. The Logbook uses world time (UTC), which is the standard for contacts.
+
+### Xiegu's radio firmware
+
+It can be updated from Settings, next to the OX62 update. The two are always separate.
+
+- It only happens when you press Install.
+- OX62 only offers versions that have been tested with it.
+- It fetches the file from Xiegu's website and checks that it's exactly the one we tested.
+- The radio must be plugged in.
+- If it goes wrong you can run it again, because the part of the chip that accepts updates is never wiped.
+- If the radio has a version OX62 doesn't expect, it says so and offers the right one.
+
+### When something goes wrong
+
+- The part that crashed restarts by itself, and a small message tells you.
+- A fault report is saved on the radio. You can download it from the phone page.
+- Nothing is ever sent by itself.
+- Passwords, keys, your callsign and your grid square are left out.
+- Old reports are deleted, so they never fill the card.
+
+## 13. Testing and releases
+
+1. **A pretend radio comes first.** Someone asks for a build. GitHub builds OX62, starts it on the pretend radio and plays recorded signals into it.
+2. **Pictures of the screens are saved**, so you can see how a version looks before installing it.
+3. **If any check fails, it stops there** and there is nothing to release.
+4. **Then a real radio.** Each version is tried on one before it's released, because a computer can't check the sound, Wi-Fi, knobs or transmitting.
+
+## 14. To prove on a real radio
+
+None of these has been tried on an X6200 yet. The first three matter most, because everything else sits on top of them.
+
+| To prove | If it doesn't work |
+|---|---|
+| Linux 6.18 starts, with screen, sound and Wi-Fi | Go back to 6.1, which is known to run |
+| U-Boot remembers and switches between the two copies, even if the power is cut during an update | Look at the startup code again |
+| The graphics chip draws smoothly, about 30 times a second, with 3D on and FT8 running | Look at the results, then decide |
+| PipeWire is light enough | Use PulseAudio |
+| RX only really stops the microphone's talk button and the Morse key | Set the power to zero. OpenX6X00 still measured a tiny signal that way, so say so clearly |
+| Live video is smooth enough | Send fewer pictures a second |
+| The WPS button works on this Wi-Fi chip | Password only |
+| A Bluetooth headset's microphone works | Listening only |
+
+## 15. Still to decide
+
+1. **Typing a frequency.** At the moment only the hand microphone's number keys can do it, as on stock. Without that microphone, there is no way to type one in on the radio.
+2. **MCP on a new radio.** Whether it starts on or off, and whether it remembers after a restart.
+3. **Stock's other settings.** Each one needs a yes or no. The main ones are listening on one VFO while transmitting on the other (split), moving only where you transmit (XIT), speech compression, the tone controls, the microphone choice, and the hand microphone's F1 to F3 buttons.
+4. **Languages.** Which ones come with the first version.
+5. **Inside each app.** The 12 apps are agreed, but not yet what each of their screens looks like.
+
+Already promised to Settings: TX allowed, HAM BAND / ALL BAND, microphone gain, contrast (which adjusts itself), notch by hand, blanker width, iambic mode, dot/dash ratio, birdie search, Wi-Fi, hotspot, phones and connections, SSH, clock, GPS, languages, screen times, and both updates.
+
+## 16. Considered and left out
+
+| Left out | Why |
+|---|---|
+| Rust | The decoders we want to keep are already C and C++ |
+| A separate boot partition | Linux lives inside each system copy |
+| A third rescue system | Taking the card out gives you Xiegu's original |
+| A display server, or layers | Only one program draws the screen |
+| A band-edge check, and a time limit on transmitting | Left to the operator |
+| A 60 metre stop on the BAND buttons | Stock doesn't have one, and the big knob gets you there |
+| An 80% charging limit | Not needed |
+| FT2, JTTY, Feld Hell and ALE | Other modes do the same job, or are too specialised |
+| RADE digital voice | Xiegu's firmware won't let the radio's own speaker play it |
+| Internet voice apps, such as Zello, EchoLink and DMR | They don't use the radio |
+| Internet radio | A phone does it better |
+| Winlink mail | No clear need |
+| Setting the clock from FT8 stations | The other ways cover it |
+| Control from other programs over Wi-Fi | The USB cable does this job |
+| An open door (API) for other apps | The web page is the only one that needs it |
+| Transmitting from a phone | Only the radio, or a cable plugged into it, can transmit |
