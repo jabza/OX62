@@ -506,7 +506,8 @@ Every screen of the app, first Chat, then practice:
 - **The big knob sets where you transmit.** While you turn it, the list fades away and the waterfall fills the space, so you can see the gaps. The list comes back 3 seconds after you stop. To begin with, the radio finds a quiet gap by itself.
 - **Nobody is chosen until you turn the double knob.** Then the middle button says **Answer**, with their callsign.
 - **A contact needs one press.** The radio sends each message in turn, and saves the contact in your Logbook at the end.
-- **Auto** answers people who call you, by itself. It has its own button, and starts off each time you open the app. It never answers other people's CQs. **Stop** ends the contact and turns Auto off.
+- **Auto** makes contacts by itself. It answers people who call you, and CQs from anyone you haven't contacted yet on that band, new countries first. It has its own button, and starts off each time you open the app. **Stop** ends the contact and turns Auto off, and so does leaving the radio untouched for 30 minutes.
+- **Contacts made by Auto may not count for awards.** The ARRL's DXCC award and contests don't accept automated contacts.
 
 FT4 works the same way.
 
