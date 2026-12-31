@@ -358,7 +358,7 @@ The needle uses the same scale, so it always agrees with the bars. The small tri
 ### The look
 
 - **There is one design, not three.** Every screen has the same layout, sizes, wording and parts in all three themes. A theme only changes the colours, the lettering, the style of the edges and how signals are drawn.
-- **Matrix uses OpenX6X00's own colours and font** (Share Tech Mono), exactly, on every screen and on the web page.
+- **Matrix uses OpenX6X00's own colours and font** (Share Tech Mono), exactly, on every screen and on the web page. **The falling code** behind the signals, and over the whole screen when the radio is left alone, is OpenX6X00's own too, taken over as it is.
 - **Inside the apps, OpenX6X00's layouts are the pattern**, refined where we can make them clearer. The main screen, the apps menu and Settings have OX62's own layouts.
 - **Nothing is said twice on one screen.** The frequency bar stays the same in every app, with the band or the station's name at its left. The app's own name is only in the line below.
 - **Things on one line share one centre.** In the frequency bar that's the frequency, its mode and a name that stands alone. Where a side has two lines, like NR, NB and DNF above your callsign, the pair sits around that same centre.
@@ -417,7 +417,7 @@ There are 19 apps on two pages, in this order. The first page has the ones you'd
 | App | What it does | Its reason to be there |
 |---|---|---|
 | **Digital modes** | FT8 and FT4, JS8, WSPR, RTTY, PSK31 and PSK63, Olivia, SSTV pictures, and HFDL from aircraft | Only the radio can turn these signals into text and pictures |
-| **Morse** | **Practice** and **Talk**, described below | One place for one skill |
+| **Morse** | Reads, answers and teaches Morse, described below | One place for one skill |
 | **Scanner** | Steps through frequencies and stops when something is on air | Listens while you do something else |
 | **Antenna check** | Sends a weak signal across the band and shows where your antenna works best | Helps you set up an antenna and find faults |
 | **Bands** | Which bands are working: how busy each one is, a forecast, a world map, and 18 beacons your radio listens for | The beacons show what really reaches your antenna |
@@ -441,10 +441,14 @@ There are 19 apps on two pages, in this order. The first page has the ones you'd
 | **Birdies** | Finds the false signals the radio makes itself | You, Scanner and Claude don't mistake them for stations |
 | **Terminal** | A Linux command line on the radio's own screen | You can look inside the radio without a laptop |
 
-**Morse** has two halves:
+**Morse** opens on a list in plain words:
 
-- **Practice** never transmits. It teaches letters, lets you send freely with your own key, tests you on callsigns, and has you copy what you hear. It keeps your scores, so it can give you more of what you find hard.
-- **Talk** reads and sends on one screen, because in a real contact you do both.
+- **Read and answer** shows the words as they're sent. Underneath is what you can say back, such as "Answer them" or "Say goodbye", with your callsign already filled in. It says in words what's going on, and what to press.
+- **Learn the letters, Write what you hear, Callsign game** and **Send freely** are for practice, and never transmit. They keep your scores, so you get more of what you find hard.
+
+**Morse on the main screen.** When you tune into the Morse part of a band, the radio goes to CW by itself. Stop on somebody who's sending, and a box of three lines shows their words, scrolling as more comes in. With only noise there's no box at all. It goes when you tune on.
+
+![Morse on the main screen, in Scanner and in its app](docs/images/morse.png)
 
 **Antenna check** transmits at about 1 watt, and only when you press Start. It is good at finding the best spot, but isn't an exact measurement.
 
@@ -591,7 +595,7 @@ Anything that already has its own button or knob isn't repeated here, apart from
 | Signals | Waterfall › | Contrast and level adjust themselves unless you change them | **2D:** contrast, level, speed, view, moves as you tune, smooth scrolling, zoom in on Morse. **3D:** depth, tilt, height, noise floor, peaks, smooth movement, colours |
 |  | Spectrum › | The graph above the waterfall | Size, smoothing, level, line width, fill, peak hold, peak hold time, grid lines |
 |  | Freq. line › | Where you're tuned, and the shade for the filter | On, width, filter shade, shade |
-|  | Marks › | Which names and marks show on the main screen | Station names, memories, activity, birdies, band strip, calling frequencies |
+|  | Marks › | Which names and marks show on the main screen | Station names, memories, activity, birdies, band strip, calling frequencies, Morse text |
 |  | Sound view › | A picture of the sound beside the waterfall | On, shows, smoothing, level |
 
 **Connect**
