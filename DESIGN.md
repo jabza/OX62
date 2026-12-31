@@ -464,17 +464,15 @@ It follows the Broadcasts app in OpenX6X00 closely:
 - **Heard** is a list or a map, with you in the middle.
 - **On the web page** you can bring in an old log from an ADIF file, leaving out contacts you already have, and save all or part of your log to one. Anything in it that OX62 doesn't use is kept, and goes out again with the rest. So do the marks for what's been sent and confirmed.
 
-**Logbook works with the online logbooks:**
+**Logbook works with the three biggest online logbooks:**
 
 | Site | Sends by itself | Confirmations come back | What you need |
 |---|---|---|---|
-| **QRZ** | Yes | To be checked | A key from QRZ, which needs a paid subscription |
 | **LoTW**, the American radio society's | Yes, signed on the radio | Yes | Your LoTW certificate and password. It's free |
+| **QRZ** | Yes | Yes | A key from QRZ, which needs a paid subscription |
 | **eQSL** | Yes | Yes | Your eQSL login |
-| **Club Log** | Yes | To be checked | A Club Log password for apps. OX62 also needs a key, which Club Log gives on request |
-| **Wavelog**, a logbook you run yourself | Yes | Yes | Its address and a key |
-| **World Radio League** | Yes | No | A key from your account |
-| **Parks (POTA), hills (SOTA) and others** | No. You save a file for that activation and upload it | No | An account there |
+
+Every other site, including the ones for parks (POTA) and hills (SOTA), takes an ADIF file. You can save one for a single activation, or for the whole log.
 
 - **Every site is off until you turn it on.** They're all set up in one place, behind the **Sites** button in Logbook, or on the web page.
 - **All sites work the same way.** A contact goes a few seconds after you save it. With no Wi-Fi it waits on the card, and goes when there is some.
@@ -769,6 +767,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 | Internet voice apps, such as Zello, EchoLink and DMR | They don't use the radio |
 | Internet radio | A phone or computer does it better |
 | Winlink mail | No clear need |
+| Sending contacts straight to Club Log, Wavelog, World Radio League and others | The three biggest sites come first. The others take the ADIF file |
 | Telling you when a station comes on air | Not needed. Broadcasts already shows when it's next on |
 | Recording video of the screen | Not in version 1.0. It keeps the processor busy and fills the card, and a screenshot is usually enough |
 | Setting the clock from FT8 stations | The other ways cover it |
