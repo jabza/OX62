@@ -304,7 +304,7 @@ Each front button shows its own five actions along the bottom of the screen. The
 - **On voice** they are recordings of you, so they start empty. **On Morse** they are text, ready to use with your callsign filled in.
 - A press sends, and another press stops it. Holding lets you record, type or rename. An empty one never transmits.
 - A message can repeat by itself, but only if you turn that on for it. You set the wait between repeats there too.
-- **Record** saves what you're hearing, and the 30 seconds before you pressed it. A press starts it, another stops it, and holding takes you to your recordings in Logbook.
+- **Record** saves what you're hearing, and the 5 seconds before you pressed it, so you don't miss the start. A press starts it, another stops it, and holding takes you to your recordings in Logbook.
 
 **DFN** cleans up the sound: Noise reduction, NR strength, Noise blanker, NB strength and Notch. The strengths have their own buttons so you can change them without switching anything off. The notch finds the whistle by itself. Choosing it by hand, and the blanker width, are in Settings.
 
