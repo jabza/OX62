@@ -320,6 +320,7 @@ Each front button shows its own five actions along the bottom of the screen. The
 | Weather charts, NavTex or Volmet | Weather |
 | Airband | Flights |
 | A CB channel | CB channels, on that channel |
+| Talking on a ham band | A new contact in Logbook, filled in, ready for the callsign |
 
 Anywhere else nothing opens, and a short message says so.
 
@@ -347,10 +348,11 @@ The menu has up to 12 apps on a page. The row underneath is **Apps**, then four 
 - **CQ, Answer, Report and 73** cover a contact from start to finish. **My own** is for anything else, and starts empty.
 - **On voice** they are recordings of you, so they start empty. **On Morse** they are text, ready to use with your callsign filled in.
 - A press sends, and another press stops it. Holding lets you record, type or rename. An empty one never transmits.
+- **Holding MSG shows all five in one list**, for voice and for Morse, without sending anything.
 - A message can repeat by itself, but only if you turn that on for it. You set the wait between repeats there too.
 - Recording what you hear isn't here, because MSG is for sending. It's in [Playback](#playback).
 
-**DFN** cleans up the sound: Noise reduction, NR strength, Noise blanker, NB strength and Notch. The strengths have their own buttons so you can change them without switching anything off. The notch finds the whistle by itself. Choosing it by hand, and the blanker width, are in Settings.
+**DFN** cleans up the sound: Noise reduction, NR strength, Noise blanker, NB strength and Notch. The strengths have their own buttons so you can change them without switching anything off. The notch finds the whistle by itself. Choosing it by hand, and the blanker width, are in Settings. **Holding DFN opens them.**
 
 **DFL** sets the filter. Every mode has three presets, with Default always first, then Filter width and Filter shift.
 
@@ -362,6 +364,8 @@ The menu has up to 12 apps on a page. The row underneath is **Apps**, then four 
 | AM | 8 kHz | Crowded, 5 kHz | Weak, 4 kHz |
 | FM | 8 kHz | Narrow, 6 kHz | Weak, 5 kHz |
 | FM radio | 16 kHz | Crowded, 8 kHz | DX, 6 kHz |
+
+**Holding DFL opens every preset** for the mode you're in, so you can change their edges.
 
 Filter shift is dimmed in Morse, AM and FM, because the filter has to stay centred on the signal. The numbers come from OpenX6X00 and will be fine-tuned by ear.
 
@@ -520,6 +524,7 @@ Every screen of the app, first Chat, then practice:
 - **The outer ring goes from person to person,** from west to east. The side shows their callsign, country, distance and signal, and the line below says what they're doing.
 - **Answer, Auto and Call CQ work as in the list.** During a contact, the line to them is gold while you send and green while you listen.
 - **It zooms by itself,** as near as it can with everybody on the map.
+- **It shows where it's day and where it's night,** with a sharp edge between them.
 - **The big knob still sets where you transmit.** The map fades away for the waterfall, and then comes back.
 
 FT4 works the same way. JS8, WSPR and HFDL have the map too. RTTY, PSK, Olivia and SSTV don't, because their signals don't say where they come from.
@@ -608,7 +613,7 @@ It follows the Broadcasts app in OpenX6X00 closely:
 
 - **Contacts and Heard can each be a list or a map**, with you in the middle of the map. The second button, **View**, switches between them on both pages. Recordings and Pictures have no places to show, so they're only lists.
 - **Contacts** has the newest first. The last column says how each one stands online: Waiting, Sent, Confirmed or Refused. On its map, a filled dot is confirmed and a ring isn't yet.
-- **New contact** needs only a callsign. The time, frequency, mode and power come from the radio, and the name and place are filled in from HamQTH when you're online. HamQTH is a free callsign list, and it needs an account.
+- **New contact** needs only a callsign. Holding APP opens it while you talk on a ham band. The time, frequency, mode and power come from the radio, and the name and place are filled in from HamQTH when you're online. HamQTH is a free callsign list, and it needs an account.
 - **Heard** has every station the decoders have read, and what you added yourself. On its map, a filled dot was heard in the last hour and a ring was earlier.
 - **On the web page** you can search your contacts, bring in an old log from an ADIF file, leaving out contacts you already have, and save all or part of your log to one. Anything in it that OX62 doesn't use is kept, and goes out again with the rest. So do the marks for what's been sent and confirmed.
 
