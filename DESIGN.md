@@ -95,6 +95,7 @@ OX62 also learns from [OpenX6X00](https://github.com/Guru-RF/OpenX6X00), the ope
 
 - **A service** is a program that runs in the background and does the work. **An app** is what you open and see.
 - **Every service runs separately.** If one crashes, only that one restarts. If FT8 stops, you keep listening.
+- **Every service has its own Linux user**, and can reach only what its job needs: which files, which other services, which settings it may change, and whether it gets the internet. The screen and the web page may change settings for you. The others may only change their own. So a fault or a break-in stays where it happened.
 - **Only the Radio service talks to the radio chip.** Everything else asks it.
 - **Display does all the drawing.** Apps don't draw their own screens. FT8 hands over what it decoded, and Display shows it.
 - **Work is done once.** FT8 decodes once, and the radio's screen, the web page and Claude all see the same list.
