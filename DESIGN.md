@@ -314,10 +314,10 @@ Filter shift is dimmed in Morse, AM and FM, because the filter has to stay centr
 ![The main screen with the 2D waterfall](docs/images/main-screen.png)
 
 - **The look** comes from a theme, and there are three. **Matrix** is the one it starts with: green on black, in the style of the Matrix theme in OpenX6X00. **Xiegu** looks as close to the stock radio as we can make it, in its colours and, where possible, in the style of its panels, buttons and text. **1-bit** is black on off-white with nothing in between, like an old LCD, in the style of the 1bit theme in OpenX6X00. Every button and knob does the same job in all of them, as set out under [The look](#the-look).
-- **Top left** has the VFO you're on, mode, AGC, PRE, ATT and ATU, with small icons underneath. Each is dim when it's off. The other VFO isn't shown.
+- **Top left** has the VFO you're on, mode, AGC, PRE, ATT and ATU. The small icons underneath are Wi-Fi, Bluetooth, music, keyboard, GPS and DX, which lights up while the Activity list is coming in. Each is dim when it's off. The other VFO isn't shown.
 - **The signal meter** comes in two styles, **Bars** and **Needle**, and you choose in Settings. Bars is where it starts. Both mark the strongest recent signal for a second and a half, and show your power and antenna match while you transmit.
 - **Top right** has the battery, the time left and the clock.
-- **The bar below** has the name of what you're tuned to, the frequency, the mode, then **your callsign to the left of your grid square**. A red RX only tag and the MCP icon appear here when they're on.
+- **The bar below** has the name of what you're tuned to, the frequency, the mode, then **your callsign to the left of your grid square**. Above those are NR, NB and DNF for noise reduction, noise blanker and notch, dim when off and lit when on. The red RX tag for RX only and the MCP icon appear next to them while they're on, and so do split, RIT and XIT. It's the same row as in OpenX6X00.
 - **The middle** is one third spectrum and two thirds waterfall. A red line 3 pixels wide shows where you're tuned, with a red shade for the filter. The waterfall background is dark teal.
 - **The coloured strip** shows the parts of the band: CW, digital and voice. The red line goes underneath it. Its width is in Settings, under Freq. line. The small grey part is for beacons, which are test transmitters. It isn't red, because red is kept for where you're tuned, very strong signals and warnings.
 
@@ -332,7 +332,7 @@ The needle uses the same scale, so it always agrees with the bars. The small tri
 - **There is one design, not three.** Every screen has the same layout, sizes, wording and parts in all three themes. A theme only changes the colours, the lettering, the style of the edges and how signals are drawn.
 - **Matrix uses OpenX6X00's own colours and font** (Share Tech Mono), exactly, on every screen and on the web page.
 - **Inside the apps, OpenX6X00's layouts are the pattern**, refined where we can make them clearer. The main screen, the apps menu and Settings have OX62's own layouts.
-- **Things on one line share one centre.** That goes for the frequency, its mode, the name on the left and your callsign on the right.
+- **Things on one line share one centre.** In the frequency bar that's the frequency, its mode and a name that stands alone. Where a side has two lines, like NR, NB and DNF above your callsign, the pair sits around that same centre.
 - **Every screen is checked in all three themes** before a release.
 
 ![The main screen, Broadcasts and Settings in all three themes](docs/images/three-themes.png)
