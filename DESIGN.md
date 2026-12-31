@@ -314,10 +314,10 @@ Filter shift is dimmed in Morse, AM and FM, because the filter has to stay centr
 ![The main screen with the 2D waterfall](docs/images/main-screen.png)
 
 - **The look** comes from a theme, and there are three. **Matrix** is the one it starts with: green on black, in the style of the Matrix theme in OpenX6X00. **Xiegu** looks as close to the stock radio as we can make it, in its colours and, where possible, in the style of its panels, buttons and text. **1-bit** is black on off-white with nothing in between, like an old LCD, in the style of the 1bit theme in OpenX6X00. Every button and knob does the same job in all of them, as set out under [The look](#the-look).
-- **Top left** has the VFO you're on, mode, AGC, PRE, ATT and ATU. The small icons underneath are Wi-Fi, Bluetooth, music, keyboard, GPS and DX, which lights up while the Activity list is coming in. Each is dim when it's off. The other VFO isn't shown.
+- **Top left** has the VFO you're on, mode, AGC, PRE, ATT and ATU. The small icons underneath are Wi-Fi, Bluetooth, music, keyboard, GPS and MCP. Each is dim when it's off. MCP lights up while something is connected to it. The other VFO isn't shown.
 - **The signal meter** comes in two styles, **Bars** and **Needle**, and you choose in Settings. Bars is where it starts. Both mark the strongest recent signal for a second and a half, and show your power and antenna match while you transmit.
 - **Top right** has the battery, the time left and the clock.
-- **The bar below** has the name of what you're tuned to, the frequency, the mode, then **your callsign to the left of your grid square**. Above those are NR, NB and DNF for noise reduction, noise blanker and notch, dim when off and lit when on. The red RX tag for RX only and the MCP icon appear next to them while they're on, and so do split, RIT and XIT. It's the same row as in OpenX6X00.
+- **The bar below** has the name of what you're tuned to, the frequency, the mode, then **your callsign to the left of your grid square**. Above those are NR, NB and DNF for noise reduction, noise blanker and notch, dim when off and lit when on. The red RX tag for RX only appears next to them while it's on, and so do split, RIT and XIT. It's the same row as in OpenX6X00.
 - **The middle** is one third spectrum and two thirds waterfall. A red line 3 pixels wide shows where you're tuned, with a red shade for the filter. The waterfall background is dark teal.
 - **The coloured strip** shows the parts of the band: CW, digital and voice. The red line goes underneath it. Its width is in Settings, under Freq. line. The small grey part is for beacons, which are test transmitters. It isn't red, because red is kept for where you're tuned, very strong signals and warnings.
 
@@ -598,7 +598,7 @@ MCP is the standard way for an AI assistant like Claude to use other systems. Th
 - **Claude's key and the web page's code are separate.** Claude can only reach the MCP, and a browser can only reach the web page.
 - **It uses VFO B**, puts the radio back when it's done, and stops as soon as you touch a control.
 - **MCP is off on a new radio.** You turn it on and off by holding the volume knob, or from the row under the apps. The radio remembers your choice after a restart. Turning it off stops whatever Claude is doing.
-- **The MCP icon** is hidden when it's off, dim when it's on, and lit when something is connected.
+- **The MCP icon** is at the top left, with Wi-Fi and the others. It has two states: lit while something is connected, and dim the rest of the time. Whether MCP itself is on or off shows in the row under the apps and in Settings, and the radio says so when you hold the volume knob.
 
 ## 11. The first time you switch on
 
