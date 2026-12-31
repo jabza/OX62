@@ -387,6 +387,7 @@ The needle uses the same scale, so it always agrees with the bars. The small tri
 
 - **There is one design, not three.** Every screen has the same layout, sizes, wording and parts in all three themes. A theme only changes the colours, the lettering, the style of the edges and how signals are drawn.
 - **Matrix uses OpenX6X00's own colours and font** (Share Tech Mono), exactly, on every screen and on the web page. **The falling code** behind the signals, and over the whole screen when the radio is left alone, is OpenX6X00's own too, taken over as it is.
+- **Lists glide, as in OpenX6X00.** A new row slides smoothly into place, in every app. If you've scrolled back to read something, the list stays where it is.
 - **Inside the apps, OpenX6X00's layouts are the pattern**, refined where we can make them clearer. The main screen, the apps menu and Settings have OX62's own layouts.
 - **Nothing is said twice on one screen.** The frequency bar stays the same in every app, with the band or the station's name at its left. The app's own name is only in the line below.
 - **Things on one line share one centre.** In the frequency bar that's the frequency, its mode and a name that stands alone. Where a side has two lines, like NR, NB and DNF above your callsign, the pair sits around that same centre.
@@ -502,7 +503,7 @@ Every screen of the app, first Chat, then practice:
 
 ![FT8: listening, choosing where to transmit, and Auto](docs/images/ft8.png)
 
-- **The list scrolls down by itself.** In each turn, the stations most worth answering are at the bottom, so they're always in view.
+- **The list scrolls down by itself,** gliding as each new station comes in. In each turn, the stations most worth answering are at the bottom, so they're always in view.
 - **The big knob sets where you transmit.** While you turn it, the list fades away and the waterfall fills the space, so you can see the gaps. The list comes back 3 seconds after you stop. To begin with, the radio finds a quiet gap by itself.
 - **Nobody is chosen until you turn the double knob.** Then the middle button says **Answer**, with their callsign.
 - **A contact needs one press.** The radio sends each message in turn, and saves the contact in your Logbook at the end.
