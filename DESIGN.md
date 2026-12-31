@@ -123,7 +123,7 @@ OX62 runs from its own SD card, 8 GB or bigger. Taking the card out gives you Xi
 
 The very first stage stays on the 2017 version Xiegu uses, which wakes up the memory. A newer one left some X6200s with a dark screen. It is the one place we don't use the latest.
 
-The splash screen is plain: a white OX62 logo on black, the OX62 version at the bottom left and the radio firmware version at the bottom right.
+The splash screen spells out OX62 in falling code, in white and grey on black, so it suits any theme. Along the bottom are the OX62 version, "for Xiegu X6200" and the radio firmware version. Xiegu's own logo isn't used, because it belongs to them.
 
 ![The splash screen](docs/images/splash.png)
 
