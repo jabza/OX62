@@ -223,7 +223,7 @@ The WR12 is Xiegu's add-on receiver, for 54 MHz to 1 GHz. It plugs into the HOST
 
 - **TX allowed** is a list with two choices. **Ham bands** is where it starts, and **Anywhere** is 0.1 to 55 MHz. It stays where you set it. FM radio and airband are always receive only.
 - **RX only** is the master switch. When it's on, nothing transmits, whatever else is set.
-- **The radio only transmits by itself in two apps**, and only after you've switched it on there: WSPR, and FT8 or FT4 with Auto on.
+- **The radio only transmits by itself in two apps**, and only after you've switched it on there: WSPR, and FT8, FT4 or FT2 with Auto on.
 - **A bad antenna match lowers the power** by itself, to protect the radio.
 - **On battery the most is 5 watts**, and 8 with a power supply. The screen always shows what you really get.
 - **If a Bluetooth headset disconnects while you're talking through it**, the radio stops sending.
@@ -348,6 +348,7 @@ The menu has up to 12 apps on a page. The row underneath is **Apps**, then four 
 - **CQ, Answer, Report and 73** cover a contact from start to finish. **My own** is for anything else, and starts empty.
 - **On voice** they are recordings of you, so they start empty. **On Morse** they are text, ready to use with your callsign filled in.
 - A press sends, and another press stops it. Holding lets you record, type or rename. An empty one never transmits.
+- **On Morse, the other station's callsign fills itself in** from what they send. The button shows it, so you see who you're answering before you press. If the radio read it only once, it has a question mark, and a press lets you check it first. If nobody has been read yet, you type it.
 - **Holding MSG shows all five in one list**, for voice and for Morse, without sending anything.
 - A message can repeat by itself, but only if you turn that on for it. You set the wait between repeats there too.
 - Recording what you hear isn't here, because MSG is for sending. It's in [Playback](#playback).
@@ -450,7 +451,7 @@ There are 19 apps on two pages, in this order. The first page has the ones you'd
 
 | App | What it does | Its reason to be there |
 |---|---|---|
-| **Digital modes** | FT8 and FT4, JS8, WSPR, RTTY, PSK31 and PSK63, Olivia, SSTV pictures, and HFDL from aircraft | Only the radio can turn these signals into text and pictures |
+| **Digital modes** | FT8, FT4 and FT2, JS8, WSPR, RTTY, PSK31 and PSK63, Olivia, SSTV pictures, and HFDL from aircraft | Only the radio can turn these signals into text and pictures |
 | **Morse** | Reads, answers and teaches Morse, described below | One place for one skill |
 | **Scanner** | Steps through frequencies and stops when something is on air | Listens while you do something else |
 | **Antenna check** | Sends a weak signal across the band and shows where your antenna works best | Helps you set up an antenna and find faults |
@@ -527,7 +528,7 @@ Every screen of the app, first Chat, then practice:
 - **It shows where it's day and where it's night,** with a sharp edge between them.
 - **The big knob still sets where you transmit.** The map fades away for the waterfall, and then comes back.
 
-FT4 works the same way. JS8, WSPR and HFDL have the map too. RTTY, PSK, Olivia and SSTV don't, because their signals don't say where they come from.
+FT4 and FT2 work the same way, two and four times as fast. JS8, WSPR and HFDL have the map too. RTTY, PSK, Olivia and SSTV don't, because their signals don't say where they come from.
 
 ### Inside Field guide
 
@@ -944,7 +945,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 | A band-edge check, and a time limit on transmitting at the radio | Left to the operator |
 | A 60 metre stop on the BAND buttons | Stock doesn't have one, and the big knob gets you there |
 | An 80% charging limit | Not needed |
-| FT2, JTTY, Feld Hell and ALE | Other modes do the same job, or are too specialised |
+| JTTY, Feld Hell and ALE | Other modes do the same job, or are too specialised |
 | RADE digital voice | Xiegu's firmware won't let the radio's own speaker play it |
 | Internet voice apps, such as Zello, EchoLink and DMR | They don't use the radio |
 | Internet radio | A phone or computer does it better |
