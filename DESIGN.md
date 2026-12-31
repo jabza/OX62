@@ -458,10 +458,10 @@ There are 19 apps on two pages, in this order. The first page has the ones you'd
 
 **Morse** opens on a list in plain words:
 
-- **Read and answer** shows the words as they're sent. Underneath is what you can say back, such as "Answer them" or "Say goodbye", with your callsign already filled in. It says in words what's going on, and what to press.
+- **Read and answer** shows the words as they're sent. Underneath is what you can say back, such as "Answer them" or "Say goodbye", with your callsign already filled in. It says in words what's going on, and a small line explains the short words Morse is full of, such as TNX for thanks.
 - **Learn the letters, Write what you hear, Callsign game** and **Send freely** are for practice, and never transmit. They keep your scores, so you get more of what you find hard.
 
-**Morse on the main screen.** When you tune into the Morse part of a band, the radio goes to CW by itself. Stop on somebody who's sending, and a box of three lines shows their words, scrolling as more comes in. With only noise there's no box at all. It goes when you tune on.
+**Morse on the main screen.** When you tune into the Morse part of a band, the radio goes to CW by itself. Stop on somebody who's sending, and a box of three lines shows their words, scrolling as more comes in. How fast they send is in the bar at the top, between the band and the frequency. With only noise there's no box at all. It goes when you tune on.
 
 ![Morse on the main screen, in Scanner and in its app](docs/images/morse.png)
 
@@ -602,7 +602,7 @@ Anything that already has its own button or knob isn't repeated here, apart from
 |  | VOX › | Transmits when you speak, with no button to press | On, sensitivity, ignore speaker, stop after |
 |  | Microphone › | Which one to use, its gain, and stock's tone sliders for your voice | Use, built-in gain, hand gain, tone, and a slider each for 300, 700, 1200, 1800 and 2300 Hz |
 |  | Speech compression | Off, low, medium or high. Makes your voice carry further on low power |  |
-| Morse | Morse key › | Everything about the key that KEY has no button for. Holding KEY opens it. The trainer lets you send without transmitting | Iambic mode, dash length, swap dot and dash, learn a USB key, trainer |
+| Morse | Morse key › | Everything about the key that KEY has no button for. Holding KEY opens it. The trainer lets you send without transmitting | Iambic mode, dash length, swap dot and dash, learn a USB key, explain short words, trainer |
 
 **Display**
 
