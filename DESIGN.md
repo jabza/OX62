@@ -245,7 +245,7 @@ You can talk using your phone's or computer's microphone, send MSG messages and 
 
 - **The big knob** tunes.
 - **The volume knob** steps through volume, squelch and RF gain when you press it. **Holding it turns MCP on or off.**
-- **The double knob** has one rule everywhere: the outer ring chooses, and the inner ring changes.
+- **The double knob** has one rule everywhere: the outer ring chooses, and the inner ring changes. On the main screen, pressing it opens and closes [Playback](#playback).
 
 On the main screen, the outer ring steps through six settings, shown at the bottom left. They are the same in every mode:
 
@@ -257,18 +257,28 @@ The icons match the knobs: a dial for the volume knob, and a ring with a dot ins
 - **Memories** steps through your saved frequencies, and the radio jumps to each one.
 - When you pick something on a button that has a number, like NR strength, the inner ring changes that until you press GEN.
 
-### Listening back
+### Playback
 
-The radio always keeps the last minute in memory: the sound, the spectrum, the waterfall and the signal meter. So you can hear and see something again straight away.
+The radio always keeps the last minute in memory: the sound, the spectrum, the waterfall and the signal meter. So you can hear and see something again straight away, or save it.
 
-![Listening back, 12 seconds behind live](docs/images/listen-back.png)
+![The Playback menu just opened, and 12 seconds back](docs/images/playback.png)
 
-- **Press the double knob** on the main screen to jump back 10 seconds and start playing.
-- **Turn the inner ring** to move back or forward, a second at a time, or five when you turn it quickly. The spectrum, waterfall and signal meter all move with the sound, in 2D and in 3D. The clock and the frequency bar stay live.
-- **Press again** to go back to live. Tuning or transmitting does it too, and so does reaching the end.
-- **Press Record while you're listening back** and the recording starts from the moment you're hearing. You go back to live, and it carries on recording from there.
+**Pressing the double knob opens the Playback menu**, and pressing it again closes it. Opening it changes nothing: you go on hearing live until you choose something. Closing it always takes you back to live.
+
+| Button | What it does |
+|---|---|
+| Last minute | Saves the last minute as a recording, in one press |
+| Record | Records what you're hearing, starting 5 seconds before you pressed it. If you've gone back, it starts from there and takes you back to live. Another press stops it |
+| Recordings | Opens your recordings in Logbook |
+| Skip back | Jumps back 10 seconds. Press it again to go further |
+| Back to live | Takes you back to live, with the menu still open |
+
+- **The inner ring** moves back or forward too, a second at a time, or five when you turn it quickly.
+- **The spectrum, waterfall and signal meter all move with the sound**, in 2D and in 3D. The clock and the frequency bar stay live.
+- **Tuning, transmitting or reaching the end** takes you back to live as well.
+- **A recording carries on when you close the menu**, tune or open an app. REC shows in the frequency bar until you stop it.
 - **On the radio's speaker or wired headphones, you miss what's said while you listen back.** Xiegu's firmware either plays the receiver or plays a recording, and it sends Linux no live sound while it plays one. The spectrum and waterfall come in separately and are still saved, so you can go back and see what you missed, but not hear it.
-- **On Bluetooth and the web page nothing is missed.** You stay behind live until you press again.
+- **On Bluetooth and the web page nothing is missed.** You stay behind live for as long as you like.
 
 ### The six front buttons
 
@@ -299,13 +309,13 @@ Each front button shows its own five actions along the bottom of the screen. The
 
 **KEY** is for sending Morse: Speed, Key type, Tone, Tone volume and Break-in. Iambic mode and the dot/dash ratio are in Settings.
 
-**MSG** has the same four messages on voice and on Morse, plus Record.
+**MSG** sends short messages. It has the same five on voice and on Morse.
 
-- **CQ, Answer, Report and 73** cover a contact from start to finish.
+- **CQ, Answer, Report and 73** cover a contact from start to finish. **My own** is for anything else, and starts empty.
 - **On voice** they are recordings of you, so they start empty. **On Morse** they are text, ready to use with your callsign filled in.
 - A press sends, and another press stops it. Holding lets you record, type or rename. An empty one never transmits.
 - A message can repeat by itself, but only if you turn that on for it. You set the wait between repeats there too.
-- **Record** saves what you're hearing, and the 5 seconds before you pressed it, so you don't miss the start. If you're [listening back](#listening-back), it starts from there instead. A press starts it, another stops it, and holding takes you to your recordings in Logbook.
+- Recording what you hear isn't here, because MSG is for sending. It's in [Playback](#playback).
 
 **DFN** cleans up the sound: Noise reduction, NR strength, Noise blanker, NB strength and Notch. The strengths have their own buttons so you can change them without switching anything off. The notch finds the whistle by itself. Choosing it by hand, and the blanker width, are in Settings.
 
@@ -550,7 +560,7 @@ Anything that already has its own button or knob isn't repeated here, apart from
 | Noise reduction, noise blanker and notch | DFN |
 | Filters 1 to 3 | DFL |
 | Memory channels | The Memories app |
-| Voice recordings and preset messages | MSG |
+| Voice recordings and preset messages | MSG. Recordings of what you hear are in Playback |
 | Modem, FT8 and SWR scan | The Digital modes, Morse and Antenna check apps |
 
 ## 9. The web server and other ways in
@@ -705,7 +715,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 | PipeWire is light enough | Use PulseAudio |
 | RX only really stops the microphone's talk button and the Morse key | Set the power to zero. OpenX6X00 still measured a tiny signal that way, so say so clearly |
 | Live video is smooth enough | Send fewer pictures a second |
-| Listening back starts and stops quickly on the speaker, with no loud click, and the spectrum is still saved meanwhile | Offer it on Bluetooth and the web page only |
+| Playback starts and stops quickly on the speaker, with no loud click, and the spectrum is still saved meanwhile | Offer it on Bluetooth and the web page only |
 | Talking from a browser sounds clear, and stops at once when the connection drops | Only allow messages, Morse and digital modes from the web page |
 | The WPS button works on this Wi-Fi chip | Password only |
 | A Bluetooth headset's microphone works | Listening only |
