@@ -1,0 +1,19 @@
+# Not named ox62-something, as what every OX62 service has in common isn't for a program that runs once.
+[Unit]
+Description=Deletes what a factory reset is to delete, before anything uses it
+ConditionPathExists=/var/lib/system-copies/reset
+DefaultDependencies=no
+RequiresMountsFor=/var/lib/ox62 /var/lib/system-copies
+Before=systemd-tmpfiles-setup.service systemd-journal-flush.service settings-per-version.service sysinit.target
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ox62-system --factory-reset
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib -/var/log
+PrivateNetwork=yes
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_CHOWN CAP_FOWNER
+DevicePolicy=closed

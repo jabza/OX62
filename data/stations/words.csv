@@ -1,0 +1,588 @@
+# What the EiBi list's codes mean (eibispace.de/dx/README.TXT has them all; these are the ones in use).
+# Some names are from OpenX6X00's src/broadcasts.c, LGPL 2.1 or later.
+# country;code;ISO 3166 code;name;latitude;longitude: the last three where the ISO country's own do not do
+# language;code;name
+# area;code;name;latitude;longitude of about its middle. The name is as it follows "to" or "from", so also the countries that
+#   take a "the" there: without a place, as they have their own
+country;ABW;AW;
+country;AFG;AF;
+country;AFS;ZA;
+country;AGL;AO;
+country;AIA;AI;
+country;ALB;AL;
+country;ALG;DZ;
+country;ALS;US;Alaska;61;-150
+country;AND;AD;
+country;AOE;EH;
+country;ARG;AR;
+country;ARM;AM;
+country;ARS;SA;
+country;ASC;SH;Ascension Island;-8;-14
+country;ATA;AQ;Antarctica;-75;0
+country;ATG;AG;
+country;AUS;AU;
+country;AUT;AT;
+country;AZE;AZ;
+country;AZR;PT;Azores;38;-27
+country;B;BR;
+country;BAH;BS;
+country;BDI;BI;
+country;BEL;BE;
+country;BEN;BJ;
+country;BER;BM;
+country;BES;BQ;
+country;BFA;BF;
+country;BGD;BD;
+country;BHR;BH;
+country;BIH;BA;
+country;BIO;IO;
+country;BLM;BL;
+country;BLR;BY;
+country;BLZ;BZ;
+country;BOL;BO;
+country;BOT;BW;
+country;BRB;BB;
+country;BRU;BN;
+country;BTN;BT;
+country;BUL;BG;
+country;CAF;CF;
+country;CAN;CA;
+country;CBG;KH;
+country;CEU;ES;Ceuta;36;-5
+country;CHL;CL;
+country;CHN;CN;
+country;CHR;CX;
+country;CKH;CK;
+country;CLA;;Clandestine
+country;CLM;CO;
+country;CLN;LK;
+country;CME;CM;
+country;CNR;ES;Canary Islands;28;-16
+country;COD;CD;
+country;COG;CG;
+country;COM;KM;
+country;CPV;CV;
+country;CTI;CI;
+country;CTR;CR;
+country;CUB;CU;
+country;CUW;CW;
+country;CVA;VA;
+country;CYM;KY;
+country;CYP;CY;
+country;CZE;CZ;
+country;D;DE;
+country;DGA;IO;Diego Garcia;-7;72
+country;DJI;DJ;
+country;DMA;DM;
+country;DNK;DK;
+country;DOM;DO;
+country;E;ES;
+country;EGY;EG;
+country;EQA;EC;
+country;ERI;ER;
+country;EST;EE;
+country;ETH;ET;
+country;F;FR;
+country;FIN;FI;
+country;FJI;FJ;
+country;FLK;FK;
+country;FRO;FO;
+country;FSM;FM;
+country;G;GB;
+country;GAB;GA;
+country;GDL;GP;
+country;GEO;GE;
+country;GHA;GH;
+country;GIB;GI;
+country;GMB;GM;
+country;GNB;GW;
+country;GNE;GQ;
+country;GPG;EC;Galapagos Islands;-1;-90
+country;GRC;GR;
+country;GRD;GD;
+country;GRL;GL;
+country;GTM;GT;
+country;GUF;GF;
+country;GUI;GN;
+country;GUM;GU;
+country;GUY;GY;
+country;HKG;HK;
+country;HND;HN;
+country;HNG;HU;
+country;HOL;NL;Netherlands
+country;HRV;HR;
+country;HTI;HT;
+country;HWA;US;Hawaii;21;-158
+country;I;IT;
+country;ICO;CC;
+country;IND;IN;
+country;INS;ID;
+country;IRL;IE;
+country;IRN;IR;
+country;IRQ;IQ;
+country;ISL;IS;
+country;ISR;IL;
+country;IW;;International waters
+country;J;JP;
+country;JMC;JM;
+country;JOR;JO;
+country;KAL;RU;Kaliningrad;55;21
+country;KAZ;KZ;
+country;KEN;KE;
+country;KGZ;KG;
+country;KIR;KI;
+country;KNA;KN;
+country;KOR;KR;
+country;KRE;KP;
+country;KWT;KW;
+country;LAO;LA;
+country;LBN;LB;
+country;LBR;LR;
+country;LBY;LY;
+country;LCA;LC;
+country;LIE;LI;
+country;LSO;LS;
+country;LTU;LT;
+country;LUX;LU;
+country;LVA;LV;
+country;MAC;MO;
+country;MAF;MF;
+country;MAU;MU;
+country;MCO;MC;
+country;MDA;MD;
+country;MDG;MG;
+country;MDR;PT;Madeira;33;-17
+country;MEL;ES;Melilla;35;-3
+country;MEX;MX;
+country;MHL;MH;
+country;MKD;MK;
+country;MLA;MY;
+country;MLD;MV;
+country;MLI;ML;
+country;MLT;MT;
+country;MNE;ME;
+country;MNG;MN;
+country;MOZ;MZ;
+country;MRA;MP;
+country;MRC;MA;
+country;MRT;MQ;
+country;MSR;MS;
+country;MTN;MR;
+country;MWI;MW;
+country;MYA;MM;
+country;MYT;YT;
+country;NCG;NI;
+country;NCL;NC;
+country;NFK;NF;
+country;NGR;NE;
+country;NIG;NG;
+country;NIU;NU;
+country;NMB;NA;
+country;NOR;NO;
+country;NPL;NP;
+country;NRU;NR;
+country;NZL;NZ;
+country;OCE;PF;
+country;OMA;OM;
+country;PAK;PK;
+country;PAQ;CL;Easter Island;-27;-109
+country;PHL;PH;
+country;PLW;PW;
+country;PNG;PG;
+country;PNR;PA;
+country;POL;PL;
+country;POR;PT;
+country;PRG;PY;
+country;PRU;PE;
+country;PSE;PS;
+country;PTC;PN;
+country;PTR;PR;
+country;QAT;QA;
+country;REU;RE;
+country;ROU;RO;
+country;RRW;RW;
+country;RUS;RU;
+country;S;SE;
+country;SDN;SD;
+country;SEN;SN;
+country;SEY;SC;
+country;SGA;GS;
+country;SHN;SH;
+country;SLM;SB;
+country;SLV;SV;
+country;SMA;AS;
+country;SMO;WS;
+country;SMR;SM;
+country;SNG;SG;
+country;SOM;SO;
+country;SPM;PM;
+country;SRB;RS;
+country;SRL;SL;
+country;SSD;SS;
+country;STP;ST;
+country;SUI;CH;
+country;SUR;SR;
+country;SVB;SJ;
+country;SVK;SK;
+country;SVN;SI;
+country;SWZ;SZ;
+country;SXM;SX;
+country;SYR;SY;
+country;TCA;TC;
+country;TCD;TD;
+country;TGO;TG;
+country;THA;TH;
+country;TJK;TJ;
+country;TKL;TK;
+country;TKM;TM;
+country;TLS;TL;
+country;TON;TO;
+country;TRD;TT;
+country;TUN;TN;
+country;TUR;TR;
+country;TUV;TV;
+country;TWN;TW;
+country;TZA;TZ;
+country;UAE;AE;
+country;UGA;UG;
+country;UKR;UA;
+country;UN;UN;United Nations
+country;URG;UY;
+country;USA;US;
+country;UZB;UZ;
+country;VCT;VC;
+country;VEN;VE;
+country;VIR;VI;
+country;VRG;VG;
+country;VTN;VN;
+country;VUT;VU;
+country;WAL;WF;
+country;XUU;;Not identified
+country;YEM;YE;
+country;ZMB;ZM;
+country;ZWE;ZW;
+language;A;Arabic
+language;AFG;Pashto and Dari
+language;AH;Amharic
+language;AL;Albanian
+language;AM;Amoy
+language;AMD;Tibetan
+language;AR;Armenian
+language;AZ;Azeri
+language;BE;Bengali
+language;BM;Bambara
+language;BR;Burmese
+language;BSL;Bislama
+language;BU;Bulgarian
+language;BY;Belarusian
+language;C;Chinese
+language;CA;Cantonese
+language;CR;Creole
+language;CZ;Czech
+language;D;German
+language;DA;Danish
+language;DR;Dari
+language;E;English
+language;EO;Esperanto
+language;F;French
+language;FI;Finnish
+language;FS;Farsi
+language;FU;Fulani
+language;GR;Greek
+language;HA;Hausa
+language;HB;Hebrew
+language;HI;Hindi
+language;HK;Hakka
+language;HR;Croatian
+language;HU;Hungarian
+language;I;Italian
+language;IN;Indonesian
+language;IS;Icelandic
+language;J;Japanese
+language;K;Korean
+language;KG;Kyrgyz
+language;KH;Khmer
+language;KHA;Tibetan
+language;KU;Kurdish
+language;KZ;Kazakh
+language;L;Latin
+language;LAO;Lao
+language;M;Mandarin
+language;ML;Malay
+language;MO;Mongolian
+language;NE;Nepali
+language;NL;Dutch
+language;NO;Norwegian
+language;OO;Oromo
+language;P;Portuguese
+language;PJ;Punjabi
+language;PO;Polish
+language;PS;Pashto
+language;Q;Quechua
+language;R;Russian
+language;RO;Romanian
+language;S;Spanish
+language;SEF;Ladino
+language;SI;Sinhala
+language;SK;Slovak
+language;SO;Somali
+language;SR;Serbian
+language;SUD;Sudanese Arabic
+language;SV;Slovenian
+language;SWA;Swahili
+language;SWE;Swedish
+language;T;Thai
+language;TAG;Tagalog
+language;TAM;Tamil
+language;TB;Tibetan
+language;TIG;Tigrinya
+language;TJ;Tajik
+language;TP;Tok Pisin
+language;TU;Turkish
+language;UI;Uighur
+language;UK;Ukrainian
+language;UR;Urdu
+language;UZ;Uzbek
+language;VN;Vietnamese
+language;-CW;Morse
+language;-HF;HFDL
+language;-MX;music
+language;-TS;time signal
+language;-TY;RTTY
+language;AFA;Afar
+language;AK;Akha
+language;ARO;Aromanian
+language;ASS;Assamese
+language;AW;Awadhi
+language;BAJ;Bajau
+language;BAL;Balinese
+language;BAO;Baoulé
+language;BB;Braj Bhasa
+language;BC;Baluchi
+language;BET;Bete
+language;BHN;Bahnar
+language;BHT;Bhatri
+language;BNJ;Banjari
+language;BON;Bondo
+language;BRB;Bariba
+language;BT;Black Tai
+language;BUG;Bugis
+language;BUN;Bundeli
+language;C-A;Chin-Asho
+language;C-D;Chin-Daai
+language;CHA;Cha'palaa
+language;CHE;Chechen
+language;CHG;Chhattisgarhi
+language;COF;Cofan
+language;COK;Cook Islands Maori
+language;D-P;Low German
+language;DEN;Dendi
+language;DES;Desiya
+language;DIT;Ditamari
+language;DU;Dusun
+language;DY;Dyula
+language;DZ;Dzongkha
+language;FON;Fon
+language;FUR;Fur
+language;GE;Georgian
+language;GM;Gamit
+language;GON;Gondi
+language;GU;Gujarati
+language;GUN;Gungbe
+language;GUR;Gurage
+language;GZ;Ge'ez
+language;HAR;Haryanvi
+language;HIM;Himachali
+language;HMB;Hmong-Blue
+language;HMQ;Hmong
+language;HMW;Hmong-White
+language;HO;Ho
+language;HRE;Hre
+language;HUI;Hui
+language;HZ;Hazaragi
+language;IB;Iban
+language;IG;Igbo
+language;JR;Jarai
+language;JU;Juba Arabic
+language;JV;Javanese
+language;K-M;Manumanaw Karen
+language;K-P;Karen-Pao
+language;K-S;Karen-Sgaw
+language;KA;Karen
+language;KAD;Kadazan
+language;KAM;Kambaata
+language;KAN;Kannada
+language;KBO;Kok Borok
+language;KC;Kachin
+language;KEN;Kenyah
+language;KHM;Khmu
+language;KIS;Kisili
+language;KNG;Kangri
+language;KNK;Kinyarwanda, Kirundi
+language;KNU;Kanuri
+language;KOH;Koho
+language;KOK;Kokang Shan
+language;KON;Konkani
+language;KOR;Korambar
+language;KOY;Koya
+language;KPK;Karakalpak
+language;KS;Kashmiri
+language;KT;Kituba
+language;KUI;Kui
+language;KUN;Kunama
+language;KUR;Kurukh
+language;KWA;Kwanyama
+language;KYB;Kayan
+language;KYH;Kayah
+language;LAH;Lahu
+language;LB;Lun Bawang
+language;LIN;Lingala
+language;LIS;Lisu
+language;LO;Lomwe
+language;LOK;Lokpa
+language;LTO;Oriental liturgy
+language;MAD;Madurese
+language;MAL;Malayalam
+language;MAN;Mandenkan
+language;MAR;Marathi
+language;MEI;Meithei
+language;MGO;Malango
+language;MIE;Mien
+language;MKB;Minangkabau
+language;MKS;Makassar
+language;MKU;Makua
+language;MNA;Mina
+language;MON;Mon
+language;MSY;Malagasy
+language;MW;Marwari
+language;MX;Macuxi
+language;NIG;Nigerian Pidgin
+language;NIU;Niuean
+language;NJ;Ngaju Dayak
+language;NLA;Nga La
+language;NU;Nuer
+language;OR;Odia
+language;PAL;Palaung
+language;POR;Po
+language;RAD;Rade
+language;RAK;Rakhine
+language;ROH;Rohingya
+language;RU;Rusyn
+language;RUM;Rumai Palaung
+language;RWG;Rawang
+language;Ros;Rosary
+language;SAS;Sasak
+language;SD;Sindhi
+language;SFO;Senoufo
+language;SGA;Shangaan
+language;SHA;Shan
+language;SHC;Sharchogpa
+language;SHO;Shona
+language;SHT;Shan-Khamti
+language;SID;Sidamo
+language;SIR;Siraiki
+language;SLM;Pijin
+language;SLT;Silte
+language;SM;Samoan
+language;SNT;Santhali
+language;SRA;Soura
+language;SUA;Shuar
+language;SUN;Sunda
+language;TAH;Tachelhit
+language;TAL;Talysh
+language;TEL;Telugu
+language;TGR;Tigre
+language;TK;Turkmen
+language;TL;Tai-Lu
+language;TMJ;Tamajeq
+language;TN;Tai-Nua
+language;TO;Tongan
+language;TT;Tatar
+language;TUL;Tulu
+language;TUR;Turkana
+language;TWI;Twi
+language;Tig;Tigrinya
+language;UD;Udmurt
+language;UM;Umbundu
+language;WA;Wa
+language;WAO;Waodani
+language;YAO;Yao
+language;YI;Yi
+language;YO;Yoruba
+language;YUN;Yunnan dialects
+language;Z;Zulu
+language;ZA;Zarma
+area;Af;Africa;3;20
+area;Am;the Americas;10;-80
+area;As;Asia;35;95
+area;CAf;Central Africa;0;20
+area;CAm;Central America;14;-88
+area;CAs;Central Asia;43;67
+area;CEu;Central Europe;49;15
+area;CNA;Central North America;42;-95
+area;Car;the Caribbean;18;-72
+area;Cau;the Caucasus;42;45
+area;CIS;the former USSR;55;60
+area;EAf;East Africa;2;38
+area;EAs;East Asia;36;120
+area;EEu;Eastern Europe;52;32
+area;ENA;Eastern North America;41;-77
+area;EOc;Eastern Oceania;-15;-150
+area;Eu;Europe;50;10
+area;FE;the Far East;36;115
+area;Glo;the world;0;0
+area;IOc;the Indian Ocean;-15;75
+area;In;India;22;79
+area;LAm;Latin America;-5;-65
+area;ME;the Middle East;30;45
+area;NAf;North Africa;30;10
+area;NAm;North America;42;-95
+area;NAO;the North Atlantic;45;-35
+area;NAs;North Asia;60;100
+area;NEu;Northern Europe;61;15
+area;NIn;Northern India;28;78
+area;NOc;Northern Oceania;5;155
+area;Oc;Oceania;-20;150
+area;SAf;Southern Africa;-22;25
+area;SAm;South America;-15;-60
+area;SAO;the South Atlantic;-25;-15
+area;SAs;South Asia;24;78
+area;SEA;South East Asia;8;107
+area;SEE;South East Europe;43;22
+area;SEu;Southern Europe;41;12
+area;SIn;Southern India;12;78
+area;SOc;Southern Oceania;-40;160
+area;Sib;Siberia;60;100
+area;Tas;Tasmania;-42;147
+area;Tib;Tibet;31;89
+area;WAf;West Africa;10;-5
+area;WAs;West Asia;35;50
+area;WEu;Western Europe;49;1
+area;WNA;Western North America;42;-117
+area;WNW;Western North America;45;-120
+area;WOc;Western Oceania;-8;140
+area;BAH;the Bahamas
+area;CAF;the Central African Republic
+area;CKH;the Cook Islands
+area;COD;the Democratic Republic of the Congo
+area;COG;the Republic of the Congo
+area;COM;the Comoros
+area;CVA;the Vatican
+area;CYM;the Cayman Islands
+area;DOM;the Dominican Republic
+area;FLK;the Falkland Islands
+area;FRO;the Faroe Islands
+area;G;the United Kingdom
+area;GMB;the Gambia
+area;HOL;the Netherlands
+area;MHL;the Marshall Islands
+area;MLD;the Maldives
+area;MRA;the Northern Mariana Islands
+area;PHL;the Philippines
+area;SEY;the Seychelles
+area;SLM;the Solomon Islands
+area;TCA;the Turks and Caicos Islands
+area;UAE;the United Arab Emirates
+area;USA;the United States
+area;VIR;the U.S. Virgin Islands
+area;VRG;the British Virgin Islands

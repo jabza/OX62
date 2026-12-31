@@ -1,0 +1,22 @@
+FT8, every candidate: a frequency shift of 2812 samples, whose result is overwritten by the next line before anybody reads it. Left out.
+--- a/lib/ft8/ft8b.f90
++++ b/lib/ft8/ft8b.f90
+@@ -14,7 +14,6 @@
+   character*37 msg37
+   character*12 mycall12,hiscall12
+   character*77 c77
+-  real a(5)
+   real s8(0:7,NN)
+   real s2(0:511)
+   real bmeta(174),bmetb(174),bmetc(174),bmetd(174),bmete(174)
+@@ -144,9 +143,7 @@
+       delfbest=delf
+     endif
+   enddo
+-  a=0.0
+-  a(1)=-delfbest
+-  call twkfreq1(cd0,NP2,fs2,a,cd0)
++! (The shift of cd0 by delfbest stood here; the next ft8_downsample writes all of cd0 anew.)
+   f1=f1+delfbest                           !Improved estimate of DF
+ 
+   call timer('ft8_down',0)

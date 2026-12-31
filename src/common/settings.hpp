@@ -1,6 +1,7 @@
 #pragma once
 // Following the settings. The Settings service owns them; this keeps a copy that is always up to date, so
 // asking for one costs nothing. data/settings.json describes them all.
+#include <deque>
 #include <functional>
 #include <map>
 #include <string>
@@ -43,7 +44,8 @@ private:
     Client client_;
     json all_ = json::object();
     bool ready_ = false;
-    std::vector<std::pair<std::string, std::function<void(const std::string&, const json&)>>> followers_;
+    // A deque, because one may be added while another of them runs, which mustn't move that.
+    std::deque<std::pair<std::string, std::function<void(const std::string&, const json&)>>> followers_;
     std::vector<std::function<void()>> waiting_;
 };
 }  // namespace ox

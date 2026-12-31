@@ -1,0 +1,33 @@
+drm/lima: let a privileged process go first
+
+All programs' jobs wait in one line on the Mali-400, first come first served. A web page that
+sends a lot of work makes the program that draws the screen wait behind all of it. A process
+with CAP_SYS_NICE (Display, never the browser) gets the high priority, so that its next job
+runs as soon as the running one has ended. A running job can't be interrupted: for that the
+time limit must be short (lima.sched_timeout_ms).
+
+diff -ru a/drivers/gpu/drm/lima/lima_sched.c b/drivers/gpu/drm/lima/lima_sched.c
+--- a/drivers/gpu/drm/lima/lima_sched.c	2026-12-31 21:31:48.861281663 +0000
++++ b/drivers/gpu/drm/lima/lima_sched.c	2026-12-31 21:31:48.884794612 +0000
+@@ -2,6 +2,7 @@
+ /* Copyright 2017-2019 Qiang Yu <yuq825@gmail.com> */
+ 
+ #include <linux/hardirq.h>
++#include <linux/capability.h>
+ #include <linux/iosys-map.h>
+ #include <linux/kthread.h>
+ #include <linux/slab.h>
+@@ -159,9 +160,11 @@
+ 			    struct lima_sched_context *context)
+ {
+ 	struct drm_gpu_scheduler *sched = &pipe->base;
++	/* Who draws the screen goes before a web page: its next job is the next to run. */
++	enum drm_sched_priority prio = capable(CAP_SYS_NICE) ?
++		DRM_SCHED_PRIORITY_HIGH : DRM_SCHED_PRIORITY_NORMAL;
+ 
+-	return drm_sched_entity_init(&context->base, DRM_SCHED_PRIORITY_NORMAL,
+-				     &sched, 1, NULL);
++	return drm_sched_entity_init(&context->base, prio, &sched, 1, NULL);
+ }
+ 
+ void lima_sched_context_fini(struct lima_sched_pipe *pipe,

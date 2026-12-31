@@ -1,0 +1,7 @@
+[Unit]
+Description=Restarts a new version that doesn't work, which uses up one of its three tries
+ConditionPathExists=/var/lib/system-copies/on-trial
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl reboot

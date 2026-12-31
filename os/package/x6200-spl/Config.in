@@ -1,0 +1,4 @@
+config BR2_PACKAGE_X6200_SPL
+	bool "x6200-spl"
+	help
+	  The X6200's first startup stage, byte for byte the same as Xiegu's.

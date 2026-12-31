@@ -1,0 +1,14 @@
+number_stations.csv is adapted from Priyom.org, https://priyom.org
+
+Priyom.org is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0).
+number_stations.csv is passed on under the same licence:
+https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+That means: name Priyom.org, don't use the file to make money, and share what you make from it under this licence.
+
+What was changed: times and frequencies were copied by hand from Priyom's pages into a table. Each transmission got an end, which is
+an estimate. The descriptions are OpenX6X00's. Names and lines of the EiBi list that belong to the same stations were added.
+
+This covers this folder only. The rest of OX62 has its own licence. Whoever sells OX62 leaves this folder out: everything builds and
+works without it, and Broadcasts then has no list of number stations. A stations.db made with this folder holds its lines too, so
+the same goes for that file.

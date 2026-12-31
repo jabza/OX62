@@ -1,0 +1,8 @@
+config BR2_PACKAGE_LIBTSM
+	bool "libtsm"
+	help
+	  The library that understands what programs write to a
+	  terminal. Display builds it into itself, with our few
+	  changes, so this package only fetches it.
+
+	  https://github.com/kmscon/libtsm

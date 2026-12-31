@@ -1,0 +1,32 @@
+[Unit]
+Description=Display: the screen, the buttons and the knobs
+Wants=ox62-settings.service ox62-radio.service
+After=ox62-settings.service
+
+[Service]
+Type=notify
+User=ox62-display
+Group=ox62
+# The screen, and the buttons, knobs and keyboards.
+SupplementaryGroups=video render input
+ExecStart=/usr/bin/ox62-display
+Restart=always
+RestartSec=0.2
+WatchdogSec=10
+# Whatever hangs, the radio is off within 20 seconds.
+TimeoutStopSec=3
+# Who goes first when memory runs out: docs/services.md.
+OOMScoreAdjust=-700
+# The knob has to feel at once, but sound goes first.
+CPUWeight=500
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+ReadWritePaths=/run/ox62 /data/ox62/screenshots
+DevicePolicy=closed
+DeviceAllow=char-drm rw
+DeviceAllow=char-input r

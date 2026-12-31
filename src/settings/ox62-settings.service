@@ -1,0 +1,31 @@
+[Unit]
+Description=Settings: the settings, Memories and the Logbook
+After=dbus.service
+Requires=dbus.service
+
+[Service]
+Type=notify
+User=ox62-settings
+Group=ox62
+ExecStart=/usr/bin/ox62-settings
+Restart=always
+RestartSec=0.2
+WatchdogSec=10
+# Whatever hangs, the radio is off within 20 seconds.
+TimeoutStopSec=3
+# Who goes first when memory runs out: docs/services.md.
+OOMScoreAdjust=-800
+CPUWeight=500
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+MemoryDenyWriteExecute=yes
+ReadWritePaths=/data/ox62 /run/ox62
+
+[Install]
+WantedBy=multi-user.target

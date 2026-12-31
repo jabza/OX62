@@ -1,0 +1,8 @@
+[Unit]
+Description=Stands in for ox62-NAME, which isn't written yet
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/ox62-NAME
+WatchdogSec=30
+User=ox62-NAME

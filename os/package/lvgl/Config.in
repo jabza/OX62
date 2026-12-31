@@ -1,0 +1,8 @@
+config BR2_PACKAGE_LVGL
+	bool "lvgl"
+	help
+	  The library that draws buttons, lists and text. Display
+	  builds it into itself, with our own choices, so this package
+	  only fetches it.
+
+	  https://lvgl.io

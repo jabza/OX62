@@ -1,0 +1,11 @@
+{
+  "look": {
+    "sites": {"synced": 1798675320, "syncing": false, "sites": [
+      {"site": "lotw", "state": "working", "message": "", "fetched": 1798675320},
+      {"site": "qrz", "state": "working", "message": "", "fetched": 1798675320},
+      {"site": "eqsl", "state": "refused", "message": "That password isn't right.", "fetched": 1798588920},
+      {"site": "clublog", "state": "off", "message": "", "fetched": null}
+    ]}
+  },
+  "answers": {"site_test": {"message": ""}}
+}

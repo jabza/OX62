@@ -1,0 +1,17 @@
+{
+  "look": {
+    "settings": {"system.setup_done": true, "transmit.rx_only": false, "me.call": "N0CALL", "me.grid": "IO91WM", "mcp.on": true, "wifi.on": true, "bluetooth.on": true},
+    "memories": [
+      {"id": 4, "hz": 8957000, "mode": "usb", "name": "Shannon Volmet"},
+      {"id": 2, "hz": 5505000, "mode": "usb", "name": "Shannon Volmet, night"},
+      {"id": 9, "hz": 14100000, "mode": "usb", "name": "IBP beacons"},
+      {"id": 5, "hz": 7074000, "mode": "usb-d", "name": "FT8 on 40m"},
+      {"id": 7, "hz": 198000, "mode": "am", "name": "198 kHz longwave"},
+      {"id": 8, "hz": 121500000, "mode": "am", "name": "Aircraft emergency"},
+      {"id": 12, "hz": 145500125, "mode": "fm", "name": "A very long name that somebody typed on a big keyboard"}
+    ]
+  },
+  "answers": {
+    "memory_add": {"id": 13, "name": "14.100 USB"}
+  }
+}

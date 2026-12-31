@@ -1,0 +1,7 @@
+# Radio, Settings and Display are the three that the radio can't do without.
+[Unit]
+Description=Looks whether %i keeps stopping
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/ox62/keeps-stopping

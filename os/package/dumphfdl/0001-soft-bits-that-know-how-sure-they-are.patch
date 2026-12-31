@@ -1,0 +1,51 @@
+Soft bits that say how sure they are
+
+liquid-dsp's own are so steep for PSK4 and PSK8 that nearly every one ends at 0 or 255. The Viterbi decoder then can't tell a sure bit
+from a doubtful one, and 1200 and 1800 bps need 2 to 3 dB more signal than they should.
+
+--- a/src/hfdl.c
++++ b/src/hfdl.c
+@@ -990,6 +990,28 @@
+ 	sampler_reset(c);
+ }
+ 
++// Soft bits for PSK4 and PSK8. Liquid's own are so steep that nearly every one ends at 0 or 255, and the Viterbi
++// decoder then can't tell a sure bit from a doubtful one: 1200 and 1800 bps needed 2 to 3 dB more signal than they should.
++#define SOFT_SCALE 40.0f
++static void demodulate_soft_psk(modem m, int32_t arity, float complex x, uint8_t *soft_bits) {
++	float nearest[MOD_ARITY_MAX][2];
++	for(int32_t b = 0; b < arity; b++) {
++		nearest[b][0] = nearest[b][1] = 1e9f;
++	}
++	for(uint32_t i = 0; i < (1u << arity); i++) {
++		float complex point;
++		modem_modulate(m, i, &point);
++		float distance = crealf((x - point) * conjf(x - point));
++		for(int32_t b = 0; b < arity; b++) {
++			float *n = &nearest[b][(i >> (arity - 1 - b)) & 1];
++			*n = fminf(*n, distance);
++		}
++	}
++	for(int32_t b = 0; b < arity; b++) {
++		soft_bits[b] = fminf(255.0f, fmaxf(0.0f, 127.5f + SOFT_SCALE * (nearest[b][0] - nearest[b][1])));
++	}
++}
++
+ static void decode_user_data(struct hfdl_channel *c) {
+ #define deinterleaver_table_size(d) (uint32_t)((d)->column_cnt * DEINTERLEAVER_ROW_CNT)
+ 	static float const phase_flip[2] = { [0] = 1.0f, [1] = -1.0f };
+@@ -1010,8 +1032,12 @@
+ 		descrambler_bit = descrambler_advance(c->descrambler);
+ 		// Flip symbol phase by M_PI when descrambler outputs 1
+ 		// Flip symbol phase by M_PI when Costas loop synced in an opposite phase
+-		modem_demodulate_soft(data_modem, symbol * phase_flip[descrambler_bit] * phase_flip[c->bitmask & 1],
+-				&bits, soft_bits);
++		symbol *= phase_flip[descrambler_bit] * phase_flip[c->bitmask & 1];
++		if(c->data_mod_arity == M_BPSK) {
++			modem_demodulate_soft(data_modem, symbol, &bits, soft_bits);
++		} else {
++			demodulate_soft_psk(data_modem, c->data_mod_arity, symbol, soft_bits);
++		}
+ 		for(uint32_t j = 0; j < c->data_mod_arity; j++) {
+ 			deinterleaver_push(c->deinterleaver[M1], soft_bits[j]);
+ 		}

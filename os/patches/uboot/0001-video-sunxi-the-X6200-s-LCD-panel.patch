@@ -1,0 +1,251 @@
+video: sunxi: the X6200's LCD panel
+
+The Xiegu X6200 has a Jinglitai JLT4013A panel (480x800, Sitronix ST7701). It shows a picture only after a setup over SPI,
+which U-Boot doesn't know. Without this the screen stays dark until Linux has started, some seconds later.
+
+The commands are those of our Linux driver (patches/linux), which come from the X6200's own.
+
+It also makes U-Boot's picture memory as big as this panel, 1.5 MB. Linux keeps showing that picture until it draws
+itself, so it never gets the memory back, and the 32 MB that U-Boot takes for the biggest possible screen would be lost.
+
+diff --git a/arch/arm/mach-sunxi/Kconfig b/arch/arm/mach-sunxi/Kconfig
+index b0c5d3cd..0036fb72 100644
+--- a/arch/arm/mach-sunxi/Kconfig
++++ b/arch/arm/mach-sunxi/Kconfig
+@@ -1096,6 +1096,13 @@ config VIDEO_LCD_BL_PWM_ACTIVE_LOW
+ 	help
+ 	  Set this if the backlight pwm output is active low.
+ 
++config VIDEO_LCD_SPI_DC
++	string "SPI pin that tells the LCD panel's commands from their values"
++	depends on VIDEO_LCD_PANEL_JLT4013A
++	default ""
++	help
++	  A pin name in the format understood by sunxi_name_to_gpio, e.g. PH1.
++
+ config VIDEO_LCD_PANEL_I2C
+ 	bool "LCD panel needs to be configured via i2c"
+ 	depends on VIDEO_SUNXI
+@@ -1172,6 +1179,13 @@ config VIDEO_LCD_PANEL_HITACHI_TX18D42VM
+ 	help
+ 	  7.85" 1024x768 Hitachi tx18d42vm LCD panel support
+ 
++config VIDEO_LCD_PANEL_JLT4013A
++	bool "Jinglitai JLT4013A LCD panel"
++	select VIDEO_LCD_IF_PARALLEL
++	help
++	  4.3" 480x800 panel of the Xiegu X6200. It shows a picture only after a
++	  setup over SPI.
++
+ config VIDEO_LCD_TL059WV5C0
+ 	bool "tl059wv5c0 LCD panel"
+ 	select VIDEO_LCD_PANEL_I2C
+diff --git a/drivers/video/Kconfig b/drivers/video/Kconfig
+index 15000e21..80b31acd 100644
+--- a/drivers/video/Kconfig
++++ b/drivers/video/Kconfig
+@@ -729,7 +729,7 @@ config VIDEO_LCD_SAMSUNG_S6E63M0
+ 
+ config VIDEO_LCD_SPI_CS
+ 	string "SPI CS pin for LCD related config job"
+-	depends on VIDEO_LCD_SSD2828 || VIDEO_LCD_HITACHI_TX18D42VM
++	depends on VIDEO_LCD_SSD2828 || VIDEO_LCD_HITACHI_TX18D42VM || VIDEO_LCD_PANEL_JLT4013A
+ 	default ""
+ 	help
+ 	  This is one of the SPI communication pins, involved in setting up a
+@@ -739,7 +739,7 @@ config VIDEO_LCD_SPI_CS
+ 
+ config VIDEO_LCD_SPI_SCLK
+ 	string "SPI SCLK pin for LCD related config job"
+-	depends on VIDEO_LCD_SSD2828 || VIDEO_LCD_HITACHI_TX18D42VM
++	depends on VIDEO_LCD_SSD2828 || VIDEO_LCD_HITACHI_TX18D42VM || VIDEO_LCD_PANEL_JLT4013A
+ 	default ""
+ 	help
+ 	  This is one of the SPI communication pins, involved in setting up a
+@@ -749,7 +749,7 @@ config VIDEO_LCD_SPI_SCLK
+ 
+ config VIDEO_LCD_SPI_MOSI
+ 	string "SPI MOSI pin for LCD related config job"
+-	depends on VIDEO_LCD_SSD2828 || VIDEO_LCD_HITACHI_TX18D42VM
++	depends on VIDEO_LCD_SSD2828 || VIDEO_LCD_HITACHI_TX18D42VM || VIDEO_LCD_PANEL_JLT4013A
+ 	default ""
+ 	help
+ 	  This is one of the SPI communication pins, involved in setting up a
+diff --git a/drivers/video/Makefile b/drivers/video/Makefile
+index 082b8967..8bbefbc0 100644
+--- a/drivers/video/Makefile
++++ b/drivers/video/Makefile
+@@ -61,6 +61,7 @@ obj-$(CONFIG_VIDEO_LCD_ENDEAVORU) += endeavoru-panel.o
+ obj-$(CONFIG_VIDEO_LCD_HIMAX_HX8394) += himax-hx8394.o
+ obj-$(CONFIG_VIDEO_LCD_HITACHI_TX10D07VM0BAA) += hitachi-tx10d07vm0baa.o
+ obj-$(CONFIG_VIDEO_LCD_HITACHI_TX18D42VM) += hitachi_tx18d42vm_lcd.o
++obj-$(CONFIG_VIDEO_LCD_PANEL_JLT4013A) += jlt4013a_lcd.o
+ obj-$(CONFIG_VIDEO_LCD_ILITEK_ILI9806E) += ilitek-ili9806e.o
+ obj-$(CONFIG_VIDEO_LCD_LG_LD070WX3) += lg-ld070wx3.o
+ obj-$(CONFIG_VIDEO_LCD_LG_LH400WV3) += lg-lh400wv3-sd04.o
+diff --git a/drivers/video/jlt4013a_lcd.c b/drivers/video/jlt4013a_lcd.c
+new file mode 100644
+index 00000000..d0b3c038
+--- /dev/null
++++ b/drivers/video/jlt4013a_lcd.c
+@@ -0,0 +1,115 @@
++// SPDX-License-Identifier: GPL-2.0+
++/*
++ * Jinglitai JLT4013A, 4.3" 480x800, with a Sitronix ST7701 behind the glass.
++ * The picture goes over 18 parallel lines, the setup below over a few pins.
++ */
++
++#include <axp_pmic.h>
++#include <asm/arch/pmic_bus.h>
++#include <asm/gpio.h>
++#include <linux/delay.h>
++#include <linux/kernel.h>
++#include <sunxi_gpio.h>
++
++#define WAIT_120_MS	0xff
++
++/*
++ * One line is: how many values follow the command, the command, its values.
++ * The same setup as jlt4013a_init_sequence() in our Linux driver.
++ */
++static const u8 setup[] = {
++	0, 0x11, WAIT_120_MS,
++	5, 0xff, 0x77, 0x01, 0x00, 0x00, 0x10,
++	2, 0xc1, 0x11, 0x12,
++	2, 0xc2, 0x31, 0x03,
++	3, 0xc3, 0x02, 0x0c, 0x12,
++	1, 0xcc, 0x10,
++	16, 0xb0, 0x40, 0xc9, 0x90, 0x0d, 0x0f, 0x04, 0x00, 0x07,
++		  0x07, 0x1c, 0x04, 0x52, 0x0f, 0xdf, 0x26, 0xcf,
++	16, 0xb1, 0x40, 0xc9, 0xcf, 0x0c, 0x90, 0x04, 0x00, 0x07,
++		  0x08, 0x1b, 0x06, 0x55, 0x13, 0x62, 0xe7, 0xcf,
++	5, 0xff, 0x77, 0x01, 0x00, 0x00, 0x11,
++	1, 0xb0, 0x5b,
++	1, 0xb1, 0x68,
++	1, 0xb2, 0x07,
++	1, 0xb3, 0x80,
++	1, 0xb5, 0x47,
++	1, 0xb7, 0x85,
++	1, 0xb8, 0x21,
++	1, 0xb9, 0x10,
++	2, 0xc1, 0x21, 0x36,
++	1, 0xc2, 0x78, WAIT_120_MS,
++	3, 0xe0, 0x00, 0x00, 0x02,
++	11, 0xe1, 0x08, 0x00, 0x0a, 0x00, 0x07, 0x00, 0x09, 0x00,
++		  0x00, 0x33, 0x33,
++	13, 0xe2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++		  0x00, 0x00, 0x00, 0x00, 0x00,
++	4, 0xe3, 0x00, 0x00, 0x33, 0x33,
++	2, 0xe4, 0x44, 0x44,
++	16, 0xe5, 0x0e, 0x2d, 0xa0, 0xa0, 0x10, 0x2d, 0xa0, 0xa0,
++		  0x0a, 0x2d, 0xa0, 0xa0, 0x0c, 0x2d, 0xa0, 0xa0,
++	4, 0xe6, 0x00, 0x00, 0x33, 0x33,
++	2, 0xe7, 0x44, 0x44,
++	16, 0xe8, 0x0d, 0x2d, 0xa0, 0xa0, 0x0f, 0x2d, 0xa0, 0xa0,
++		  0x09, 0x2d, 0xa0, 0xa0, 0x0b, 0x2d, 0xa0, 0xa0,
++	7, 0xeb, 0x02, 0x01, 0xe4, 0xe4, 0x44, 0x00, 0x40,
++	2, 0xec, 0x02, 0x01,
++	16, 0xed, 0xab, 0x89, 0x76, 0x54, 0x01, 0xff, 0xff, 0xff,
++		  0xff, 0xff, 0xff, 0x10, 0x45, 0x67, 0x98, 0xba,
++	5, 0xff, 0x77, 0x01, 0x00, 0x00, 0x00,
++	1, 0x3a, 0x77,
++	0, 0x29,
++};
++
++static int cs, sclk, mosi, dc;
++
++static void send(int is_value, u8 byte)
++{
++	int bit;
++
++	gpio_direction_output(dc, is_value);
++	gpio_direction_output(cs, 0);
++	for (bit = 7; bit >= 0; bit--) {
++		gpio_direction_output(sclk, 0);
++		gpio_direction_output(mosi, (byte >> bit) & 1);
++		udelay(1);
++		gpio_direction_output(sclk, 1);
++		udelay(1);
++	}
++	gpio_direction_output(cs, 1);
++}
++
++void jlt4013a_init(void)
++{
++	int reset = sunxi_name_to_gpio(CONFIG_VIDEO_LCD_RESET);
++	const u8 *p = setup;
++	int values;
++
++	cs = sunxi_name_to_gpio(CONFIG_VIDEO_LCD_SPI_CS);
++	sclk = sunxi_name_to_gpio(CONFIG_VIDEO_LCD_SPI_SCLK);
++	mosi = sunxi_name_to_gpio(CONFIG_VIDEO_LCD_SPI_MOSI);
++	dc = sunxi_name_to_gpio(CONFIG_VIDEO_LCD_SPI_DC);
++	if (gpio_request(cs, "lcd-cs") || gpio_request(sclk, "lcd-sclk") ||
++	    gpio_request(mosi, "lcd-mosi") || gpio_request(dc, "lcd-dc")) {
++		printf("The screen's setup pins are in use\n");
++		return;
++	}
++
++	/* The panel's power goes through this switch of the power chip. */
++	pmic_bus_setbits(AXP221_OUTPUT_CTRL2, AXP221_OUTPUT_CTRL2_DCDC1SW_EN);
++	gpio_direction_output(reset, 0);
++	mdelay(20);
++	gpio_direction_output(reset, 1);
++	mdelay(150);
++
++	while (p < setup + ARRAY_SIZE(setup)) {
++		values = *p++;
++		if (values == WAIT_120_MS) {
++			mdelay(120);
++			continue;
++		}
++		send(0, *p++);
++		while (values--)
++			send(1, *p++);
++	}
++}
+diff --git a/drivers/video/jlt4013a_lcd.h b/drivers/video/jlt4013a_lcd.h
+new file mode 100644
+index 00000000..1df99562
+--- /dev/null
++++ b/drivers/video/jlt4013a_lcd.h
+@@ -0,0 +1,3 @@
++/* SPDX-License-Identifier: GPL-2.0+ */
++
++void jlt4013a_init(void);
+diff --git a/drivers/video/sunxi/sunxi_display.c b/drivers/video/sunxi/sunxi_display.c
+index fa492c66..6c66b4e2 100644
+--- a/drivers/video/sunxi/sunxi_display.c
++++ b/drivers/video/sunxi/sunxi_display.c
+@@ -35,6 +35,7 @@
+ #include "../videomodes.h"
+ #include "../anx9804.h"
+ #include "../hitachi_tx18d42vm_lcd.h"
++#include "../jlt4013a_lcd.h"
+ #include "../ssd2828.h"
+ #include "simplefb_common.h"
+ 
+@@ -49,8 +50,14 @@
+ DECLARE_GLOBAL_DATA_PTR;
+ 
+ /* Maximum LCD size we support */
++#ifdef CONFIG_VIDEO_LCD_PANEL_JLT4013A
++/* Linux never gets this memory back: 1.5 MB in place of 32 MB */
++#define LCD_MAX_WIDTH		480
++#define LCD_MAX_HEIGHT		800
++#else
+ #define LCD_MAX_WIDTH		3840
+ #define LCD_MAX_HEIGHT		2160
++#endif
+ #define LCD_MAX_LOG2_BPP	VIDEO_BPP32
+ 
+ enum sunxi_monitor {
+@@ -975,6 +982,8 @@ static void sunxi_mode_set(struct sunxi_display_priv *sunxi_display,
+ 			mdelay(50); /* Wait for lcd controller power on */
+ 			hitachi_tx18d42vm_init();
+ 		}
++		if (IS_ENABLED(CONFIG_VIDEO_LCD_PANEL_JLT4013A))
++			jlt4013a_init();
+ 		if (IS_ENABLED(CONFIG_VIDEO_LCD_PANEL_I2C))
+ 			sunxi_panel_i2c_init(sunxi_display);
+ 		sunxi_composer_mode_set(mode, address, monitor);

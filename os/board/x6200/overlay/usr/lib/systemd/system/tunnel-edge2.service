@@ -1,0 +1,7 @@
+[Unit]
+Description=Tunnel opening: out to Cloudflare, second
+PartOf=tunnel.service
+
+[Service]
+DynamicUser=yes
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd region2.v2.argotunnel.com:7844

@@ -1,0 +1,12 @@
+config BR2_PACKAGE_DUMPHFDL
+	bool "dumphfdl"
+	select BR2_PACKAGE_FFTW
+	select BR2_PACKAGE_FFTW_SINGLE
+	select BR2_PACKAGE_LIBACARS
+	select BR2_PACKAGE_LIBCONFIG
+	select BR2_PACKAGE_LIBGLIB2
+	select BR2_PACKAGE_LIQUID_DSP
+	help
+	  Decodes HFDL, the shortwave data link of aircraft. The Digital modes service runs it.
+
+	  https://github.com/szpajder/dumphfdl

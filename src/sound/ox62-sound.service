@@ -1,0 +1,37 @@
+[Unit]
+Description=Sound: recordings, messages, beeps, and what plays where
+Wants=pipewire.service wireplumber.service
+After=pipewire.service wireplumber.service ox62-settings.service ox62-radio.service
+
+[Service]
+Type=notify
+User=ox62-sound
+Group=ox62
+# This group opens PipeWire's socket. Whoever is in it can play to ox62.send, so MCP's user never is.
+SupplementaryGroups=pipewire
+ExecStart=/usr/bin/ox62-sound
+Restart=always
+RestartSec=0.2
+WatchdogSec=30
+# Whatever hangs, the radio is off within 20 seconds.
+TimeoutStopSec=3
+# Who goes first when memory runs out: docs/services.md.
+OOMScoreAdjust=-800
+# A message that stutters is heard on the air, so this goes before decoding.
+LimitRTPRIO=20
+CPUWeight=500
+# So that System can put the recordings and messages in a backup, and the web page can show them.
+UMask=0027
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+MemoryDenyWriteExecute=yes
+ReadWritePaths=/data/ox62/recordings /data/ox62/messages /run/ox62
+
+[Install]
+WantedBy=multi-user.target

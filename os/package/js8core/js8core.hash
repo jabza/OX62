@@ -1,0 +1,4 @@
+# The first is the same as in src/digital/turns/CMakeLists.txt
+sha256  f51065a3de277de1d88a6e3cc8926c4812afb02bb600f0163b3ba86e84ac5fcd  js8core-f609849cbd3ae27e2e9b1223a6668e458556baa6.tar.gz
+sha256  5361c8d1b40abdce9a5f1c1833211d2af6e9cb4c930b0537a2e1d93bb1457189  LICENSE
+sha256  25b3f1cbb3e24b09d7efdd2704fd27b19f1135e1704c9c5cac22c4bc5d5a88f2  NOTICE

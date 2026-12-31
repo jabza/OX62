@@ -1,0 +1,5 @@
+{
+  "look": {
+    "state": {"recording": null, "playing": null, "message": null, "output": "speaker", "headset_mic": false}
+  }
+}

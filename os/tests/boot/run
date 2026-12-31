@@ -1,0 +1,413 @@
+#!/usr/bin/env python3
+"""Tries the startup code on a pretend computer: normal start, a version that crashes or freezes, power cuts, the button.
+
+    os/tests/boot/run [folder]
+
+It is the same U-Boot with the same options, the same start.env and extlinux.conf, on a card made with the same
+genimage.cfg. Only the processor is different: QEMU has no X6200, but it has the Orange Pi PC, whose processor comes from
+the same family, loads the startup code from the same place on the card, and has the same serial line and watchdog.
+
+The first run downloads and builds U-Boot in the folder (without one: os/build/boot-test), which takes a few minutes.
+So do the tests after that: most of it is waiting for restarts.
+
+Needs: qemu-system-arm, gcc-arm-linux-gnueabihf, genimage, dtc and what U-Boot itself needs (bison, flex, swig,
+python3-dev, python3-setuptools, python3-pyelftools, libssl-dev, libgnutls28-dev, xxd).
+"""
+import concurrent.futures
+import hashlib
+import os
+import pathlib
+import random
+import re
+import select
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+
+OS = pathlib.Path(__file__).resolve().parents[2]
+BOARD = OS / "board/x6200"
+OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else OS / "build/boot-test").resolve()
+VERSION = "2026.10"
+SHA256 = "3f856da3cbbc93af51ff95fde18588a348b4a26723b01d9841e999d988481015"
+CROSS = {**os.environ, "CROSS_COMPILE": "arm-linux-gnueabihf-"}
+SECTOR = 512
+
+ENV = [(int(place, 16), int(size, 16)) for place, size in
+       re.findall(r"^/dev/mmcblk0\s+(\S+)\s+(\S+)", (BOARD / "overlay/etc/fw_env.config").read_text(), re.M)]
+
+
+def sh(*command, **options):
+    result = subprocess.run([str(c) for c in command], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **options)
+    if result.returncode:
+        sys.exit(f"{result.stdout}\nFailed: {' '.join(map(str, command))}")
+    return result.stdout
+
+
+# Building -------------------------------------------------------------------------------------------------------------
+
+def configuration():
+    """The X6200's options, without its processor and its screen."""
+    lines = (BOARD / "u-boot/x6200_defconfig").read_text().splitlines()
+    keep = [l for l in lines if not re.search("A33|DEVICE_TREE|CONFIG_VIDEO|CMD_BMP|CONFIG_SPL", l)]
+    return "\n".join(keep + [
+        "CONFIG_MACH_SUN8I_H3=y",
+        'CONFIG_DEFAULT_DEVICE_TREE="sun8i-h3-orangepi-pc"',
+        "CONFIG_DRAM_CLK=624",
+        "CONFIG_SPL=y",
+        "# CONFIG_VIDEO_DE2 is not set",
+        f'CONFIG_ENV_DEFAULT_ENV_TEXT_FILE="{BOARD}/u-boot/start.env"\n',
+    ])
+
+
+def build():
+    source, uboot = OUT / f"u-boot-{VERSION}", OUT / "u-boot"
+    patches = sorted((OS / "patches/uboot").glob("*.patch"))
+    # Everything that goes into it. When one of these changes, it is built again.
+    parts = [BOARD / "u-boot/start.env", *patches]
+    stamp = hashlib.sha256(configuration().encode() + b"".join(pathlib.Path(p).read_bytes() for p in parts)).hexdigest()
+    if (OUT / "built").exists() and (OUT / "built").read_text() == stamp:
+        return uboot
+
+    print("Building U-Boot for the pretend computer", flush=True)
+    OUT.mkdir(parents=True, exist_ok=True)
+    tarball = OUT / f"u-boot-{VERSION}.tar.bz2"
+    if not tarball.exists():
+        urllib.request.urlretrieve(f"https://sources.buildroot.net/uboot/{tarball.name}", tarball)
+    if hashlib.sha256(tarball.read_bytes()).hexdigest() != SHA256:
+        sys.exit(f"{tarball} is not the file we know")
+    shutil.rmtree(source, ignore_errors=True)
+    shutil.rmtree(uboot, ignore_errors=True)
+    source.mkdir()
+    sh("tar", "-xf", tarball, "-C", source, "--strip-components=1")
+    for patch in patches:
+        sh("patch", "-p1", "-i", patch, cwd=source)
+    (source / "configs/test_defconfig").write_text(configuration())
+    make = ["make", "-C", source, f"O={uboot}", f"-j{min(os.cpu_count(), 3)}"]
+    sh(*make, "test_defconfig", env=CROSS)
+    sh(*make, "u-boot.img", "spl/sunxi-spl.bin", env=CROSS)
+    sh(*make, "envtools")                           # these run on this computer
+    (OUT / "built").write_text(stamp)
+    return uboot
+
+
+def image(uboot, held):
+    """U-Boot with the VOL knob in its device tree. The pretend computer's pins always read 0. That is a knob held in for
+    the X6200, where pressing pulls the pin down. Turned round, it is a knob nobody touches."""
+    tree = OUT / f"held-{held}.dtb"
+    shutil.copy(uboot / "dts/dt.dtb", tree)
+    pio = sh("fdtget", "-t", "u", tree, "/soc/pinctrl@1c20800", "phandle").strip()
+    vol = "/buttons/vol"
+    sh("fdtput", "-c", tree, "/buttons", vol)
+    sh("fdtput", "-t", "s", tree, "/buttons", "compatible", "gpio-keys")
+    sh("fdtput", "-t", "s", tree, vol, "label", "VOL")
+    sh("fdtput", "-t", "u", tree, vol, "gpios", pio, 6, 8, 1 if held else 0)
+    sh("fdtput", "-t", "u", tree, vol, "linux,code", 0x2d4)
+    raw, img = OUT / f"held-{held}.bin", OUT / f"held-{held}.img"
+    raw.write_bytes((uboot / "u-boot-nodtb.bin").read_bytes() + tree.read_bytes())
+    sh(uboot / "tools/mkimage", "-A", "arm", "-T", "firmware", "-C", "none", "-O", "u-boot", "-a", "0x4a000000",
+       "-e", "0x4a000000", "-n", "U-Boot", "-d", raw, img)
+    return img.read_bytes()
+
+
+def system(uboot, does):
+    """A system copy: the file system as Buildroot makes it, with a stand-in for Linux."""
+    result = OUT / f"{does}.ext4"
+    root = OUT / f"root-{does}"
+    shutil.rmtree(root, ignore_errors=True)
+    shutil.copytree(BOARD / "overlay/boot", root / "boot")
+    payload = OUT / f"{does}.elf"
+    sh("arm-linux-gnueabihf-gcc", "-static", "-nostdlib", "-Wl,-Ttext=0,--build-id=none", f"-DSTART_{does.upper()}", "-o", payload,
+       pathlib.Path(__file__).parent / "payload.S")
+    sh("arm-linux-gnueabihf-objcopy", "-O", "binary", payload, root / "boot/zImage")
+    shutil.copy(uboot / "dts/dt.dtb", root / "boot/sun8i-r16-x6200.dtb")
+    result.unlink(missing_ok=True)
+    sh("mkfs.ext4", "-q", "-d", root, "-O", "^has_journal", "-m", "0", "-L", "ox62", result, "16M")
+    return result
+
+
+def new_card(uboot):
+    """The card image, made with our own genimage.cfg."""
+    images = OUT / "images"
+    shutil.rmtree(images, ignore_errors=True)
+    shutil.rmtree(OUT / "tmp", ignore_errors=True)
+    (OUT / "empty").mkdir(exist_ok=True)
+    images.mkdir()
+    shutil.copy(uboot / "spl/sunxi-spl.bin", images / "x6200-spl.bin")
+    (images / "u-boot.img").write_bytes(image(uboot, held=False))
+    shutil.copy(system(uboot, "works"), images / "rootfs.ext4")
+    sh("genimage", "--config", BOARD / "genimage.cfg", "--inputpath", images, "--outputpath", images,
+       "--rootpath", OUT / "empty", "--tmppath", OUT / "tmp")
+    return images / "ox62.img"
+
+
+# The pretend radio ----------------------------------------------------------------------------------------------------
+
+class Card:
+    """A card, and what a system that runs from it does to it."""
+
+    def __init__(self, name, copy_from=None):
+        self.name = name
+        self.file = OUT / f"card-{name}.img"
+        self.log = OUT / f"card-{name}.log"
+        self.log.unlink(missing_ok=True)
+        sh("cp", "--sparse=always", copy_from or NEW, self.file)
+        os.truncate(self.file, 4 << 30)
+        self.tools = OUT / f"card-{name}.config"
+        self.tools.write_text("".join(f"{self.file} {place:#x} {size:#x}\n" for place, size in ENV))
+
+    def write(self, place, data):
+        with open(self.file, "r+b") as f:
+            f.seek(place)
+            f.write(data)
+
+    def read(self, place, size):
+        with open(self.file, "rb") as f:
+            f.seek(place)
+            return f.read(size)
+
+    def install(self, copy, does):
+        self.write({"A": 4, "B": 1028}[copy] << 20, SYSTEMS[does].read_bytes())
+
+    def hold(self, held):
+        self.write(40 << 10, HELD[held])
+
+    def set(self, name, value):
+        """What RAUC does, with the same program."""
+        sh(FW, "-c", self.tools, "-l", OUT, name, value)
+
+    def update_steps(self, does):
+        """RAUC's order (src/bootloaders/uboot.c): the copy is out of the running while it is written."""
+        yield self.set("BOOT_ORDER", "A")
+        yield self.set("BOOT_B_LEFT", "0")
+        yield self.write(1028 << 20, SYSTEMS[does].read_bytes()[:5 << 20])
+        yield self.install("B", does)
+        yield self.set("BOOT_B_LEFT", "3")
+        yield self.set("BOOT_ORDER", "B A")
+
+    def update(self, does):
+        for _ in self.update_steps(does):
+            pass
+
+    def values(self):
+        text = sh(FW.with_name("fw_printenv"), "-c", self.tools, "-l", OUT, "BOOT_ORDER", "BOOT_A_LEFT", "BOOT_B_LEFT")
+        found = dict(line.split("=", 1) for line in text.splitlines())
+        return found["BOOT_ORDER"], int(found["BOOT_A_LEFT"]), int(found["BOOT_B_LEFT"])
+
+    def start(self, times=1, wanted=b"STARTED "):
+        """Switches on, waits until Linux has been started that many times, and pulls the plug. Returns the copies."""
+        qemu = subprocess.Popen(
+            ["qemu-system-arm", "-M", "orangepi-pc", "-nographic", "-monitor", "none", "-nic", "none",
+             "-drive", f"file={self.file},format=raw,if=sd,cache=unsafe"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        text, end = b"", time.monotonic() + 60 * times
+        try:
+            while text.count(wanted) < times or text.rfind(b"\r\n") < text.rfind(wanted):
+                left = end - time.monotonic()
+                if left <= 0 or not select.select([qemu.stdout], [], [], left)[0]:
+                    break
+                more = os.read(qemu.stdout.fileno(), 65536)
+                if not more:
+                    break
+                text += more
+        finally:
+            qemu.kill()
+            qemu.wait()
+            with open(self.log, "ab") as f:
+                f.write(b"\n\n======== switched on ========\n" + text)
+        self.lines = re.findall(rb"STARTED (.*?)\r\n", text)
+        self.lines = [l.decode(errors="replace") for l in self.lines]
+        copies = ""
+        for line in self.lines:
+            copy = re.search(r"rauc\.slot=(\w)", line)[1]
+            # The two have to belong together, or Linux would run from one copy and RAUC would think it is the other.
+            assert f"root=PARTLABEL=system-{copy.lower()} " in line, line
+            copies += copy
+        return copies
+
+
+# What has to be true --------------------------------------------------------------------------------------------------
+
+def equal(got, wanted):
+    if got != wanted:
+        raise AssertionError(f"got {got}, wanted {wanted}")
+
+
+def normal_start(card):
+    """A new card starts System A, counts the start, and passes on the radio's identity once it has one"""
+    equal(card.start(), "A")
+    equal(card.values(), ("A B", 2, 3))
+    assert "systemd.machine_id" not in card.lines[0]
+    card.set("BOOT_A_LEFT", "3")
+    card.set("machine_id", "0123456789abcdef0123456789abcdef")
+    equal(card.start(), "A")
+    assert " systemd.machine_id=0123456789abcdef0123456789abcdef " in card.lines[0], card.lines[0]
+
+
+def update_works(card):
+    """After an update the new copy starts, and keeps starting"""
+    card.start()
+    card.update("works")
+    for _ in range(4):
+        equal(card.start(), "B")
+        card.set("BOOT_B_LEFT", "3")
+
+
+def update_cut_off(card):
+    """The power goes between any two steps of an update: the old copy starts until the last step, then the new one"""
+    card.start()
+    copies = ""
+    for _ in card.update_steps("works"):
+        copies += card.start()
+        card.set("BOOT_A_LEFT", "3")
+    equal(copies, "AAAAAB")
+
+
+def update_crashes(card):
+    """A new version that crashes gets three tries, and then the old one is back"""
+    card.start()
+    card.update("crashes")
+    equal(card.start(times=4), "BBBA")
+    card.set("BOOT_A_LEFT", "3")
+    equal(card.start(), "A")
+
+
+def update_freezes(card):
+    """A new version that freezes before Linux runs is restarted by the watchdog"""
+    card.start()
+    card.update("works")
+    equal(card.start(times=2), "BB")
+    equal(card.values(), ("B A", 2, 1))
+
+
+def update_unreadable(card):
+    """A copy that can't be loaded: the other one starts at once"""
+    card.start()
+    card.update("works")
+    card.write(1028 << 20, bytes(1 << 20))
+    equal(card.start(), "A")
+
+
+def nothing_left(card):
+    """Both copies crash every time: it never stops trying"""
+    card.start()
+    card.install("A", "crashes")
+    card.update("crashes")
+    card.set("BOOT_A_LEFT", "3")
+    equal(card.start(times=9), "BBBAAABBB")
+
+
+def nothing_loads(card):
+    """Neither copy can be loaded: it restarts and tries again, also when the card holds nonsense"""
+    card.start()
+    card.set("BOOT_ORDER", "nonsense")
+    equal(card.start(), "A")
+    card.write(4 << 20, bytes(1 << 20))
+    equal(card.start(times=2, wanted=b"Nothing starts, trying again"), "")
+    equal(card.log.read_bytes().count(b"Nothing starts, trying again"), 2)
+
+
+def held_button(card):
+    """VOL held in starts the other copy, once, whatever its count says"""
+    card.start()
+    card.set("BOOT_A_LEFT", "3")
+    card.hold(True)
+    equal(card.start(), "A")            # a new card has nothing in B yet
+    card.update("works")
+    card.set("BOOT_A_LEFT", "0")
+    equal(card.start(), "A")
+    equal(card.values(), ("B A", 0, 3))
+    card.hold(False)
+    equal(card.start(), "B")
+
+
+def cut(card, before, after, how):
+    """The card as it is when the power goes while the settings are written. Before the test it was found that only one of
+    the two places changes, so any mix of old and new sectors there is a possible result."""
+    changed = [place for place, size in ENV if before[place] != after[place]]
+    equal(len(changed), 1)
+    for place, size in ENV:
+        sectors = size // SECTOR
+        written = {"nothing": [], "first": range(1), "half": range(sectors // 2), "all but the last": range(sectors - 1),
+                   "only the last": [sectors - 1], "everything": range(sectors),
+                   "some": random.Random(1).sample(range(sectors), sectors // 2)}[how]
+        data = bytearray(before[place])
+        for n in written:
+            data[n * SECTOR:(n + 1) * SECTOR] = after[place][n * SECTOR:(n + 1) * SECTOR]
+        card.write(place, data)
+
+
+def snapshot(card):
+    return {place: card.read(place, size) for place, size in ENV}
+
+
+def power_cuts(card):
+    """The power goes while the startup code or RAUC writes the settings: the values are the old ones or the new ones"""
+    card.start()
+    card.update("works")
+    order = lambda: card.values()
+
+    for who in ("startup code", "RAUC"):
+        for _ in range(2):                          # once for each of the two places
+            old, before = order(), snapshot(card)
+            if who == "RAUC":
+                card.set("BOOT_B_LEFT", "3" if old[2] != 3 else "2")
+            else:
+                equal(card.start(), "B")
+            new, after = order(), snapshot(card)
+            assert old != new
+            for how in ("nothing", "first", "half", "all but the last", "only the last", "some", "everything"):
+                cut(card, before, after, how)
+                assert order() in (old, new), (who, how, order())
+                if how in ("first", "some"):
+                    left = order()[2]
+                    equal(card.start(), "B")        # U-Boot itself agrees, and counts on from there
+                    equal(order(), ("B A", old[1], left - 1))
+            for place in after:
+                card.write(place, after[place])
+
+
+def lost_settings(card):
+    """Both places damaged: it starts as a new card does"""
+    card.start()
+    for place, size in ENV:
+        card.write(place, random.Random(place).randbytes(size))
+    equal(card.start(), "A")
+    equal(card.values(), ("A B", 2, 3))
+
+
+TESTS = [normal_start, update_works, update_cut_off, update_crashes, update_freezes, update_unreadable, nothing_left,
+         nothing_loads, held_button, power_cuts, lost_settings]
+
+
+def run(test):
+    card = Card(test.__name__)
+    begin = time.monotonic()
+    try:
+        test(card)
+        problem = None
+    except Exception as e:
+        problem = f"{type(e).__name__}: {e}"
+    card.file.unlink()
+    return test, problem, time.monotonic() - begin
+
+
+uboot = build()
+FW = uboot / "tools/env/fw_setenv"
+if not FW.exists():
+    shutil.copy(FW.with_name("fw_printenv"), FW)
+SYSTEMS = {does: system(uboot, does) for does in ("works", "crashes")}
+HELD = {held: image(uboot, held) for held in (False, True)}
+NEW = new_card(uboot)
+
+failed = 0
+begin = time.monotonic()
+with concurrent.futures.ThreadPoolExecutor(3) as pool:
+    for test, problem, seconds in pool.map(run, TESTS):
+        failed += problem is not None
+        print(f"{'FAILED' if problem else 'ok    '}  {test.__doc__} ({seconds:.0f} s)", flush=True)
+        if problem:
+            print(f"        {problem}\n        See {OUT}/card-{test.__name__}.log")
+print(f"{len(TESTS) - failed} of {len(TESTS)} in {time.monotonic() - begin:.0f} seconds")
+sys.exit(failed > 0)

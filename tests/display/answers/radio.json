@@ -1,0 +1,12 @@
+{
+  "look": {
+    "state": {"vfo": "A", "vfos": {"A": {"hz": 14100000, "mode": "usb"}, "B": {"hz": 7100000, "mode": "lsb"}}, "hz": 14100000, "mode": "usb", "band": "20m", "bands_part": "phone", "step_hz": 100, "low_hz": 100, "high_hz": 2600, "preset": 1, "rit_hz": 0, "xit_hz": 0, "split": false, "locked": false, "muted": false, "span_hz": 96000, "can_send": null, "sending": null, "on_air": false, "borrowed": null, "control": {"who": "radio", "name": ""}, "speaker": "receiver"},
+    "meter": {"dbm": -73, "peak_dbm": -63, "squelched": false},
+    "power": {"percent": 83, "volts": 7.9, "plugged_in": false, "charging": false, "minutes_left": 236, "steady": true},
+    "chip": {"firmware": "1.0", "expected": true, "answering": true},
+    "mic_key": {"key": "", "down": false}
+  },
+  "answers": {
+    "start": {"id": 1}
+  }
+}

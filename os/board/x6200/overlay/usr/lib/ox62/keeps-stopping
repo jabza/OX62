@@ -1,0 +1,18 @@
+#!/bin/sh
+# Radio, Settings or Display has stopped. The first times systemd starts it again by itself. When that is over, the whole
+# radio restarts, once. If that doesn't help either, the rest stays on and this one gets another chance every minute.
+set -eu
+[ "$MONITOR_SERVICE_RESULT" = start-limit-hit ] || exit 0
+
+restarted=/var/lib/system-copies/restarted
+# A new version that has to prove itself always restarts: it has three tries, and then the old one is back.
+if [ -e /var/lib/system-copies/on-trial ] || [ -z "$(find $restarted -mmin -10 2>/dev/null)" ]; then
+	echo "$MONITOR_UNIT keeps stopping, so the radio restarts"
+	touch $restarted
+	sync /var/lib/system-copies
+	exec systemctl reboot
+fi
+touch $restarted
+sleep 60
+systemctl reset-failed "$MONITOR_UNIT"
+exec systemctl --no-block start "$MONITOR_UNIT"

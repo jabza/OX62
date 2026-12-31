@@ -1,0 +1,45 @@
+Expedition mode reserves 348 MB of addresses for a wave of 30 minutes; its longest is one FT8 period. For wsjt-codec only: WSJT-X's own window program shares this memory and needs the old size.
+--- a/lib/ft8/foxgen.f90
++++ b/lib/ft8/foxgen.f90
+@@ -80,7 +80,7 @@
+   use ft8_codec_context, only: get_ft8_codec_state
+   use packjt77, only: pack77_state
+   parameter (NN=79,ND=58,NSPS=4*1920)
+-  parameter (NWAVE=(160+2)*134400*4) !the biggest waveform we generate (FST4-1800 at 48kHz)
++  parameter (NWAVE=15*48000) !One FT8 period at 48 kHz: longest wave of Fox and SuperFox. Was 87091200, for FST4-1800
+   logical*1 bSuperFox,bMoreCQs,bSendMsg
+   character*(*) fname
+   character*40 cmsg,cmsg2
+--- a/lib/ft8/foxgen_wrap.f90
++++ b/lib/ft8/foxgen_wrap.f90
+@@ -1,7 +1,7 @@
+ subroutine foxgen_wrap(msg40,msgbits,itone)
+ 
+   parameter (NN=79,ND=58,KK=77,NSPS=4*1920)
+-  parameter (NWAVE=(160+2)*134400*4) !the biggest waveform we generate (FST4-1800)
++  parameter (NWAVE=15*48000) !One FT8 period at 48 kHz: longest wave of Fox and SuperFox. Was 87091200, for FST4-1800
+   logical*1 bMoreCQs
+   character*40 msg40,cmsg
+   character*12 mycall12
+--- a/lib/superfox/sfox_wave.f90
++++ b/lib/superfox/sfox_wave.f90
+@@ -3,7 +3,7 @@
+ ! Called by WSJT-X when it's time for SuperFox to transmit.  Reads array
+ ! itone(1:151) from disk file 'sfox_2.dat' in the writable data directory.
+ 
+-  parameter (NWAVE=(160+2)*134400*4) !Max WSJT-X waveform (FST4-1800 at 48kHz)
++  parameter (NWAVE=15*48000) !One FT8 period at 48 kHz: longest wave of Fox and SuperFox. Was 87091200, for FST4-1800
+   parameter (NN=151,NSPS=1024)
+   character*(*) fname
+   integer itone(151)
+--- a/lib/superfox/sfox_wave_gfsk.f90
++++ b/lib/superfox/sfox_wave_gfsk.f90
+@@ -4,7 +4,7 @@
+ ! of foxcom3's itone(1:151) into foxcom's wave.
+ 
+   use sfox_tx, only: sfox_wave_for_tones
+-  parameter (NWAVE=(160+2)*134400*4) !Max WSJT-X waveform (FST4-1800 at 48kHz)
++  parameter (NWAVE=15*48000) !One FT8 period at 48 kHz: longest wave of Fox and SuperFox. Was 87091200, for FST4-1800
+   character*40 cmsg2
+   common/foxcom/wave(NWAVE)
+   common/foxcom3/nslots2,cmsg2(5),itone3(151)

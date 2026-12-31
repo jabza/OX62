@@ -1,0 +1,2 @@
+# The kernel only lets root change the backlight. Display may too: the brightness, and switching it off.
+ACTION=="add", SUBSYSTEM=="backlight", RUN+="/bin/sh -c 'chgrp video /sys%p/brightness /sys%p/bl_power && chmod g+w /sys%p/brightness /sys%p/bl_power'"

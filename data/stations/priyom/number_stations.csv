@@ -1,0 +1,82 @@
+# Number stations, and two military ones: their times come from Priyom.org. This folder has a licence of its own, which
+# isn't OX62's: see LICENSE.txt. The station lists are also made without it, and then have no number stations.
+#
+# The form is that of ../special_stations.csv. Priyom names the start of a transmission; the ends are our estimates.
+# As of 30 December 2026. Which stations, and their descriptions, are from OpenX6X00 (https://github.com/Guru-RF/OpenX6X00),
+# LGPL 2.1 or later. Changed for OX62 in December 2026.
+numbers;E07 numbers (Russian 7);E07 *;USB;;-*@1100 -*@1120 -*@1140 -*@1410 -*@1430 -*@1450;Calls an agent by 3 digits, then reads code groups in English; repeats 20 minutes later.
++18281;1000-1020;Th,Sa;RUS;E07 numbers (Russian 7);E;;;1;0101;3101
++18364;1000-1020;Th,Sa;RUS;E07 numbers (Russian 7);E;;;1;0102;2902
++18192;1000-1020;Th,Sa;RUS;E07 numbers (Russian 7);E;;;1;0103;3103
++18273;1000-1020;Th,Sa;RUS;E07 numbers (Russian 7);E;;;1;0104;3004
++17468;1000-1020;Th,Sa;RUS;E07 numbers (Russian 7);E;;;1;0105;3105
++17453;1000-1020;Th,Sa;RUS;E07 numbers (Russian 7);E;;;1;0106;3006
++19235;1000-1020;Th,Sa;RUS;E07 numbers (Russian 7);E;;;1;0107;3107
++18241;1000-1020;Th,Sa;RUS;E07 numbers (Russian 7);E;;;1;0108;3108
++18287;1000-1020;Th,Sa;RUS;E07 numbers (Russian 7);E;;;1;0109;3009
++17456;1000-1020;Th,Sa;RUS;E07 numbers (Russian 7);E;;;1;0110;3110
++17428;1000-1020;Th,Sa;RUS;E07 numbers (Russian 7);E;;;1;0111;3011
++17469;1000-1020;Th,Sa;RUS;E07 numbers (Russian 7);E;;;1;0112;3112
++17437;1020-1040;Th,Sa;RUS;E07 numbers (Russian 7);E;;;1;0101;3101
++17451;1020-1040;Th,Sa;RUS;E07 numbers (Russian 7);E;;;1;0102;2902
++16132;1020-1040;Th,Sa;RUS;E07 numbers (Russian 7);E;;;1;0111;3011
++16217;1020-1040;Th,Sa;RUS;E07 numbers (Russian 7);E;;;1;0112;3112
+numbers;XPA2 spy data tones;E07 *;USB;;=*@1100 =*@1120 =*@1140;Once spoken numbers, now a tune-like run of 14 tones that carries the same kind of code.
+numbers;E11 numbers (Oblique);E11 *;USB;;-8456@0315 -11092@0315 -11581@0315 -14972@0315 -4909@0450 -5371@0450 -7469@0450 -23004@0600 -19515@0600 -7840@0645 -8091@0645 -9130@0715 -15720@0715 -10429@0715 -11104@0715 -18030@0715 -13908@0745 -14865@0745 -14940@0745 -17378@0745/Fr -17410@0745/Fr -15720@0745/Fr -6986@0820 -6807@0820 -14611@0820/Tu -19184@0820/Tu -17378@0820/Tu -11092@0900 -9052@0900 -11100@1045 -12089@1045 -4909@1530 -4505@1530 -5082@1530 -5779@1730 -7864@1730 -8088@1730 -4505@1910 -4181@1910 -4783@1910;Polish spy station: a call such as 640 oblique 00 means "nothing today"; ends with "out".
++8180;0720-0730;Th,Fr;POL;E11 numbers (Oblique);E;;;1;0111;2902
++8423;0720-0730;Th,Fr;POL;E11 numbers (Oblique);E;;;1;0103;3004
++8423;0720-0730;Th,Fr;POL;E11 numbers (Oblique);E;;;1;0109;3110
++7984;0720-0730;Th,Fr;POL;E11 numbers (Oblique);E;;;1;0105;3108
++15915;0900-0910;Mo,We;POL;E11 numbers (Oblique);E;;;1;0111;2902
++11116;0900-0910;Mo,We;POL;E11 numbers (Oblique);E;;;1;0105;3108
++14611;0930-0940;Tu;POL;E11 numbers (Oblique);E;;;1;0111;2902
++19184;0930-0940;Tu;POL;E11 numbers (Oblique);E;;;1;0103;3004
++19184;0930-0940;Tu;POL;E11 numbers (Oblique);E;;;1;0109;3110
++17378;0930-0940;Tu;POL;E11 numbers (Oblique);E;;;1;0105;3108
++14410;1045-1055;Mo,We;POL;E11 numbers (Oblique);E;;;1;0111;2902
++10210;1045-1055;Mo,We;POL;E11 numbers (Oblique);E;;;1;0105;3108
++4505;1610-1620;We,Sa;POL;E11 numbers (Oblique);E;;;1;0111;2902
++4181;1610-1620;We,Sa;POL;E11 numbers (Oblique);E;;;1;0103;3004
++4181;1610-1620;We,Sa;POL;E11 numbers (Oblique);E;;;1;0109;3110
++4783;1610-1620;We,Sa;POL;E11 numbers (Oblique);E;;;1;0105;3108
++4909;1645-1655;Sa,Su;POL;E11 numbers (Oblique);E;;;1;0111;2902
++4505;1645-1655;Sa;POL;E11 numbers (Oblique);E;;;1;0103;3004
++4505;1645-1655;Sa;POL;E11 numbers (Oblique);E;;;1;0109;3110
++5082;1645-1655;Sa,Su;POL;E11 numbers (Oblique);E;;;1;0105;3108
+numbers;S11a numbers (Cherta);S11a *;USB;;-6252@0915/Fr -6480@0915/Fr -6814@0915/Fr -23486@0725 -21854@0725 -20905@0725;The Russian-speaking twin of E11, also from Warsaw; the dash is read as "cherta".
++6252;1040-1050;Fr;POL;S11a numbers (Cherta);R;;;1;0111;2902
++6480;1040-1050;Fr;POL;S11a numbers (Cherta);R;;;1;0103;3004
++6480;1040-1050;Fr;POL;S11a numbers (Cherta);R;;;1;0109;3110
++6814;1040-1050;Fr;POL;S11a numbers (Cherta);R;;;1;0105;3108
+numbers;S06 numbers (Russian man);S06 *;USB;;-*@1900 -*@2000 -*@2100;A man reads number groups in Russian on weekday nights, sent from Chita for the Far East.
+numbers;V07 numbers (Spanish);V07 *;USB;;;A woman reads numbers in Spanish on Sundays, although the sender is in eastern Russia.
+numbers;New Star numbers (V13);Star-Star*;USB;;-8300@0000 -8300@0100 -13974@0200 -8169@0300 -13974@0300 -9276@0800 -13974@1100 -19052@1100 -19052@1300 -8300@1500;Music, then a lady reads 4-digit groups in Chinese: Taiwan calling its agents in China.
+numbers;M01 numbers in Morse;;CW;;;Hand-sent Morse from Russia: a call, then always 30 groups of 5 digits, each sent twice.
++5465;0700-0715;Su;RUS;M01 numbers in Morse;-CW;;;1;0111;2902
++6510;0700-0715;Su;RUS;M01 numbers in Morse;-CW;;;1;0103;3004
++6510;0700-0715;Su;RUS;M01 numbers in Morse;-CW;;;1;0109;3110
++6780;0700-0715;Su;RUS;M01 numbers in Morse;-CW;;;1;0105;3108
++5810;1500-1515;Sa;RUS;M01 numbers in Morse;-CW;;;1;0111;2902
++6260;1500-1515;Sa;RUS;M01 numbers in Morse;-CW;;;1;0103;3004
++6260;1500-1515;Sa;RUS;M01 numbers in Morse;-CW;;;1;0109;3110
++6435;1500-1515;Sa;RUS;M01 numbers in Morse;-CW;;;1;0105;3108
++5320;1800-1815;Tu,Th;RUS;M01 numbers in Morse;-CW;;;1;0111;2902
++5475;1800-1815;Tu,Th;RUS;M01 numbers in Morse;-CW;;;1;0103;3004
++5475;1800-1815;Tu,Th;RUS;M01 numbers in Morse;-CW;;;1;0109;3110
++5280;1800-1815;Tu,Th;RUS;M01 numbers in Morse;-CW;;;1;0105;3108
++4490;2000-2015;Tu,Th;RUS;M01 numbers in Morse;-CW;;;1;0111;2902
++5020;2000-2015;Tu,Th;RUS;M01 numbers in Morse;-CW;;;1;0103;3004
++5020;2000-2015;Tu,Th;RUS;M01 numbers in Morse;-CW;;;1;0109;3110
++4903;2000-2015;Tu,Th;RUS;M01 numbers in Morse;-CW;;;1;0105;3108
+numbers;HM01 numbers (Cuba);;AM;;;Off the air since August 2024. A Spanish voice read numbers between bursts of data.
++10860;0000-2400;irr;CUB;HM01 numbers (Cuba);S;;;1;;
++13435;0000-2400;irr;CUB;HM01 numbers (Cuba);S;;;1;;
++10345;0000-2400;irr;CUB;HM01 numbers (Cuba);S;;;1;;
++11635;0000-2400;irr;CUB;HM01 numbers (Cuba);S;;;1;;
++11435;0000-2400;irr;CUB;HM01 numbers (Cuba);S;;;1;;
++11530;0000-2400;irr;CUB;HM01 numbers (Cuba);S;;;1;;
+military;UM04 Bulgarian Morse;;CW;;;Tones, then a table of figures keyed by hand and sent twice; may start a little late.
++4735;0800-0815;;BUL;UM04 Bulgarian Morse;-CW;;;1;2810;2703
++4735;0700-0715;;BUL;UM04 Bulgarian Morse;-CW;;;1;2803;2710
+military;FGKT patriotic songs;;USB;;;Russian code message; odd UTC hours bring a patriotic song. Real army or prank? Unproven.
++5400;1745-1755;;RUS;FGKT patriotic songs;R;;;1;;

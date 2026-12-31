@@ -1,0 +1,10 @@
+[Unit]
+Description=Radio, sound and screen are running
+Wants=ox62-settings.service ox62-radio.service pipewire.service wireplumber.service ox62-sound.service ox62-display.service
+After=ox62-settings.service ox62-radio.service pipewire.service wireplumber.service ox62-sound.service ox62-display.service
+# Everything else waits, so that you can listen as soon as possible. This is the only place that says so.
+Before=ox62-stations.service ox62-digital.service ox62-morse.service ox62-scanner.service ox62-antenna.service
+Before=ox62-online.service ox62-system.service ox62-web.service ox62-mcp.service ox62-usb.service
+# Not the clock: System starts it later by itself, and systemd-timesyncd.service comes before everything else by its own
+# rules. Naming it here makes a circle, and then switching off skips a service and hangs.
+Before=NetworkManager.service wpa_supplicant.service bluetooth.service

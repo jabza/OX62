@@ -16,4 +16,7 @@ std::string run(const std::string& name) {
 std::string share(const std::string& name) {
     return root() + "/usr/share/ox62/" + name;
 }
+std::string keyring() {
+    return root() + "/etc/rauc/keyring.pem";
+}
 }  // namespace ox::paths

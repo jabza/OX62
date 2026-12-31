@@ -1,0 +1,14 @@
+# systemd starts this each time a service stops when it shouldn't, and says in the environment how it ended.
+[Unit]
+Description=Saves a fault report about %i
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ox62-system --fault-report %i
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/ox62/faults
+ProtectHome=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_CHOWN

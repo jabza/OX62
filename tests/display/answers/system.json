@@ -1,0 +1,9 @@
+{
+  "look": {
+    "network": {"state": "joined", "name": "Home", "bars": 3, "address": "192.168.1.62", "cable": false, "cable_address": "", "hotspot": false, "ssh": false, "radio_name": "x6200", "job": null, "result": null},
+    "bluetooth": {"state": "on", "devices": [], "job": null, "result": null},
+    "clock": {"set_by": "internet", "offset_s": 0, "zone": "Europe/London", "job": null, "result": null},
+    "gps": {"state": "found", "satellites": 8, "grid": "IO91WM"},
+    "sleep": {"off_at": null, "last_minute": false}
+  }
+}

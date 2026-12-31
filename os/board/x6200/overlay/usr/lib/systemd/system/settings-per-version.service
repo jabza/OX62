@@ -1,0 +1,9 @@
+[Unit]
+Description=Gives each of the two system copies its own settings
+ConditionKernelCommandLine=rauc.slot
+RequiresMountsFor=/var/lib/ox62
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/ox62/settings-per-version

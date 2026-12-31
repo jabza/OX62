@@ -1,0 +1,43 @@
+FT8 search: the sum of the seven tones is needed again for up to 21 lags. Work it out once and keep it (1.3 MB while searching). Same numbers in the same order, so the same result.
+--- a/lib/ft8/sync8.f90
++++ b/lib/ft8/sync8.f90
+@@ -7,6 +7,7 @@
+   parameter (JZ=62)                        
+   complex cx(0:NH1)
+   real, allocatable :: s(:,:)
++  real, allocatable :: s7(:,:)                 !Sum of the seven tones, kept
+   real savg(NH1)
+   real sbase(NH1)
+   real x(NFFT1+2)
+@@ -54,6 +55,14 @@
+   candidate0=0.
+   k=0
+ 
++! Up to 21 of the lags below need the same sum of seven tones: work it out once.
++  allocate(s7(ia:ib,NHSYM))
++  do m=1,NHSYM
++     do i=ia,ib
++        s7(i,m)=sum(s(i:i+nfos*6:nfos,m))
++     enddo
++  enddo
++
+   do i=ia,ib
+      do j=-JZ,+JZ
+         ta=0.
+@@ -66,13 +75,13 @@
+            m=j+jstrt+nssy*n
+            if(m.ge.1.and.m.le.NHSYM) then
+               ta=ta + s(i+nfos*icos7(n),m)
+-              t0a=t0a + sum(s(i:i+nfos*6:nfos,m))
++              t0a=t0a + s7(i,m)
+            endif
+            tb=tb + s(i+nfos*icos7(n),m+nssy*36)
+-           t0b=t0b + sum(s(i:i+nfos*6:nfos,m+nssy*36))
++           t0b=t0b + s7(i,m+nssy*36)
+            if(m+nssy*72.le.NHSYM) then
+               tc=tc + s(i+nfos*icos7(n),m+nssy*72)
+-              t0c=t0c + sum(s(i:i+nfos*6:nfos,m+nssy*72))
++              t0c=t0c + s7(i,m+nssy*72)
+            endif
+         enddo
+         t=ta+tb+tc

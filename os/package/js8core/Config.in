@@ -1,0 +1,8 @@
+config BR2_PACKAGE_JS8CORE
+	bool "js8core"
+	help
+	  The decoder of JS8. The Digital modes service builds it
+	  into itself, with our few changes, so this package only
+	  fetches it.
+
+	  https://github.com/JS8Call-improved/JS8Core

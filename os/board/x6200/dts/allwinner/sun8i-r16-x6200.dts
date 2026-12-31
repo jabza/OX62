@@ -1,0 +1,392 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+/*
+ * The Xiegu X6200, for Linux 6.18.
+ *
+ * From the 6.1 device tree of AetherX6200Buildroot, which was taken out of
+ * Xiegu's own system and tidied up with help from #linux-sunxi. What nothing
+ * uses has gone.
+ *
+ * Left out on purpose:
+ * - The internal memory (mmc2), where Xiegu's own system lives. OX62 never
+ *   needs it, and Linux can't damage what it can't see.
+ * - The battery. The radio chip charges and measures it. The power chip here
+ *   (AXP223) can only do one cell, and the X6200 has two.
+ * - The DEV port's sound card. It is wired to the radio chip, not to Linux.
+ */
+
+/dts-v1/;
+#include "sun8i-a33.dtsi"
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+
+/ {
+	model = "Xiegu X6200";
+	compatible = "xiegu,x6200", "allwinner,sun8i-r16", "allwinner,sun8i-a33";
+
+	/* Without these the numbers depend on what Linux happens to find first. */
+	aliases {
+		i2c0 = &i2c0;		/* radio chip: settings, at 0x72 */
+		i2c1 = &i2c1;
+		mmc0 = &mmc0;		/* SD card: mmcblk0 */
+		rtc0 = &pcf8563;	/* the clock that keeps time when switched off */
+		rtc1 = &rtc;
+		serial0 = &uart0;	/* inside the radio, for developers */
+		serial1 = &uart3;	/* radio chip: spectrum and meters */
+		serial2 = &r_uart;	/* DEV port: program control */
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+	};
+
+	backlight: backlight {
+		compatible = "pwm-backlight";
+		pwms = <&pwm 0 10000000 0>;
+		enable-gpios = <&r_pio 0 6 GPIO_ACTIVE_HIGH>;	/* PL6 */
+		/* 0 to 100, so the number is a percentage. */
+		brightness-levels = <0 100>;
+		num-interpolated-steps = <100>;
+		/* The startup code's, so that the splash doesn't change. */
+		default-brightness-level = <80>;
+	};
+
+	keypad {
+		compatible = "gpio-matrix-keypad";
+		row-gpios = <&pio 6 10 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>, /* PG10 */
+			    <&pio 6 7 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>,  /* PG7 */
+			    <&pio 6 6 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>,  /* PG6 */
+			    <&pio 6 8 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>,  /* PG8 */
+			    <&pio 6 9 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;  /* PG9 */
+		col-gpios = <&pio 4 16 GPIO_ACTIVE_LOW>,	/* PE16 */
+			    <&pio 4 17 GPIO_ACTIVE_LOW>,	/* PE17 */
+			    <&pio 4 11 GPIO_ACTIVE_LOW>,	/* PE11 */
+			    <&pio 4 14 GPIO_ACTIVE_LOW>,	/* PE14 */
+			    <&pio 4 12 GPIO_ACTIVE_LOW>,	/* PE12 */
+			    <&pio 4 13 GPIO_ACTIVE_LOW>;	/* PE13 */
+		gpio-activelow;
+		linux,no-autorepeat;
+		debounce-delay-ms = <25>;
+		col-scan-delay-us = <1>;
+		drive-inactive-cols;
+		/* The codes Xiegu's own system uses. */
+		linux,keymap = <
+			MATRIX_KEY(0, 0, BTN_TRIGGER_HAPPY1)	/* GEN */
+			MATRIX_KEY(0, 1, BTN_TRIGGER_HAPPY2)	/* APP */
+			MATRIX_KEY(0, 2, BTN_TRIGGER_HAPPY3)	/* KEY */
+			MATRIX_KEY(0, 3, BTN_TRIGGER_HAPPY4)	/* PTT */
+			MATRIX_KEY(0, 4, BTN_TRIGGER_HAPPY5)	/* BAND- */
+			MATRIX_KEY(0, 5, BTN_TRIGGER_HAPPY6)	/* BAND+ */
+			MATRIX_KEY(1, 0, BTN_TRIGGER_HAPPY7)	/* MSG */
+			MATRIX_KEY(1, 1, BTN_TRIGGER_HAPPY8)	/* DFN */
+			MATRIX_KEY(1, 2, BTN_TRIGGER_HAPPY9)	/* DFL */
+			MATRIX_KEY(1, 3, BTN_TRIGGER_HAPPY10)	/* AM */
+			MATRIX_KEY(1, 4, BTN_TRIGGER_HAPPY11)	/* CW */
+			MATRIX_KEY(1, 5, BTN_TRIGGER_HAPPY12)	/* SSB */
+			MATRIX_KEY(2, 0, BTN_TRIGGER_HAPPY13)	/* F1 */
+			MATRIX_KEY(2, 1, BTN_TRIGGER_HAPPY14)	/* F2 */
+			MATRIX_KEY(2, 2, BTN_TRIGGER_HAPPY15)	/* F3 */
+			MATRIX_KEY(2, 3, BTN_TRIGGER_HAPPY16)	/* A/B */
+			MATRIX_KEY(2, 4, BTN_TRIGGER_HAPPY17)	/* ATU */
+			MATRIX_KEY(2, 5, BTN_TRIGGER_HAPPY18)	/* FST */
+			MATRIX_KEY(3, 0, BTN_TRIGGER_HAPPY19)	/* F4 */
+			MATRIX_KEY(3, 1, BTN_TRIGGER_HAPPY20)	/* F5 */
+			MATRIX_KEY(3, 2, BTN_TRIGGER_HAPPY21)	/* VOL knob pressed */
+			MATRIX_KEY(4, 2, BTN_TRIGGER_HAPPY27)	/* MFK knob pressed */
+		>;
+	};
+
+	/* Linux names each knob's input device after its node here. */
+	rotary-main {
+		compatible = "rotary-encoder";
+		gpios = <&pio 1 2 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>,	/* PB2 */
+			<&pio 1 3 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;	/* PB3 */
+		linux,axis = <0>;	/* REL_X */
+		rotary-encoder,encoding = "gray";
+		rotary-encoder,relative-axis;
+	};
+
+	rotary-vol {
+		compatible = "rotary-encoder";
+		gpios = <&pio 1 6 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>,	/* PB6 */
+			<&pio 1 4 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;	/* PB4 */
+		linux,axis = <1>;	/* REL_Y */
+		rotary-encoder,encoding = "gray";
+		rotary-encoder,relative-axis;
+	};
+
+	rotary-mfk-outer {
+		compatible = "rotary-encoder";
+		gpios = <&pio 1 5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>,	/* PB5 */
+			<&pio 1 7 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;	/* PB7 */
+		linux,axis = <2>;	/* REL_Z */
+		rotary-encoder,encoding = "gray";
+		rotary-encoder,relative-axis;
+		rotary-encoder,steps-per-period = <2>;
+	};
+
+	rotary-mfk-inner {
+		compatible = "rotary-encoder";
+		gpios = <&pio 6 0 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>,	/* PG0 */
+			<&pio 6 1 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;	/* PG1 */
+		linux,axis = <3>;	/* REL_RX */
+		rotary-encoder,encoding = "gray";
+		rotary-encoder,relative-axis;
+		rotary-encoder,steps-per-period = <2>;
+	};
+
+	/*
+	 * Power for the Wi-Fi and Bluetooth chip, in two steps: PL5 low, then
+	 * PL4 high. The USB port it sits on switches both, so no program has to.
+	 */
+	reg_wifi: regulator-wifi {
+		compatible = "regulator-fixed";
+		regulator-name = "wifi";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		gpio = <&r_pio 0 5 GPIO_ACTIVE_LOW>;		/* PL5 */
+	};
+
+	reg_usb1_vbus: regulator-usb1-vbus {
+		compatible = "regulator-fixed";
+		regulator-name = "usb1-vbus";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		vin-supply = <&reg_wifi>;
+		gpio = <&r_pio 0 4 GPIO_ACTIVE_HIGH>;		/* PL4 */
+		enable-active-high;
+	};
+
+	/* The picture goes over the parallel pins. SPI only sets the panel up. */
+	spi {
+		compatible = "spi-gpio";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		sck-gpios = <&r_pio 0 9 GPIO_ACTIVE_HIGH>;	/* PL9 */
+		mosi-gpios = <&r_pio 0 8 GPIO_ACTIVE_HIGH>;	/* PL8 */
+		cs-gpios = <&r_pio 0 7 GPIO_ACTIVE_LOW>;	/* PL7 */
+		num-chipselects = <1>;
+
+		panel@0 {
+			compatible = "jinglitai,jlt4013a", "sitronix,st7701";
+			reg = <0>;
+			spi-max-frequency = <100000>;
+			VCC-supply = <&reg_dc1sw>;
+			IOVCC-supply = <&reg_dc1sw>;
+			reset-gpios = <&r_pio 0 11 GPIO_ACTIVE_HIGH>;	/* PL11 */
+			dc-gpios = <&r_pio 0 10 GPIO_ACTIVE_HIGH>;	/* PL10 */
+			backlight = <&backlight>;
+
+			port {
+				panel_in: endpoint {
+					remote-endpoint = <&tcon0_out_panel>;
+				};
+			};
+		};
+	};
+};
+
+&codec {
+	status = "okay";
+};
+
+/* Lets Linux raise the processor's voltage together with its speed. */
+&cpu0 {
+	cpu-supply = <&reg_dcdc3>;
+};
+
+&dai {
+	status = "okay";
+};
+
+&de {
+	status = "okay";
+};
+
+/* EHCI and OHCI together are the USB port with the Wi-Fi and Bluetooth chip. */
+&ehci0 {
+	status = "okay";
+};
+
+&i2c0 {
+	status = "okay";
+};
+
+&i2c1 {
+	status = "okay";
+
+	pcf8563: rtc@51 {
+		compatible = "nxp,pcf8563";
+		reg = <0x51>;
+	};
+};
+
+&mmc0 {
+	vmmc-supply = <&reg_dcdc1>;
+	cd-gpios = <&pio 4 3 GPIO_ACTIVE_LOW>;	/* PE3 */
+	bus-width = <4>;
+	status = "okay";
+};
+
+&ohci0 {
+	status = "okay";
+};
+
+&pio {
+	uart3_ph_pins: uart3-ph-pins {
+		pins = "PH6", "PH7";
+		function = "uart3";
+	};
+};
+
+&pwm {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pwm0_pin>;
+	status = "okay";
+};
+
+&r_rsb {
+	status = "okay";
+
+	axp22x: pmic@3a3 {
+		compatible = "x-powers,axp223";
+		reg = <0x3a3>;
+		interrupt-parent = <&r_intc>;
+		interrupts = <GIC_SPI 32 IRQ_TYPE_LEVEL_LOW>;
+		eldoin-supply = <&reg_dcdc1>;
+	};
+};
+
+#include "axp223.dtsi"
+
+&r_uart {
+	pinctrl-names = "default";
+	pinctrl-0 = <&r_uart_pins_a>;
+	status = "okay";
+};
+
+/* Voltages as Xiegu set them. Linux switches off the ones not listed. */
+&reg_aldo1 {
+	regulator-name = "vcc-io";
+	regulator-always-on;
+	regulator-min-microvolt = <3000000>;
+	regulator-max-microvolt = <3000000>;
+};
+
+&reg_aldo2 {
+	regulator-name = "vdd-dll";
+	regulator-always-on;
+	regulator-min-microvolt = <2350000>;
+	regulator-max-microvolt = <2650000>;
+};
+
+&reg_aldo3 {
+	regulator-name = "vcc-pll-avcc";
+	regulator-always-on;
+	regulator-min-microvolt = <2700000>;
+	regulator-max-microvolt = <3300000>;
+};
+
+&reg_dc1sw {
+	regulator-name = "vcc-lcd";
+	/* Stays on so that U-Boot's picture isn't cut off half way. */
+	regulator-always-on;
+};
+
+&reg_dc5ldo {
+	regulator-name = "vdd-cpus";
+	regulator-always-on;
+	regulator-min-microvolt = <900000>;
+	regulator-max-microvolt = <1400000>;
+};
+
+&reg_dcdc1 {
+	regulator-name = "vcc-3v0";
+	regulator-always-on;
+	regulator-min-microvolt = <3000000>;
+	regulator-max-microvolt = <3000000>;
+};
+
+&reg_dcdc2 {
+	regulator-name = "vdd-sys";
+	regulator-always-on;
+	regulator-min-microvolt = <900000>;
+	regulator-max-microvolt = <1400000>;
+};
+
+&reg_dcdc3 {
+	regulator-name = "vdd-cpu";
+	regulator-always-on;
+	regulator-min-microvolt = <900000>;
+	regulator-max-microvolt = <1400000>;
+};
+
+&reg_dcdc5 {
+	regulator-name = "vcc-dram";
+	regulator-always-on;
+	regulator-min-microvolt = <1500000>;
+	regulator-max-microvolt = <1500000>;
+};
+
+&reg_dldo1 {
+	regulator-name = "vcc-wifi0";
+	regulator-always-on;
+	regulator-min-microvolt = <3300000>;
+	regulator-max-microvolt = <3300000>;
+};
+
+&reg_dldo2 {
+	regulator-name = "vcc-wifi1";
+	regulator-always-on;
+	regulator-min-microvolt = <3300000>;
+	regulator-max-microvolt = <3300000>;
+};
+
+&sound {
+	/* The SoC's file only has playing. The last two add recording. */
+	simple-audio-card,routing =
+		"Left DAC", "DACL",
+		"Right DAC", "DACR",
+		"ADCL", "Left ADC",
+		"ADCR", "Right ADC";
+	status = "okay";
+};
+
+&tcon0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&lcd_rgb666_pins>;
+	status = "okay";
+};
+
+&tcon0_out {
+	tcon0_out_panel: endpoint@0 {
+		reg = <0>;
+		remote-endpoint = <&panel_in>;
+	};
+};
+
+&uart0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart0_pb_pins>;
+	status = "okay";
+};
+
+&uart3 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart3_ph_pins>;
+	status = "okay";
+};
+
+/*
+ * The HOST port. Its 5 V is always on, so it can never be a gadget: both ends
+ * of the cable would be giving power.
+ */
+&usb_otg {
+	dr_mode = "host";
+	status = "okay";
+};
+
+&usbphy {
+	usb1_vbus-supply = <&reg_usb1_vbus>;
+	status = "okay";
+};

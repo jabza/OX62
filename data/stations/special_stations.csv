@@ -1,0 +1,67 @@
+# The Broadcasts app's Special list: military stations, markers, jammers, time signals and other odd ones. The number
+# stations are in priyom/number_stations.csv, in the same form.
+#
+# From OpenX6X00 (https://github.com/Guru-RF/OpenX6X00), LGPL 2.1 or later. Changed for OX62 in December 2026.
+#
+# Schedules: the EiBi list (eibispace.de) knows most of them. The others' times and frequencies, and which of its lines
+# are out of date, are of 30 December 2026, from what listeners have published: the ITU's monitoring reports, NCDXF/IARU,
+# shortwavedx.blogspot.com.
+#
+# A station: kind;name;its name in the EiBi list;mode;country;which of its lines there;what one hears
+#   name in the EiBi list: a * at the end = whatever begins so; empty: not in it
+#   country: ITU code; empty: as the first line says; -: not one country
+#   which lines: empty = all; =6925 =*@1100 only those on that frequency (kHz) or starting then (UTC); -8456@0315 not
+#     that one, -17378@0745/Fr not on that day; irr = no fixed times
+# Below it, +kHz;hours UTC;days;country;name;language;target;remarks;P;from;to: times the EiBi list does not have, in its
+# columns, "irr" for no fixed times. Such a line counts until the EiBi list has the station on that frequency then.
+military;4XZ Israeli Navy;4XZ *;CW;;;One of the last navies on Morse: "VVV DE 4XZ", then messages in groups of five letters.
+military;US Air Force HFGCS;US Air Force M*;USB;;;Coded orders to bombers, read letter by letter; at times "Skyking". 11175 by day.
+military;Russian Air Transport;AF Transport *;USB;;;Ground stations with code names such as Korsar talk to Russian military cargo planes.
+military;FAV22 French Army Morse;;CW;;;French Army code practice, nearly non-stop: five-character groups at many speeds.
++3881;0000-2400;;F;FAV22 French Army Morse;-CW;;;1;;
++6825;0000-2400;;F;FAV22 French Army Morse;-CW;;;1;;
+military;FAV22 Morse lesson;;CW;;;The day's Morse lesson of the French Army, in code and plain French; also on 3881.
++6825;1230-1305;Mo-Fr;F;FAV22 Morse lesson;-CW;;;1;2810;2703
++6825;1130-1205;Mo-Fr;F;FAV22 Morse lesson;-CW;;;1;2803;2710
+military;XSL Japanese slot machine;;USB;;;Data of the Japanese Navy; when idle it jingles like a one-armed bandit.
++6445.1;0000-2400;;J;XSL Japanese slot machine;-TY;;;1;;
++4291;0000-2400;;J;XSL Japanese slot machine;-TY;;;1;;
+marker;The Buzzer;The Buzzer*;USB;;;A buzz day and night for decades; now and then a voice reads a coded order in Russian.
+marker;The Pip;The Pip*;USB;;;Short pips all day long, from Rostov; sometimes a Russian voice breaks in with a code.
+marker;The Squeaky Wheel;The Squeaky Wheel*;USB;;-4108 -5361;Named after its old squeak, now a low pip; holds the channel for Russian coded orders.
+marker;Russian letter beacons;Channel Marker *;CW;;=5153.7 =7038.7 =7508.7 =10871.7 =13527.7 =16331.7 =20047.7;One Morse letter for ever: D Sevastopol, P Kaliningrad, S Severomorsk, C Moscow.
+marker;T Marker;;USB;;;Endless dashes, like the letter T, hold this channel for coded orders in Russian.
++4325;0000-2400;;RUS;T Marker;R;;;1;;
+jammer;China jammer (Firedrake);CNR1 Jammer*;AM;;=9155 =13805 =15360 =15410 =15610 =16100 =18950;Radio used as a weapon: Chinese radio or loud music laid over stations Beijing dislikes.
+jammer;Noise jammers;Noise Jammer*;AM;-;;A plain roar of noise on a foreign station: North Korea on 6015, Ethiopia further up.
+time;RWM Moscow time signal;RWM *;CW;;;Pure seconds from Moscow, no speech; Morse callsign at 9 and 39 minutes past the hour.
+time;WWV Colorado time signal;WWV *;AM;;;Atomic clock you can hear: ticks and, every minute, a man who gives the time in UTC.
+time;WWVH Hawaii time signal;WWVH *;AM;;;Shares its channels with WWV; a woman speaks just before the man. A test of good hearing.
+time;BPM Xian time signal;BPM *;AM;;;Chinese clock ticks under WWV on the same channels; listen when the USA is fading.
+time;MIKES Finland time signal;MIKES *;AM;;;A tiny Finnish time sender on 25 MHz; if you hear it, the band is wide open.
+time;OK0EPB pendulum clock;OK0EPB *;CW;;;A real pendulum in a Czech clock keys this small transmitter with every swing.
+other;Shiokaze (Sea Breeze);Shiokaze*;AM;;;From Japan to people abducted to North Korea; moves about to escape the jammers.
+other;Furusato no Kaze;Furusato no Kaze*;AM;;;"Wind of Home": Japan's government speaks to its citizens abducted to North Korea.
+other;Nippon no Kaze;Nippon no Kaze*;AM;;;"Wind of Japan": the same Japanese abduction appeal, told in Korean to North Koreans.
+other;Free North Korea Radio;Free North Korea R*;AM;;;Run by people who fled North Korea; sent home by way of a transmitter in Uzbekistan.
+other;Voice of Tibet;Voice of Tibet*;AM;;;Exile radio on odd frequencies: it hops by a few kHz to slip away from China's jammers.
+other;Radio Mojahedin;Radio Mojahedin*;AM;;;Iranian exile opposition on three channels at once; the transmitter site is not known.
+other;Radio Barandazi;Radio Barandazi*;AM;;;Its Persian name means "overthrow": aimed at Iran twice a week from an unknown site.
+other;Radio Republica;Radio Republica*;AM;;;Cuban exiles speak to the island by night, over a transmitter in the middle of France.
+other;Scandinavian Weekend Radio;Scandinavian Weekend R*;AM;;;Finnish hobby station: small power, on the air only for the first Saturday of the month.
+other;N. American pirates;Various pirates*;AM;;=6925;Unlicensed hobby radio from the USA, any night and most at weekends; try AM, then USB.
+other;World beacon chain (IBP);;CW;-;;Up to 18 beacons round the world take turns, each dropping from 100 W to 0.1 W.
++14100;0000-2400;;XUU;World beacon chain (IBP);-CW;;;1;;
++18110;0000-2400;;XUU;World beacon chain (IBP);-CW;;;1;;
++21150;0000-2400;;XUU;World beacon chain (IBP);-CW;;;1;;
++24930;0000-2400;;XUU;World beacon chain (IBP);-CW;;;1;;
++28200;0000-2400;;XUU;World beacon chain (IBP);-CW;;;1;;
+other;Merseyland Alternative R.;;AM;;;Free radio from the north-west of England, heard on many days; also try 6335.
++6262.5;0000-2400;irr;G;Merseyland Alternative R.;E;;;1;;
+other;European pirates 48 m;;AM;-;;Unlicensed weekend stations with music and greetings; tune slowly from 6200 to 6340.
++6290;0000-2400;irr;XUU;European pirates 48 m;;;;1;;
+other;Dutch pirates, medium wave;;AM;;;Unlicensed Dutch stations just above the medium wave band, most evenings, often strong.
++1620;0000-2400;irr;HOL;Dutch pirates, medium wave;NL;;;1;;
++1629;0000-2400;irr;HOL;Dutch pirates, medium wave;NL;;;1;;
++1611;0000-2400;irr;HOL;Dutch pirates, medium wave;NL;;;1;;
++1638;0000-2400;irr;HOL;Dutch pirates, medium wave;NL;;;1;;

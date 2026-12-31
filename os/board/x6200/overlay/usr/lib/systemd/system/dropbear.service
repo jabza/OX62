@@ -1,0 +1,29 @@
+# In place of the one that comes with dropbear. System starts and stops it. Nothing starts it by itself, so it is off again
+# after a restart.
+[Unit]
+Description=SSH, for developers
+
+[Service]
+RuntimeDirectory=ssh
+RuntimeDirectoryPreserve=restart
+StateDirectory=ssh
+StateDirectoryMode=0700
+ExecStartPre=/usr/lib/ox62/ssh-password
+# You log in as ox62. Root can only log in while Root access is on: System then makes the file /run/ssh-root and starts
+# this again.
+ExecStart=/bin/sh -c 'exec dropbear -F -E $([ -e /run/ssh-root ] || echo -w) -r /var/lib/ssh/host-key'
+# The new password only counts for programs started from here. The system's own list of users has none at all.
+BindReadOnlyPaths=-/run/ssh/shadow:/etc/shadow
+# When Root access is turned on or off this starts again, and has to begin with the system's own list, not with the last one.
+ExecStopPost=rm -f /run/ssh/shadow
+NoNewPrivileges=yes
+# As in the Terminal app, and together with it: no script can hold up the radio, and one that needs too much ends alone.
+Slice=terminal.slice
+OOMPolicy=continue
+OOMScoreAdjust=1000
+LimitCORE=0
+# /var runs no programs, but what is kept at home may run.
+ExecPaths=/var/lib/home/ox62
+# Your home network, and nothing beyond it. That goes both ways, so from SSH you can't reach the internet either.
+IPAddressDeny=any
+IPAddressAllow=localhost link-local 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fc00::/7

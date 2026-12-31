@@ -1,0 +1,3 @@
+// NetworkManager and systemd ask here whether a program may change something. Only System may, and as it runs as root
+// they never have to ask about it. So whoever they do ask about may not.
+polkit.addRule(function() { return polkit.Result.NO; });

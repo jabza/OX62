@@ -1,0 +1,9 @@
+[Unit]
+Description=Gives a newly installed version five minutes to show that it works
+ConditionPathExists=/var/lib/system-copies/on-trial
+
+[Timer]
+OnBootSec=5min
+
+[Install]
+WantedBy=timers.target

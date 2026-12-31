@@ -1,0 +1,575 @@
+#!/usr/bin/env python3
+"""Starts the finished card image on a pretend computer, and tries what the system has to do: keep things, restart what
+crashes, update, and go back.
+
+    os/tests/system/run [Buildroot's output folder] [test ...]
+
+It is the image people download, with three things changed:
+- the processor is that of the Orange Pi PC, which is from the same family and which QEMU does have, so Linux is built once
+  more with that one's drivers added;
+- this script does what the startup code does. That has its own test: os/tests/boot;
+- there is no screen and no radio chip, so stand-ins take the places of Display and Radio. The sound card is a USB one, and there
+  is no Wi-Fi or Bluetooth.
+
+Everything it makes is in the folder "system-test" next to the output. It takes about half an hour, because a version gets
+five minutes to show that it works.
+
+Needs: qemu-system-arm, device-tree-compiler, rauc, e2fsprogs, fdisk and xz.
+"""
+import concurrent.futures
+import os
+import pathlib
+import re
+import select
+import shutil
+import struct
+import subprocess
+import sys
+import time
+import zlib
+
+OS = pathlib.Path(__file__).resolve().parents[2]
+BOARD = OS / "board/x6200"
+OUTPUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else OS / "build/output").resolve()
+IMAGES = OUTPUT / "images"
+OUT = OUTPUT.parent / "system-test"
+
+ENV = [(int(place, 16), int(size, 16)) for place, size in
+       re.findall(r"^/dev/mmcblk0\s+(\S+)\s+(\S+)", (BOARD / "overlay/etc/fw_env.config").read_text(), re.M)]
+START = dict(re.findall(r"^(BOOT_\w+)=(.*)$", (BOARD / "u-boot/start.env").read_text(), re.M))
+NOW = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())
+APPEND = re.search(r"APPEND (.*)", (BOARD / "overlay/boot/extlinux/extlinux.conf").read_text())[1]
+
+
+def end_of(seconds):
+    """When it has taken too long: six times what a real radio may need, and more while this computer is busy."""
+    return time.monotonic() + seconds * 6 * max(1, os.getloadavg()[0] / os.cpu_count())
+
+
+def sh(*command, **options):
+    result = subprocess.run([str(c) for c in command], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **options)
+    if result.returncode:
+        raise RuntimeError(f"{' '.join(map(str, command))}\n{result.stdout}")
+    return result.stdout
+
+
+# Linux for the pretend computer ---------------------------------------------------------------------------------------
+
+def linux():
+    """The Linux of the image, with the drivers of the Orange Pi PC's processor added. Buildroot has built the rest."""
+    built, folder = next((OUTPUT / "build").glob("linux-[0-9]*")), OUT / "linux"
+    config = (built / ".config").read_text()
+    if not (folder / "config").exists() or (folder / "config").read_text() != config:
+        print("Building Linux for the pretend computer", flush=True)
+        source = OUT / "linux-source"
+        for old in (folder, source):
+            shutil.rmtree(old, ignore_errors=True)
+        sh("cp", "-a", built, source)
+        with open(source / ".config", "a") as f:
+            f.write("CONFIG_PINCTRL_SUN8I_H3=y\nCONFIG_PINCTRL_SUN8I_H3_R=y\nCONFIG_SUN8I_H3_CCU=y\n")
+        make = ["make", "-C", source, f"-j{min(os.cpu_count(), 3)}", "ARCH=arm", f"CROSS_COMPILE={OUTPUT}/host/bin/arm-linux-"]
+        sh(*make, "olddefconfig")
+        sh(*make, "zImage", "allwinner/sun8i-h3-orangepi-pc.dtb")
+        folder.mkdir()
+        shutil.copy(source / "arch/arm/boot/zImage", folder)
+        shutil.copy(source / "arch/arm/boot/dts/allwinner/sun8i-h3-orangepi-pc.dtb", folder / "parts.dtb")
+        (folder / "config").write_text(config)
+        shutil.rmtree(source)
+    return folder
+
+
+# The pretend radio ----------------------------------------------------------------------------------------------------
+
+class Card:
+    def __init__(self, name):
+        self.name = name
+        self.file = OUT / f"card-{name}.img"
+        self.log = OUT / f"card-{name}.log"
+        self.log.unlink(missing_ok=True)
+        sh("cp", "--sparse=always", NEW, self.file)
+
+    # What the startup code remembers, in U-Boot's own form: a checksum, a number that says which of the two is newer, and
+    # NAME=VALUE.
+    def values(self):
+        found = []
+        with open(self.file, "rb") as f:
+            for place, size in ENV:
+                f.seek(place)
+                data = f.read(size)
+                if struct.unpack("<I", data[:4])[0] == zlib.crc32(data[5:]):
+                    pairs = data[5:].split(b"\0\0")[0].split(b"\0")
+                    found.append((data[4], place, dict(p.decode().split("=", 1) for p in pairs)))
+        if not found:
+            return 0, ENV[1][0], dict(START)
+        newest = max(found) if {f[0] for f in found} != {0, 255} else min(found)
+        return newest
+
+    def set(self, **changes):
+        number, place, values = self.values()
+        values |= changes
+        place = next(p for p, _ in ENV if p != place)
+        data = b"\0".join(f"{k}={v}".encode() for k, v in values.items()).ljust(ENV[0][1] - 5, b"\0")
+        with open(self.file, "r+b") as f:
+            f.seek(place)
+            f.write(struct.pack("<IB", zlib.crc32(data), (number + 1) % 256) + data)
+
+    def left(self):
+        values = self.values()[2]
+        return values["BOOT_ORDER"], int(values["BOOT_A_LEFT"]), int(values["BOOT_B_LEFT"])
+
+    def files(self, *commands, write=True):
+        """Does something to the data partition while the radio is off, with debugfs."""
+        begin = re.search(r"start=\s*(\d+).*name=\"data\"", sh("sfdisk", "-d", self.file))[1]
+        where = f"{self.file}?offset={int(begin) * 512}"
+        subprocess.run(["e2fsck", "-fy", where], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return "".join(sh("debugfs", *(["-w"] if write else []), "-R", c, where) for c in commands)
+
+    def start(self):
+        """Switches on, as start.env says."""
+        values = self.values()[2]
+        copy = next(c for c in values["BOOT_ORDER"].split() if int(values[f"BOOT_{c}_LEFT"]) > 0)
+        self.set(**{f"BOOT_{copy}_LEFT": int(values[f"BOOT_{copy}_LEFT"]) - 1})
+        identity = f"systemd.machine_id={values['machine_id']}" if "machine_id" in values else ""
+        words = {"copy": copy, "name": f"system-{copy.lower()}", "identity": identity}
+        self.radio = Radio(self, copy, re.sub(r"\$\{(\w+)\}", lambda m: words[m[1]], APPEND))
+        self.radio.wait_for(b"# $", 400, nudge=True)
+        self.radio.do("stty -echo; PS1='# '; export PAGER=cat SYSTEMD_PAGER=cat TERM=dumb SYSTEMD_COLORS=0")
+        return self.radio
+
+
+class Radio:
+    """One start of the pretend radio, and a root shell on its serial line."""
+
+    def __init__(self, card, copy, append):
+        self.card, self.copy = card, copy
+        parts = OUT / f"{card.name}.dtb"
+        shutil.copy(LINUX / "parts.dtb", parts)
+        # A pretend processor is so regular that Linux can't get any randomness out of it.
+        sh("fdtput", "-t", "bx", parts, "/chosen", "rng-seed", *(f"{b:x}" for b in os.urandom(64)))
+        self.qemu = subprocess.Popen(
+            # icount: time inside goes by what the pretend processor gets done, a thousand million steps a second. So a slow
+            # or busy computer doesn't make anything in there run out of time.
+            ["qemu-system-arm", "-M", "orangepi-pc", "-icount", "0", "-rtc", f"base={NOW}", "-nographic", "-monitor", "none",
+             "-nic", "none", "-no-reboot",
+             "-kernel", LINUX / "zImage", "-dtb", parts,
+             "-append", f"{append} systemd.debug_shell=ttyS0 systemd.show_status=0 loglevel=1",
+             "-drive", f"file={card.file},format=raw,if=sd,cache=unsafe",
+             "-audiodev", "none,id=nowhere", "-device", "usb-audio,audiodev=nowhere",
+             "-chardev", f"stdio,id=wire,signal=off,logfile={card.log},logappend=on", "-serial", "chardev:wire"],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)
+        self.count = 0
+
+    def type(self, text):
+        self.qemu.stdin.write(text.encode())
+
+    def read(self):
+        """What it has said, or nothing after a second of silence."""
+        ready = select.select([self.qemu.stdout], [], [], 1)[0]
+        return os.read(self.qemu.stdout.fileno(), 65536) if ready else b""
+
+    def wait_for(self, what, seconds, nudge=False):
+        text, end = b"", end_of(seconds)
+        while time.monotonic() < end:
+            if self.qemu.poll() is not None:
+                raise RuntimeError(f"it switched off: {text[-1000:].decode(errors='replace')}")
+            said = self.read()
+            text += said
+            if nudge and not said:
+                self.type("\n")
+            if re.search(what, text):
+                return text.decode(errors="replace")
+        raise TimeoutError(f"waited {seconds} s for {what}: {text[-1000:].decode(errors='replace')}")
+
+    def do(self, command, seconds=120, fails=False):
+        """Types a command, and returns what it says."""
+        self.count += 1
+        mark = f"={self.count}="
+        self.type(f"{command}\necho '={self.count}''='$?\n")
+        text = self.wait_for(re.escape(mark).encode() + rb"\d+\r?\n", seconds)
+        said, result = text.rsplit(mark, 1)
+        said = "\n".join(line.removeprefix("# ").rstrip() for line in said.replace("\r", "").split("\n")).strip("# \n")
+        if (int(result.split()[0]) != 0) != fails:
+            raise AssertionError(f"{command}: {said} ({result.split()[0]})")
+        return said
+
+    def until(self, command, seconds):
+        """Waits until a command succeeds."""
+        end = end_of(seconds)
+        while True:
+            try:
+                return self.do(command)
+            except AssertionError:
+                if time.monotonic() > end:
+                    raise
+                time.sleep(2)
+
+    def ready(self):
+        self.until("systemctl is-active ox62-ready.target && systemctl is-active multi-user.target", 300)
+
+    def works(self):
+        """Waits until the startup code has been told that this version works."""
+        end = end_of(300)
+        while self.card.left()[" AB".index(self.copy)] != 3:
+            if time.monotonic() > end:
+                raise TimeoutError("nobody says that this version works")
+            time.sleep(2)
+
+    def switch_off(self, how="poweroff"):
+        self.type(f"systemctl {how}\n")
+        self.gone(60)
+
+    def gone(self, seconds):
+        """Waits until it restarts or switches off by itself."""
+        text, end = b"", end_of(seconds)
+        while self.qemu.poll() is None:
+            if time.monotonic() > end:
+                raise TimeoutError(f"still on after {seconds} s: {text[-1000:].decode(errors='replace')}")
+            text += self.read()
+            # The pretend computer has nothing that cuts its power, as the radio chip does. This is as far as it gets.
+            if b"System halted" in text:
+                self.qemu.kill()
+                self.qemu.wait()
+
+    def pull_the_plug(self):
+        self.qemu.kill()
+        self.qemu.wait()
+
+
+# What has to be true --------------------------------------------------------------------------------------------------
+
+def equal(got, wanted):
+    if got != wanted:
+        raise AssertionError(f"got {got!r}, wanted {wanted!r}")
+
+
+def new_card(card):
+    """A new card: everything starts, Data fills the card, the radio keeps its identity and its log, and the version works"""
+    radio = card.start()
+    radio.ready()
+    equal(radio.do("systemctl list-units --failed --plain --no-legend || true"), "")
+    # Everything we ask for starts, and this is all that starts.
+    equal(radio.do("systemctl show -P ActiveState $(sed -n 's/^enable \\([a-zA-Z0-9@-]*\\.[a-z]*\\)$/\\1/p' "
+                   "/usr/lib/systemd/system-preset/10-ox62.preset) | sort | uniq -c | awk '{print $2}'").split(),
+          ["active", "inactive"])
+    assert int(radio.do("df -m /var | awk 'NR==2 {print $2}'")) > 5000
+    equal(radio.do("touch /etc/x /usr/x 2>&1 | grep -c Read-only"), "2")
+    radio.works()
+    equal(card.left(), ("A B", 3, 3))
+    equal(radio.do("cat /var/lib/system-copies/last"), "A")
+    # The clock goes on after January 2038.
+    equal(radio.do("date -d 2050-01-01 +%s"), "2524608000")
+    identity = radio.do("cat /etc/machine-id")
+    equal(card.values()[2]["machine_id"], identity)
+    radio.do("echo from the first start | systemd-cat")
+    radio.switch_off()
+
+    radio = card.start()
+    radio.ready()
+    equal(radio.do("cat /etc/machine-id"), identity)
+    radio.do("journalctl -b -1 | grep 'from the first start'")
+    # Services that wait for each other in a circle: systemd then skips one, and switching off can hang.
+    radio.do("journalctl | grep 'ordering cycle'", fails=True)
+    radio.pull_the_plug()
+
+
+def crashes(card):
+    """What crashes or freezes is started again, and a report is saved. After three times it stays off"""
+    running = "systemctl is-active {0} && [ $(systemctl show -P MainPID {0}) != {1} ]"
+    report = "grep -l '^Why: {1}' /var/lib/ox62/faults/*-{0}.txt"
+    radio = card.start()
+    radio.ready()
+    for name, what, why in (("ox62-radio", "SEGV", "It crashed"), ("ox62-display", "STOP", "It hung")):
+        pid = radio.do(f"systemctl show -P MainPID {name}")
+        radio.do(f"systemctl kill -s {what} {name}")
+        radio.until(running.format(name, pid), 90)
+        radio.until(report.format(name, why), 60)
+
+    for _ in range(4):
+        radio.do("systemctl kill -s SEGV ox62-scanner; sleep 2")
+    equal(radio.do("systemctl show -P Result ox62-scanner"), "start-limit-hit")
+    radio.do("systemctl is-active ox62-radio ox62-display")
+    radio.pull_the_plug()
+
+
+def keeps_stopping(card):
+    """When Radio keeps stopping the whole radio restarts, but only once. Then it stays on and goes on trying"""
+    for first in (True, False):
+        radio = card.start()
+        radio.ready()
+        crash = "for i in 1 2 3 4; do systemctl kill -s SEGV ox62-radio; sleep 2; done"
+        if first:
+            radio.type(crash + "\n")
+            radio.gone(60)
+    radio.do(crash)
+    radio.do("systemctl is-active ox62-radio", fails=True)
+    radio.until("systemctl is-active ox62-radio", 100)
+    radio.pull_the_plug()
+
+
+def frozen(card):
+    """When everything stops, the timer in the processor restarts the radio, and the log says what came before"""
+    radio = card.start()
+    radio.ready()
+    radio.do("echo from before the freeze | systemd-cat; sleep 40")
+    radio.type("kill -SEGV 1\n")
+    radio.gone(60)
+    radio = card.start()
+    radio.ready()
+    radio.do("journalctl -b -1 | grep 'from before the freeze'")
+    radio.pull_the_plug()
+
+
+def in_a_hurry(card):
+    """Switching off again and again within seconds doesn't bring the other version back"""
+    for _ in range(5):
+        radio = card.start()
+        equal(radio.copy, "A")
+        radio.until("systemctl is-active basic.target", 60)
+        radio.works()
+        radio.pull_the_plug()
+
+
+def update(card):
+    """An update goes to the spare copy. Settings follow the copy when you go back, and the logbook stays as it is"""
+    radio = card.start()
+    radio.ready()
+    # A table of our own, so that we don't have to know the others.
+    for db in ("settings", "logbook"):
+        radio.do(f"sqlite3 /var/lib/ox62/{db}.db 'create table t(x); insert into t values(1)'")
+    radio.switch_off()
+    card.files(f"write {UPDATE} lib/ox62/updates/ox62.raucb")
+
+    radio = card.start()
+    radio.ready()
+    radio.do("rauc install /var/lib/ox62/updates/ox62.raucb", 900)
+    equal(card.left(), ("B A", 3, 3))
+    radio.switch_off("reboot")
+
+    ask = "sqlite3 -list -noheader /var/lib/ox62/%s.db 'select x from t'"
+    radio = card.start()
+    equal(radio.copy, "B")
+    radio.ready()
+    equal(radio.do(ask % "settings"), "1")                      # the new version carries on with today's
+    radio.do("[ -e /var/lib/system-copies/on-trial ]")
+    equal(card.left()[2], 2)
+    radio.works()
+    radio.until("[ ! -e /var/lib/system-copies/on-trial ]", 10)
+    for db in ("settings", "logbook"):
+        radio.do(f"sqlite3 /var/lib/ox62/{db}.db 'update t set x=2'")
+    radio.do("rauc status mark-active other")
+    radio.switch_off("reboot")
+
+    radio = card.start()
+    equal(radio.copy, "A")
+    radio.ready()
+    equal((radio.do(ask % "settings"), radio.do(ask % "logbook")), ("1", "2"))
+    equal(radio.do("ls -l /var/lib/ox62/settings.db | awk '{print $1,$3,$4}'"), "-rw------- ox62-settings ox62")
+    radio.do("rauc status mark-active other")
+    radio.switch_off("reboot")
+
+    radio = card.start()
+    equal(radio.copy, "B")
+    radio.ready()
+    equal((radio.do(ask % "settings"), radio.do(ask % "logbook")), ("2", "2"))
+    radio.pull_the_plug()
+
+
+def broken_update(card):
+    """A new version whose Radio service never starts gets three tries, and then the old one is back by itself"""
+    radio = card.start()
+    radio.ready()
+    radio.switch_off()
+    card.files(f"write {BROKEN} lib/ox62/updates/ox62.raucb")
+    radio = card.start()
+    radio.ready()
+    radio.do("rauc install /var/lib/ox62/updates/ox62.raucb", 900)
+    radio.switch_off("reboot")
+    for _ in range(3):
+        radio = card.start()
+        equal(radio.copy, "B")
+        radio.gone(900)
+    radio = card.start()
+    equal(radio.copy, "A")
+    radio.ready()
+    radio.works()
+    radio.pull_the_plug()
+
+
+def wrong_updates(card):
+    """An update signed with another key, or damaged on the way, is refused"""
+    radio = card.start()
+    radio.ready()
+    radio.switch_off()
+    card.files(f"write {STRANGE} lib/ox62/updates/strange.raucb", f"write {DAMAGED} lib/ox62/updates/damaged.raucb")
+    before = card.left()[0]
+    radio = card.start()
+    radio.ready()
+    assert "signature verification failed" in radio.do("rauc install /var/lib/ox62/updates/strange.raucb 2>&1", fails=True)
+    radio.do("rauc install /var/lib/ox62/updates/damaged.raucb 2>&1", 900, fails=True)
+    equal(card.left()[0].split()[0], before.split()[0])
+    radio.pull_the_plug()
+
+
+def power_cuts(card):
+    """The power goes while the card is written to: it starts again, and what was saved is there"""
+    for n in range(1, 5):
+        radio = card.start()
+        radio.ready()
+        equal(radio.do("cat /var/lib/ox62/kept 2>/dev/null || echo 0"), str(n - 1))
+        radio.do("dmesg | grep -i 'ext4.*error' || true", 30)
+        radio.do(f"echo {n} > /var/lib/ox62/kept; sync /var/lib/ox62/kept")
+        radio.do("(while :; do dd if=/dev/urandom of=/var/lib/ox62/junk bs=64k count=64; sync; done) >/dev/null 2>&1 &")
+        radio.do(f"sleep {3 * n}")
+        radio.pull_the_plug()
+
+
+def ways_in(card):
+    """Closed until opened: SSH lets in ox62 with today's password, and root only while that is allowed too"""
+    radio = card.start()
+    radio.ready()
+    listening = "netstat -ltn | awk 'NR>2 {print $4}' | sort -u"
+    before = radio.do(listening)
+    assert ":22" not in before, before
+    listens = "netstat -ltn | grep -q ':22 '"
+    radio.do("systemctl start dropbear")
+    radio.until(listens, 10)
+    today = radio.do("cat /run/ssh/password")
+    equal(len(today), 14)
+    log_in = "echo {} | DROPBEAR_PASSWORD={} dbclient -y -y {}@127.0.0.1 id -un 2>&1 | tail -1"
+    equal(radio.do(log_in.format("", today, "ox62")), "ox62")
+    assert radio.do(log_in.format("", "wrong", "ox62")) != "ox62"
+    assert radio.do(log_in.format("", today, "root")) != "root"
+    radio.do("touch /run/ssh-root; systemctl restart dropbear")
+    radio.until(listens, 10)
+    equal(radio.do("cat /run/ssh/password"), today)
+    equal(radio.do(log_in.format("", today, "root")), "root")
+    # SSH shares the limits of Terminal, and the kernel keeps to them.
+    equal(radio.do("systemctl show -P ControlGroup dropbear"), "/terminal.slice/dropbear.service")
+    equal(radio.do("cat /sys/fs/cgroup/terminal.slice/memory.max"), str(256 * 1024 * 1024))
+    equal(radio.do("cat /sys/fs/cgroup/terminal.slice/pids.max"), "64")
+    radio.do("rm /run/ssh-root; systemctl stop dropbear; [ ! -e /run/ssh/password ]; systemctl start dropbear")
+    assert today != radio.do("cat /run/ssh/password")
+    radio.do("systemctl stop dropbear")
+    equal(radio.do(listening), before)
+
+    radio.do("umask 077; echo eyJhIjoiYSIsInQiOiJiIiwicyI6ImMifQ== > /run/tunnel-key; systemctl --no-block start tunnel")
+    radio.until("systemctl is-active tunnel-web.socket tunnel-mcp.socket tunnel-edge1.socket tunnel-edge2.socket", 60)
+    radio.pull_the_plug()
+
+
+def hangs(card):
+    """Switching off ends, also when something in there never does"""
+    radio = card.start()
+    radio.ready()
+    radio.do(r"printf '[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=true\nExecStop=sleep infinity\n"
+             r"TimeoutStopSec=infinity\n' > /run/systemd/system/hangs.service; systemctl start hangs")
+    radio.type("systemctl poweroff\n")
+    radio.gone(150)
+
+
+def rules(card):
+    """MCP can't open the Send and Change doors, and only System can change the system"""
+    radio = card.start()
+    radio.ready()
+    ask = "busctl call org.ox62.Radio /org/ox62/Radio org.ox62.%s1 Do ss x '{}' 2>&1"
+    asked = lambda who, door: radio.do(f"systemd-run --quiet --pipe --wait -p User=ox62-{who} -p Group=ox62 {ask % door} || true")
+    for door in ("Send", "Change"):
+        assert "ccess" in asked("mcp", door), asked("mcp", door)
+    assert "ccess" not in asked("display", "Send"), asked("display", "Send")
+    radio.do("systemd-run --quiet --wait -p User=ox62-web -p Group=ox62 systemctl start dropbear", fails=True)
+    # No program that gives more rights to who starts it.
+    equal(radio.do("find / -xdev -type f -perm /6000"), "")
+    radio.do("systemd-run --quiet --wait -p User=ox62-web -p Group=ox62 rauc status", fails=True)
+    # Only Display can open a command line.
+    radio.do("systemctl is-active terminal.socket")
+    equal(radio.do("ls -l /run/ox62/terminal | awk '{print $1,$3}'"), "srw------- ox62-display")
+    # systemd itself reads all of our files, and finds nothing wrong with them.
+    ours = " ".join(sorted(str(p.name) for p in (BOARD / "overlay/usr/lib/systemd/system").iterdir() if p.is_file() and "@" not in p.name))
+    equal(radio.do(f"systemd-analyze verify --man=no {ours} ox62.target 2>&1"), "")
+    radio.pull_the_plug()
+
+
+TESTS = [new_card, crashes, keeps_stopping, frozen, in_a_hurry, update, broken_update, wrong_updates, power_cuts, ways_in, hangs, rules]
+
+
+# Things to install ----------------------------------------------------------------------------------------------------
+
+def bundle(name, root, key):
+    """An update made from a system copy, signed with a key."""
+    folder, result = OUT / name, OUT / f"{name}.raucb"
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir()
+    shutil.copy(root, folder / "rootfs.ext4")
+    (folder / "manifest.raucm").write_text("[update]\ncompatible=ox62-x6200\nversion=test\n[bundle]\nformat=verity\n"
+                                           "[image.system]\nfilename=rootfs.ext4\n")
+    result.unlink(missing_ok=True)
+    sh("rauc", "bundle", "--mksquashfs-args=-comp zstd", f"--cert={key}.crt", f"--key={key}.pem", folder, result)
+    shutil.rmtree(folder)
+    return result
+
+
+def without_hardware(root):
+    """Display and Radio end at once without a screen and a chip."""
+    for p in ("display", "radio"):
+        sh("debugfs", "-w", "-R", f"rm usr/bin/ox62-{p}", root)
+        sh("debugfs", "-w", "-R", f"write {OUTPUT}/build/ox62-local/stand-in usr/bin/ox62-{p}", root)
+
+
+def prepare():
+    global LINUX, NEW, UPDATE, BROKEN, STRANGE, DAMAGED
+    OUT.mkdir(exist_ok=True)
+    LINUX = linux()
+    root, NEW = OUT / "root.ext4", OUT / "new.img"
+    shutil.copy(IMAGES / "rootfs.ext4", root)
+    without_hardware(root)
+    with open(NEW, "wb") as f:
+        subprocess.run(["xz", "-dc", next(IMAGES.glob("ox62-*-test.img.xz"))], stdout=f, check=True)
+    begin = re.search(r"start=\s*(\d+).*name=\"system-a\"", sh("sfdisk", "-d", NEW))[1]
+    sh("dd", f"if={root}", f"of={NEW}", f"seek={begin}", "conv=notrunc", "status=none")
+    sh("cp", "--sparse=always", NEW, f"{NEW}.sparse")
+    os.replace(f"{NEW}.sparse", NEW)
+    os.truncate(NEW, 8 << 30)
+    UPDATE = bundle("update", root, OUTPUT / "test-key")
+    sh("debugfs", "-w", "-R", "rm usr/bin/ox62-radio", root)
+    BROKEN = bundle("broken", root, OUTPUT / "test-key")
+    root.unlink()
+
+    for old in OUT.glob("strange-key.*"):
+        old.unlink()
+    sh(OS / "keys/make-key.sh", OUT / "strange-key.pem", OUT / "strange-key.crt")
+    small = OUT / "small.ext4"
+    small.write_bytes(os.urandom(1 << 20))
+    STRANGE = bundle("strange", small, OUT / "strange-key")
+
+    DAMAGED = OUT / "damaged.raucb"
+    shutil.copy(UPDATE, DAMAGED)
+    with open(DAMAGED, "r+b") as f:
+        f.seek(DAMAGED.stat().st_size // 2)
+        f.write(bytes(4096))
+
+
+def run(test):
+    card = Card(test.__name__)
+    begin = time.monotonic()
+    try:
+        test(card)
+        problem = None
+        card.file.unlink()
+    except Exception as e:
+        problem = f"{type(e).__name__}: {e}"
+        card.radio.pull_the_plug()
+    return test, problem, time.monotonic() - begin
+
+
+prepare()
+chosen = [t for t in TESTS if t.__name__ in sys.argv[2:]] or TESTS
+failed = 0
+# Each pretend computer keeps one processor busy.
+with concurrent.futures.ThreadPoolExecutor(max(1, os.cpu_count() - 1)) as pool:
+    for test, problem, seconds in pool.map(run, chosen):
+        failed += problem is not None
+        print(f"{'FAILED' if problem else 'ok    '}  {test.__doc__} ({seconds:.0f} s)", flush=True)
+        if problem:
+            print(f"        {problem}\n        See {OUT}/card-{test.__name__}.log")
+print(f"{len(chosen) - failed} of {len(chosen)}")
+sys.exit(failed > 0)

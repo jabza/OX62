@@ -1,0 +1,10 @@
+[Unit]
+Description=OX62
+Wants=ox62-ready.target
+# Does nothing unless one was asked for, and then goes before everything.
+Wants=factory-reset.service
+Wants=ox62-stations.service ox62-digital.service ox62-morse.service ox62-scanner.service ox62-antenna.service
+Wants=ox62-online.service ox62-system.service ox62-web.service ox62-mcp.service ox62-usb.service
+
+[Install]
+WantedBy=multi-user.target

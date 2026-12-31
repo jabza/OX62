@@ -1,0 +1,53 @@
+[Unit]
+Description=A command line for the Terminal app
+# The shell gets the hang-up from the kernel when Display stops. This ends what doesn't listen to that.
+BindsTo=ox62-display.service
+After=ox62-display.service
+
+[Service]
+User=ox62
+Slice=terminal.slice
+# The "-": how the last command of a shell ended says nothing about this service.
+ExecStart=-/usr/lib/ox62/terminal-shell
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+# What still runs when the shell has ended: asked twice, as shells don't listen to the first, and then ended.
+SendSIGHUP=yes
+TimeoutStopSec=2s
+# So that "yes | head" ends.
+IgnoreSIGPIPE=no
+# When memory runs out, the program that took it goes, and the shell stays. And this goes before any part of the radio.
+OOMPolicy=continue
+OOMScoreAdjust=1000
+# A picture of a crashed program's memory would have in it what was typed.
+LimitCORE=0
+
+# No way to more rights.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictRealtime=yes
+LockPersonality=yes
+KeyringMode=private
+
+# No radio chip, no sound card, no card's raw blocks: only a /dev with nothing in it that is a device.
+PrivateDevices=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/home/ox62
+# Nothing on the Data area can be run as a program. Your own files can, but only from here.
+ExecPaths=/var/lib/home/ox62
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+# Not here on purpose: ProtectProc, as you look into the radio with top, and MemoryDenyWriteExecute, which stops
+# programs of your own that write machine code as they run.

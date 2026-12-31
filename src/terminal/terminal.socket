@@ -1,0 +1,14 @@
+[Unit]
+Description=Where Display asks for a command line
+
+[Socket]
+ListenStream=/run/ox62/terminal
+# MCP and the web server have users of their own, so they can't open it.
+SocketUser=ox62-display
+SocketMode=0600
+Accept=yes
+# One at a time is all that Display opens. The others may still be ending.
+MaxConnections=4
+
+[Install]
+WantedBy=sockets.target

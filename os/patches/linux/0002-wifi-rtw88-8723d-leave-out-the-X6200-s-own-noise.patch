@@ -1,0 +1,126 @@
+wifi: rtw88: 8723d: leave out the X6200's own noise on channel 11
+
+The X6200's own clocks put two steady lines into the Wi-Fi band, at 2457.6 and 2470.6 MHz, both in channel 11. There Wi-Fi
+stalled for seconds and dropped connections. The chip can leave out such lines, and the driver already does that for one
+that the chip makes itself. This lets us name ours: host_spur_khz=2457600,2470614 (modprobe.d/ox62.conf).
+
+From OpenX6X00, which found and measured it on an X6200. On channel 11, an upload of 3 Mbit/s got a third of its speed
+without this and all of it with it. Not tried on the air on channel 13. Only comments and layout differ from theirs.
+
+--- a/drivers/net/wireless/realtek/rtw88/rtw8723d.c
++++ b/drivers/net/wireless/realtek/rtw88/rtw8723d.c
+@@ -293,17 +293,113 @@
+ 	}
+ }
+ 
++/* Steady carriers that the board around the chip puts into the 2.4 GHz band. The
++ * chip gets a notch (NBI) for the first one on a channel and leaves the OFDM tones
++ * of all of them out of its channel estimate (CSI mask), as rtw8723d_cfg_notch()
++ * does for the chip's own 2480 MHz on channels 13 and 14.
++ */
++static unsigned int host_spur_khz[4];
++static int n_host_spur;
++module_param_array(host_spur_khz, uint, &n_host_spur, 0444);
++MODULE_PARM_DESC(host_spur_khz, "Carriers from the board itself in kHz, to notch out");
++
++/* Upper limits of each NBI index, in tenths of a tone (312.5 kHz). It gives the
++ * same as the fixed values above: 0xb for +8.0 MHz and 0x5 for -4.0 MHz.
++ */
++static u8 rtw8723d_nbi_index(u32 off_khz)
++{
++	static const u16 nbi_128[] = {25, 55, 85, 115, 135, 155, 185, 205, 225,
++				      245, 265, 285, 305, 335, 355, 375, 395, 415,
++				      435, 455, 485, 505, 525, 555, 585, 615, 635};
++	u32 tone10 = off_khz * 10 * 10 / 3125;
++	u8 i;
++
++	for (i = 0; i < ARRAY_SIZE(nbi_128); i++)
++		if (tone10 < nbi_128[i])
++			return i + 1;
++	return 0;
++}
++
++/* True when it set something. Tone +t is CSI bit t and tone -t is bit 128 - t. A
++ * carrier near the middle between two tones takes both. With merge, what is set
++ * for the chip's own carrier stays, and there is only one NBI to give away.
++ */
++static bool rtw8723d_host_notch(struct rtw_dev *rtwdev, u8 channel, bool merge)
++{
++	u32 fc = 2412000 + (channel - 1) * 5000;
++	u32 csi[4] = {0};
++	bool nbi = false, any = false;
++	u8 nbi_idx = 0;
++	int i;
++
++	for (i = 0; i < n_host_spur && channel <= 13; i++) {
++		s32 off = (s32)host_spur_khz[i] - (s32)fc;
++		u32 a = abs(off);
++		u32 t100 = a * 100 * 10 / 3125;
++		u32 t = t100 / 100;
++		u32 f = t100 % 100;
++		u32 tones[2], n = 0, k;
++
++		if (a >= 10000)
++			continue;
++		if (f <= 65)
++			tones[n++] = t;
++		if (f >= 35)
++			tones[n++] = t + 1;
++		for (k = 0; k < n; k++) {
++			u32 bit = off >= 0 ? tones[k] : 128 - tones[k];
++
++			if (tones[k] == 0 || tones[k] > 31)
++				continue;
++			csi[bit / 32] |= BIT(bit % 32);
++			any = true;
++		}
++		if (!nbi && rtw8723d_nbi_index(a)) {
++			nbi_idx = rtw8723d_nbi_index(a);
++			nbi = true;
++		}
++		rtw_dbg(rtwdev, RTW_DBG_PHY, "host spur %u kHz on channel %u: %+d kHz\n",
++			host_spur_khz[i], channel, off);
++	}
++	if (!any && !nbi)
++		return false;
++	if (merge) {
++		csi[0] |= rtw_read32(rtwdev, REG_OFDM1_CSI1);
++		csi[1] |= rtw_read32(rtwdev, REG_OFDM1_CSI2);
++		csi[2] |= rtw_read32(rtwdev, REG_OFDM1_CSI3);
++		csi[3] |= rtw_read32(rtwdev, REG_OFDM1_CSI4);
++		if (rtw_read32_mask(rtwdev, REG_OFDM0_RXDSP, BIT_EN_RXDSP))
++			nbi = false;
++	}
++	if (nbi) {
++		rtw_write32_mask(rtwdev, REG_OFDM0_RXDSP, BIT_MASK_RXDSP, nbi_idx);
++		rtw_write32_mask(rtwdev, REG_OFDM0_RXDSP, BIT_EN_RXDSP, 0x1);
++	} else if (!merge) {
++		rtw_write32_mask(rtwdev, REG_OFDM0_RXDSP, BIT_MASK_RXDSP, 0x1f);
++		rtw_write32_mask(rtwdev, REG_OFDM0_RXDSP, BIT_EN_RXDSP, 0x0);
++	}
++	rtw_write32(rtwdev, REG_OFDM1_CSI1, csi[0]);
++	rtw_write32(rtwdev, REG_OFDM1_CSI2, csi[1]);
++	rtw_write32(rtwdev, REG_OFDM1_CSI3, csi[2]);
++	rtw_write32(rtwdev, REG_OFDM1_CSI4, csi[3]);
++	if (any || !merge)
++		rtw_write32_mask(rtwdev, REG_OFDM1_CFOTRK, BIT_EN_CFOTRK, any ? 0x1 : 0x0);
++	return true;
++}
++
+ static void rtw8723d_spur_cal(struct rtw_dev *rtwdev, u8 channel)
+ {
+ 	bool notch;
+ 
+ 	if (channel < 13) {
+-		rtw8723d_cfg_notch(rtwdev, channel, false);
++		if (!rtw8723d_host_notch(rtwdev, channel, false))
++			rtw8723d_cfg_notch(rtwdev, channel, false);
+ 		return;
+ 	}
+ 
+ 	notch = rtw8723d_check_spur_ov_thres(rtwdev, channel, SPUR_THRES);
+ 	rtw8723d_cfg_notch(rtwdev, channel, notch);
++	rtw8723d_host_notch(rtwdev, channel, true);
+ }
+ 
+ static void rtw8723d_set_channel_rf(struct rtw_dev *rtwdev, u8 channel, u8 bw)

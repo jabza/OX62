@@ -2,6 +2,7 @@
 
 #include <pwd.h>
 #include <systemd/sd-daemon.h>
+#include <algorithm>
 
 #include <array>
 #include <cstdlib>
@@ -44,7 +45,40 @@ struct Error {
     ~Error() { sd_bus_error_free(&e); }
 };
 
+// On the radio each service has a Linux user of its own. In the tests they all run as one, and there the name
+// a program took on D-Bus says which it is.
+std::string user_by_name(sd_bus* bus, const std::string& sender) {
+    constexpr std::array<std::pair<const char*, const char*>, 14> services{{{"Radio", "ox62-radio"},
+                                                                            {"Settings", "ox62-settings"},
+                                                                            {"Sound", "ox62-sound"},
+                                                                            {"Stations", "ox62-stations"},
+                                                                            {"Digital", "ox62-digital"},
+                                                                            {"Morse", "ox62-morse"},
+                                                                            {"Scanner", "ox62-scanner"},
+                                                                            {"Antenna", "ox62-antenna"},
+                                                                            {"Activity", "ox62-online"},
+                                                                            {"Display", "ox62-display"},
+                                                                            {"Web", "ox62-web"},
+                                                                            {"Mcp", "ox62-mcp"},
+                                                                            {"Usb", "ox62-usb"},
+                                                                            {"System", "root"}}};
+    for (const auto& [service, user] : services) {
+        sd_bus_creds* creds = nullptr;
+        const char* owner = nullptr;
+        const bool found = sd_bus_get_name_creds(bus, ("org.ox62." + std::string(service)).c_str(),
+                                                 SD_BUS_CREDS_UNIQUE_NAME, &creds) >= 0 &&
+                           sd_bus_creds_get_unique_name(creds, &owner) >= 0 && sender == owner;
+        sd_bus_creds_unref(creds);
+        if (found) return user;
+    }
+    return {};
+}
+
 std::string user_of(sd_bus_message* m) {
+    if (std::getenv("OX62_BUS")) {
+        const std::string user = user_by_name(sd_bus_message_get_bus(m), sd_bus_message_get_sender(m));
+        if (!user.empty()) return user;
+    }
     sd_bus_creds* creds = nullptr;
     uid_t uid = 0;
     std::string name;
@@ -57,11 +91,44 @@ std::string user_of(sd_bus_message* m) {
     return name;
 }
 
+// No more than this inside one another: thousands would use up the stack wherever the value is copied. The
+// parser could count as well, but then it goes through a whole list again for each of its rows.
+bool too_deep(std::string_view text) {
+    constexpr int deepest = 50;
+    int depth = 0;
+    bool in_words = false;
+    for (size_t i = 0; i < text.size(); ++i) {
+        const char c = text[i];
+        if (c == '"') in_words = !in_words;
+        if (!in_words)
+            depth += (c == '[' || c == '{') - (c == ']' || c == '}');
+        else if (c == '\\')
+            ++i;  // the next letter doesn't end the words
+        if (depth > deepest) return true;
+    }
+    return false;
+}
+
+// Discarded when it isn't JSON.
+json read_json(const char* text) {
+    return too_deep(text) ? json(json::value_t::discarded) : json::parse(text, nullptr, false);
+}
+
+// D-Bus only takes whole letters. What was cut short or came from the air may have halves, which become a
+// sign.
+std::string to_text(const json& value) {
+    return value.dump(-1, ' ', false, json::error_handler_t::replace);
+}
+std::string whole_letters(const std::string& sentence) {
+    return json::parse(to_text(sentence));
+}
+
 Answer read_answer(sd_bus_message* m) {
     Answer a;
     if (sd_bus_message_is_method_error(m, nullptr)) {
         const sd_bus_error* e = sd_bus_message_get_error(m);
-        if (e && e->name && std::string(e->name) == refused)
+        a.refused = e && e->name && std::string(e->name) == refused;
+        if (a.refused)
             a.error = e->message ? e->message : "";
         else
             a.error = "That part of the radio isn't answering";
@@ -72,8 +139,9 @@ Answer read_answer(sd_bus_message* m) {
         a.error = "That part of the radio isn't answering";
         return a;
     }
-    a.value = json::parse(text, nullptr, false);
+    a.value = read_json(text);
     a.ok = !a.value.is_discarded();
+    if (!a.ok) a.error = "That part of the radio isn't answering";
     return a;
 }
 }  // namespace
@@ -168,6 +236,17 @@ void Service::add(Door door, const std::string& what, Handler fn) {
         throw std::logic_error(name_ + " already has " + what);
 }
 
+// D-Bus has to be asked, and a knob calls many times a second. It never gives the same name to another
+// program.
+const std::string& Service::user(sd_bus_message* m) {
+    const char* sender = sd_bus_message_get_sender(m);
+    const auto it = users_.find(sender);
+    // In the tests a program may still take the name that says who it is.
+    if (it != users_.end() && !it->second.empty() && !std::getenv("OX62_BUS")) return it->second;
+    if (users_.size() > 200) users_.clear();
+    return users_[sender] = user_of(m);
+}
+
 int Service::on_call(sd_bus_message* m, void* data, sd_bus_error* error) noexcept {
     auto* self = static_cast<Service*>(data);
     const char *what, *text;
@@ -183,24 +262,25 @@ int Service::on_call(sd_bus_message* m, void* data, sd_bus_error* error) noexcep
         return sd_bus_error_setf(error, SD_BUS_ERROR_UNKNOWN_METHOD, "%s has no %s", self->name_.c_str(),
                                  what);
     try {
-        Caller caller{sd_bus_message_get_sender(m), door == Door::send ? user_of(m) : ""};
-        const json args = *text ? json::parse(text) : json::object();
-        const json value = it->second(args, caller);
-        return sd_bus_reply_method_return(m, "s",
-                                          value.dump(-1, ' ', false, json::error_handler_t::replace).c_str());
+        Caller caller{sd_bus_message_get_sender(m), door == Door::look ? "" : self->user(m)};
+        const json args = *text ? read_json(text) : json::object();
+        if (args.is_discarded())
+            return sd_bus_error_setf(error, SD_BUS_ERROR_INVALID_ARGS, "%s: that isn't JSON", what);
+        return sd_bus_reply_method_return(m, "s", to_text(it->second(args, caller)).c_str());
     } catch (const Refused& e) {
-        return sd_bus_error_set(error, refused, e.what());
+        return sd_bus_error_set(error, refused, whole_letters(e.what()).c_str());
     } catch (const json::exception& e) {
-        return sd_bus_error_setf(error, SD_BUS_ERROR_INVALID_ARGS, "%s: %s", what, e.what());
+        return sd_bus_error_setf(error, SD_BUS_ERROR_INVALID_ARGS, "%s: %s", what,
+                                 whole_letters(e.what()).c_str());
     } catch (const std::exception& e) {
         log_error(self->name_ + " " + what + ": " + e.what());
-        return sd_bus_error_set(error, failed, e.what());
+        return sd_bus_error_set(error, failed, whole_letters(e.what()).c_str());
     }
 }
 
 void Service::changed(const std::string& what, const json& value) {
     sd_bus_emit_signal(bus_.raw(), path_.c_str(), "org.ox62.Look1", "Changed", "ss", what.c_str(),
-                       value.dump(-1, ' ', false, json::error_handler_t::replace).c_str());
+                       to_text(value).c_str());
 }
 
 void Service::start() {
@@ -240,7 +320,7 @@ void Client::call(Door door, const std::string& what, const json& args, OnAnswer
     must(sd_bus_message_new_method_call(bus_.raw(), &m.m, ("org.ox62." + name_).c_str(),
                                         ("/org/ox62/" + name_).c_str(), d.interface, d.member),
          "sd_bus_message_new_method_call");
-    must(sd_bus_message_append(m.m, "ss", what.c_str(), args.dump().c_str()), "sd_bus_message_append");
+    must(sd_bus_message_append(m.m, "ss", what.c_str(), to_text(args).c_str()), "sd_bus_message_append");
     must(sd_bus_call_async(bus_.raw(), &p->slot, m.m, on_answer, p.get(), answer_limit_us),
          "sd_bus_call_async");
     auto* key = p.get();
@@ -265,20 +345,22 @@ Answer Client::wait(Door door, const std::string& what, const json& args, Millis
     must(sd_bus_message_new_method_call(bus_.raw(), &m.m, ("org.ox62." + name_).c_str(),
                                         ("/org/ox62/" + name_).c_str(), d.interface, d.member),
          "sd_bus_message_new_method_call");
-    must(sd_bus_message_append(m.m, "ss", what.c_str(), args.dump().c_str()), "sd_bus_message_append");
+    must(sd_bus_message_append(m.m, "ss", what.c_str(), to_text(args).c_str()), "sd_bus_message_append");
     const int r =
         sd_bus_call(bus_.raw(), m.m, static_cast<uint64_t>(limit.count()) * 1000, &error.e, &reply.m);
     if (r < 0) {
         Answer a;
         a.error = error.e.message ? error.e.message : "No answer";
+        a.refused = error.e.name && std::string(error.e.name) == refused;
         return a;
     }
     return read_answer(reply.m);
 }
 
-void Client::follow(const std::string& what, std::function<void(const json&)> fn) {
+void Client::follow(const std::string& what, std::function<void(const json&)> fn,
+                    std::function<json()> args) {
     const bool first = !followers_.count(what);
-    followers_.emplace(what, std::move(fn));
+    followers_.emplace(what, Follower{std::move(fn), std::move(args)});
     if (!changed_slot_) {
         const std::string match = "type='signal',sender='org.ox62." + name_ + "',path='/org/ox62/" + name_ +
                                   "',interface='org.ox62.Look1',member='Changed'";
@@ -293,11 +375,14 @@ void Client::follow(const std::string& what, std::function<void(const json&)> fn
 }
 
 void Client::ask(const std::string& what) {
-    look(what, json::object(), [this, what](const Answer& a) {
-        if (!a.ok) return;
-        const auto [from, to] = followers_.equal_range(what);
-        for (auto it = from; it != to; ++it) it->second(a.value);
-    });
+    const auto [from, to] = followers_.equal_range(what);
+    for (auto it = from; it != to; ++it) {
+        const json args = it->second.args ? it->second.args() : json::object();
+        look(what, args, [&follower = it->second, args](const Answer& a) {
+            // It may ask something else by now, and then this is the answer to an older question.
+            if (a.ok && (!follower.args || follower.args() == args)) follower.fn(a.value);
+        });
+    }
 }
 
 int Client::on_changed(sd_bus_message* m, void* data, sd_bus_error*) noexcept {
@@ -306,13 +391,14 @@ int Client::on_changed(sd_bus_message* m, void* data, sd_bus_error*) noexcept {
     if (sd_bus_message_read(m, "ss", &what, &text) < 0) return 0;
     const auto [from, to] = self->followers_.equal_range(what);
     if (from == to) return 0;
-    const json value = json::parse(text, nullptr, false);
+    const json value = read_json(text);
     if (value.is_discarded()) return 0;
-    if (value.is_null()) {
+    // The value that comes along is the answer without arguments.
+    if (value.is_null() || std::any_of(from, to, [](const auto& f) { return bool(f.second.args); })) {
         self->ask(what);
         return 0;
     }
-    for (auto it = from; it != to; ++it) it->second(value);
+    for (auto it = from; it != to; ++it) it->second.fn(value);
     return 0;
 }
 }  // namespace ox

@@ -1,0 +1,31 @@
+[Unit]
+Description=Radio: the only service that talks to the radio chip
+Wants=ox62-settings.service
+After=ox62-settings.service
+
+[Service]
+Type=notify
+User=ox62-radio
+Group=ox62
+ExecStart=/usr/bin/ox62-radio
+# The Morse key is a pin, and a pin stays as it is when the program that set it dies. Without this a crash in the middle
+# of a dash would leave the transmitter on.
+ExecStopPost=/usr/bin/ox62-radio --key-up
+Restart=always
+RestartSec=0.2
+WatchdogSec=30
+# The thread that keys Morse goes before all other work.
+LimitRTPRIO=60
+CPUWeight=1000
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ReadWritePaths=/run/ox62
+DevicePolicy=closed
+DeviceAllow=/dev/i2c-0 rw
+DeviceAllow=/dev/ttyS1 rw
+DeviceAllow=char-gpiochip rw

@@ -1,0 +1,17 @@
+JS8Core f609849, 4 of 4. The timing check before a subtraction used a
+transform twice as long as needed for the lags it reads.
+
+--- a/src/decoder/full_rate_timing.cpp
++++ b/src/decoder/full_rate_timing.cpp
+@@ -138,8 +138,9 @@
+     if (nominal_hi - nominal_lo < std::max(16, block_samples / 4)) continue;
+ 
+     int const audio_window = block_samples + 2 * radius;
+-    std::size_t const fft_size = next_power_of_two(
+-        static_cast<std::size_t>(2 * block_samples + 2 * radius - 1));
++    // Only lags 0 to 2 * radius are read below. A transform as long as the
++    // audio window is enough for those: what wraps round lands before them.
++    std::size_t const fft_size = next_power_of_two(static_cast<std::size_t>(audio_window));
+     if (fft_size == 0 || fft_size > (std::size_t{1} << 22)) {
+       result.budget_exhausted = true;
+       return finish();

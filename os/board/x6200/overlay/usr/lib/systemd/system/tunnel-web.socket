@@ -1,0 +1,8 @@
+[Unit]
+Description=Tunnel opening: in to the web server
+JoinsNamespaceOf=tunnel.service
+PartOf=tunnel.service
+
+[Socket]
+PrivateNetwork=yes
+ListenStream=127.0.0.1:8081

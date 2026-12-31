@@ -1,0 +1,13 @@
+LIBACARS_VERSION = 2.2.3
+LIBACARS_SITE = $(call github,szpajder,libacars,v$(LIBACARS_VERSION))
+LIBACARS_LICENSE = MIT
+LIBACARS_LICENSE_FILES = LICENSE.md
+LIBACARS_INSTALL_STAGING = YES
+LIBACARS_CONF_OPTS = -DZLIB=OFF -DLIBXML2=OFF -DJANSSON=OFF
+
+define LIBACARS_REMOVE_EXAMPLES
+	rm -f $(addprefix $(TARGET_DIR)/usr/bin/,adsc_get_position cpdlc_get_position decode_acars_apps)
+endef
+LIBACARS_POST_INSTALL_TARGET_HOOKS += LIBACARS_REMOVE_EXAMPLES
+
+$(eval $(cmake-package))

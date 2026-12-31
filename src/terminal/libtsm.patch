@@ -1,0 +1,120 @@
+What we change in libtsm 4.8.1, and why. noise_test tries each of these.
+
+tsm-vte.c
+- ESC [ 12 l has a terminal write what you type on its screen itself. That would show a password. And as it goes the same
+  way as what programs write, a key could finish a question that a file had left half asked: the answer went to the shell
+  as if typed. No program we know needs it, so it's gone.
+- The byte that shows that a letter is broken still counts itself. Without this, a new line after an accent in an old
+  Latin-1 file is swallowed.
+- ESC ) 0 is only for terminals with 8 bits. In UTF-8 it turned every accented letter into a piece of a frame. This is
+  libtsm's own fix from after 4.8.1.
+
+tsm-screen.c
+- With fewer rows, lines go up only as far as the cursor needs. They all went, so a nearly empty screen became empty.
+- When that happens while vi or less has the screen, the lines from before go up when they're back. The last ones, with
+  the command line, were lost.
+- A wide sign put into a screen of one column wrote outside the memory (their pull request 84).
+
+--- a/src/tsm/libtsm-int.h
++++ b/src/tsm/libtsm-int.h
+@@ -147,6 +147,7 @@
+ 	 * bigger than size_x if new-line is pending */
+ 	unsigned int cursor_x;			/* current cursor x-pos */
+ 	unsigned int cursor_y;			/* current cursor y-pos */
++	unsigned int main_cursor_y;		/* and of the main lines, while the others show */
+ 
+ 	enum tsm_screen_cursor_style cstyle;	/* cursor shape */
+ 	uint32_t blinking_rate_ms;				/* cursor blinking rate */
+--- a/src/tsm/tsm-screen.c
++++ b/src/tsm/tsm-screen.c
+@@ -384,7 +384,7 @@
+ 	line = con->lines[y];
+ 
+ 	if ((con->flags & TSM_SCREEN_INSERT_MODE) &&
+-	    (int)x < ((int)con->size_x - len)) {
++	    x + len < con->size_x) {
+ 		line->age = con->age_cnt;
+ 		memmove(&line->cells[x + len], &line->cells[x],
+ 			sizeof(struct cell) * (con->size_x - len - x));
+@@ -696,20 +696,10 @@
+ 	/* scroll buffer if screen height shrinks */
+ 	if (y < con->size_y) {
+ 		diff = con->size_y - y;
+-		if (shl_dlist_empty(&con->sb.list) || (con->flags & TSM_SCREEN_ALTERNATE)) {
+-			/* If there is nothing in the scrollback buffer,
+-			 * Only scroll up if the cursor would go off-screen */
+-			if (con->cursor_y >= y) {
+-				diff = con->cursor_y - y + 1;
+-				tsm_screen_scroll_up(con, diff);
+-				move_cursor(con, con->cursor_x, y - 1);
+-			}
+-		} else {
++		if (con->cursor_y >= y) {
++			diff = con->cursor_y - y + 1;
+ 			tsm_screen_scroll_up(con, diff);
+-			if (con->cursor_y > diff)
+-				move_cursor(con, con->cursor_x, con->cursor_y - diff);
+-			else
+-			 	move_cursor(con, con->cursor_x, 0);
++			move_cursor(con, con->cursor_x, y - 1);
+ 		}
+ 	} else if (y > con->size_y) {
+ 		diff = y - con->size_y;
+@@ -990,6 +980,7 @@
+ 	if (!(old & TSM_SCREEN_ALTERNATE) && (flags & TSM_SCREEN_ALTERNATE)) {
+ 		con->age = con->age_cnt;
+ 		con->lines = con->alt_lines;
++		con->main_cursor_y = con->cursor_y;
+ 		tsm_screen_selection_reset(con);
+ 		reset_scrollback_position(con);
+ 
+@@ -1026,6 +1017,12 @@
+ 		con->lines = con->main_lines;
+ 		tsm_screen_selection_reset(con);
+ 		reset_scrollback_position(con);
++		if (con->main_cursor_y >= con->size_y) {
++			con->margin_top = 0;
++			con->margin_bottom = con->main_cursor_y;
++			screen_scroll_up(con, con->main_cursor_y + 1 - con->size_y);
++			con->margin_bottom = con->size_y - 1;
++		}
+ 	}
+ 
+ 	if ((old & TSM_SCREEN_HIDE_CURSOR) &&
+--- a/src/tsm/tsm-vte.c
++++ b/src/tsm/tsm-vte.c
+@@ -755,13 +755,6 @@
+ 	}
+ #endif
+ 
+-	/* in local echo mode, directly parse the data again */
+-	if (!vte->parse_cnt && !(vte->flags & TSM_VTE_FLAG_SEND_RECEIVE_MODE)) {
+-		if (vte->flags & TSM_VTE_FLAG_PREPEND_ESCAPE)
+-			tsm_vte_input(vte, "\e", 1);
+-		tsm_vte_input(vte, u8, len);
+-	}
+-
+ 	if (vte->flags & TSM_VTE_FLAG_PREPEND_ESCAPE)
+ 		vte->write_cb(vte, "\e", 1, vte->data);
+ 	vte->write_cb(vte, u8, len, vte->data);
+@@ -2213,6 +2206,8 @@
+ 		}
+ 		break;
+ 	case 161 ... 254:
++		if (!(vte->flags & TSM_VTE_FLAG_8BIT_MODE))
++			break;
+ 		if (vte->grt) {
+ 			val = (**vte->grt)[val - 160];
+ 			vte->grt = NULL;
+@@ -2791,6 +2786,11 @@
+ 			    state == TSM_UTF8_REJECT) {
+ 				ucs4 = tsm_utf8_mach_get(vte->mach);
+ 				parse_data(vte, ucs4);
++				/* C0, C1 and F8 to FF are wrong by themselves */
++				if (state == TSM_UTF8_REJECT &&
++				    (uint8_t)u8[i] < 0xf8 &&
++				    ((uint8_t)u8[i] & 0xfe) != 0xc0)
++					--i;
+ 			}
+ 		}
+ 	}

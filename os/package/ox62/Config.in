@@ -1,0 +1,5 @@
+config BR2_PACKAGE_OX62
+	bool "ox62"
+	depends on BR2_PACKAGE_SYSTEMD
+	help
+	  The OX62 programs and their services, from this repository.

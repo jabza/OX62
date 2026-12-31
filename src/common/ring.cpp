@@ -36,6 +36,22 @@ size_t slot_size(uint32_t points) {
 Slot* slot(void* map, const Head& h, uint64_t number) {
     return reinterpret_cast<Slot*>(static_cast<char*>(map) + sizeof(Head) + (number % h.lines) * h.line_size);
 }
+
+// A writer that crashed left its file open, and its readers would wait for the next line in it for ever.
+void close_old(const std::string& path) {
+    const int fd = ::open(path.c_str(), O_RDWR | O_CLOEXEC);
+    if (fd < 0) return;
+    struct stat st {};
+    if (::fstat(fd, &st) == 0 && static_cast<size_t>(st.st_size) > sizeof(Head)) {
+        void* map = ::mmap(nullptr, sizeof(Head), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+        if (map != MAP_FAILED) {
+            auto* h = static_cast<Head*>(map);
+            if (h->magic == magic) h->closed.store(1);
+            ::munmap(map, sizeof(Head));
+        }
+    }
+    ::close(fd);
+}
 }  // namespace
 
 RingWriter::RingWriter(const std::string& path, uint32_t points, uint32_t lines) {
@@ -54,6 +70,7 @@ RingWriter::RingWriter(const std::string& path, uint32_t points, uint32_t lines)
     const int e = errno;
     ::close(fd);
     if (map_ == MAP_FAILED) throw std::system_error(e, std::generic_category(), "mmap");
+    close_old(path);
     auto* h = new (map_) Head{magic, points, lines, static_cast<uint32_t>(slot_size(points)), {}, {}};
     h->newest.store(0);
     std::filesystem::rename(fresh, path);

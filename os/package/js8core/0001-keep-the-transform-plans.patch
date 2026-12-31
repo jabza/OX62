@@ -1,0 +1,252 @@
+JS8Core f609849, 1 of 4. Every file uses one header for its Fourier transforms.
+full_rate_timing.cpp had pocketfft without its plan store, so it worked the
+twiddle factors out for each of the three transforms of each block of each
+subtraction. legacy_decoder.cpp had a store of 1,000,000 places: 24 MB on a
+32-bit processor, for fewer than 40 lengths. Now both keep up to 64.
+With -DJS8CORE_FFTW the transforms go to FFTW (link with -lfftw3f).
+
+--- a/src/decoder/full_rate_timing.cpp
++++ b/src/decoder/full_rate_timing.cpp
+@@ -8,16 +8,11 @@
+ #include <limits>
+ #include <vector>
+ 
+-#include "pocketfft/pocketfft_hdronly.h"
++#include "transform.hpp"
+ 
+ namespace js8core::decoder {
+ namespace {
+ 
+-using shape_t = std::vector<std::size_t>;
+-using stride_t = std::vector<std::ptrdiff_t>;
+-
+-constexpr std::ptrdiff_t kComplexStride =
+-    static_cast<std::ptrdiff_t>(sizeof(std::complex<float>));
+ constexpr double kTiny = 1.0e-18;
+ 
+ std::size_t next_power_of_two(std::size_t value) {
+@@ -63,10 +58,7 @@
+ }
+ 
+ void transform(std::vector<std::complex<float>>& data, std::size_t size, bool forward) {
+-  shape_t const shape{size};
+-  stride_t const stride{kComplexStride};
+-  pocketfft::c2c<float>(shape, stride, stride, shape_t{0}, forward, data.data(),
+-                        data.data(), 1.0f, 1);
++  transform_complex(size, forward, data.data());
+ }
+ 
+ }  // namespace
+--- a/src/decoder/legacy_decoder.cpp
++++ b/src/decoder/legacy_decoder.cpp
+@@ -19,8 +19,6 @@
+ #include <vector>
+ 
+ #include <Eigen/Dense>
+-#define POCKETFFT_CACHE_SIZE 1000000
+-#include "pocketfft/pocketfft_hdronly.h"
+ 
+ #include "js8core/compat/numbers.hpp"
+ #include "js8core/protocol/constants.hpp"
+@@ -42,6 +40,7 @@
+ #include "symbol_tracking.hpp"
+ #include "timing_peaks.hpp"
+ #include "tracked_reference.hpp"
++#include "transform.hpp"
+ 
+ namespace js8core {
+ 
+@@ -97,12 +96,6 @@
+   return params;
+ }
+ 
+-using shape_t = std::vector<std::size_t>;
+-using stride_t = std::vector<std::ptrdiff_t>;
+-
+-constexpr std::ptrdiff_t kComplexStride =
+-    static_cast<std::ptrdiff_t>(sizeof(std::complex<float>));
+-constexpr std::ptrdiff_t kFloatStride = static_cast<std::ptrdiff_t>(sizeof(float));
+ constexpr std::complex<float> kZero{0.0f, 0.0f};
+ 
+ struct RetryBudget {
+@@ -591,10 +584,8 @@
+   }
+ 
+   // Pair a pre-normalized frequency response with an unscaled inverse FFT.
+-  pocketfft::c2c<float>(shape_t{static_cast<std::size_t>(Mode::nmax)},
+-                        stride_t{kComplexStride}, stride_t{kComplexStride},
+-                        shape_t{0}, true, subtract_filter_.data(),
+-                        subtract_filter_.data(), 1.0f / Mode::nmax, 1);
++  decoder::transform_complex(Mode::nmax, true, subtract_filter_.data());
++  for (auto& bin : subtract_filter_) bin *= 1.0f / Mode::nmax;
+ }
+ 
+ // Submode-dependent ordinary subtraction filter policy. The disabled path
+@@ -630,10 +621,7 @@
+   std::fill(baseband_input_.begin(), baseband_input_.end(), 0.0f);
+   std::copy(samples_.begin(), samples_.end(), baseband_input_.begin());
+ 
+-  pocketfft::r2c<float>(shape_t{static_cast<std::size_t>(Mode::ds_fft_span)},
+-                        stride_t{kFloatStride}, stride_t{kComplexStride},
+-                        shape_t{0}, true, baseband_input_.data(),
+-                        baseband_spectrum_.data(), 1.0f, 1);
++  decoder::transform_real(Mode::ds_fft_span, baseband_input_.data(), baseband_spectrum_.data());
+   baseband_current_ = true;
+ }
+ 
+@@ -675,10 +663,7 @@
+   // already accounts for the input/output FFT lengths. Applying pocketfft's
+   // optional 1/N factor here as well attenuates the channel twice, collapsing
+   // every decoded SNR to its -60 dB reporting floor.
+-  pocketfft::c2c<float>(shape_t{static_cast<std::size_t>(Mode::ds_fft_out)},
+-                        stride_t{kComplexStride}, stride_t{kComplexStride},
+-                        shape_t{0}, false, channel_.data(), channel_.data(),
+-                        1.0f, 1);
++  decoder::transform_complex(Mode::ds_fft_out, false, channel_.data());
+ 
+   float const scale =
+       1.0f / std::sqrt(static_cast<float>(Mode::ds_fft_span) * Mode::ds_fft_out);
+@@ -811,10 +796,7 @@
+           samples_[static_cast<std::size_t>(start + i)] * window_[static_cast<std::size_t>(i)];
+     }
+ 
+-    pocketfft::r2c<float>(shape_t{static_cast<std::size_t>(Mode::fft_span)},
+-                          stride_t{kFloatStride}, stride_t{kComplexStride},
+-                          shape_t{0}, true, windowed_.data(), spectrum_.data(),
+-                          1.0f, 1);
++    decoder::transform_real(Mode::fft_span, windowed_.data(), spectrum_.data());
+ 
+     for (int i = 0; i < Mode::nsps; ++i) {
+       float const power = std::norm(spectrum_[static_cast<std::size_t>(i)]);
+@@ -1154,10 +1136,7 @@
+ 
+   std::array<std::array<float, kChannelSymbols>, kToneRows> tone_power{};
+   auto transform_symbol = [&] {
+-    pocketfft::c2c<float>(shape_t{static_cast<std::size_t>(Mode::downsample_sps)},
+-                          stride_t{kComplexStride}, stride_t{kComplexStride},
+-                          shape_t{0}, true, symbol_fft_.data(),
+-                          symbol_fft_.data(), 1.0f, 1);
++    decoder::transform_complex(Mode::downsample_sps, true, symbol_fft_.data());
+   };
+   auto store_magnitudes = [&](int symbol) {
+     for (int row = 0; row < kToneRows; ++row)
+@@ -1847,10 +1826,7 @@
+   std::fill(subtract_work_.begin() + static_cast<std::ptrdiff_t>(count),
+             subtract_work_.end(), kZero);
+ 
+-  pocketfft::c2c<float>(shape_t{static_cast<std::size_t>(Mode::nmax)},
+-                        stride_t{kComplexStride}, stride_t{kComplexStride},
+-                        shape_t{0}, true, subtract_work_.data(),
+-                        subtract_work_.data(), 1.0f, 1);
++  decoder::transform_complex(Mode::nmax, true, subtract_work_.data());
+ 
+   for (std::size_t i = 0; i < subtract_work_.size(); ++i) {
+     subtract_work_[i] *= subtract_filter_[i];
+@@ -1860,10 +1836,7 @@
+   // 1/N when it is constructed. As with FFTW_BACKWARD, the inverse here is
+   // unscaled; normalizing again would leave only 1/N of the cancellation
+   // signal and mask weaker stations during later decode passes.
+-  pocketfft::c2c<float>(shape_t{static_cast<std::size_t>(Mode::nmax)},
+-                        stride_t{kComplexStride}, stride_t{kComplexStride},
+-                        shape_t{0}, false, subtract_work_.data(),
+-                        subtract_work_.data(), 1.0f, 1);
++  decoder::transform_complex(Mode::nmax, false, subtract_work_.data());
+ 
+   auto const fixed_sample = [&](std::size_t i) {
+     return samples_[signal_start + i] -
+--- a/src/decoder/transform.hpp
++++ b/src/decoder/transform.hpp
+@@ -0,0 +1,93 @@
++#pragma once
++
++#include <complex>
++#include <cstddef>
++
++// One place for the decoder's Fourier transforms, so that every file keeps its
++// plans. Before, full_rate_timing.cpp included pocketfft without a cache size
++// and worked its twiddle factors out again for every single transform.
++// Both directions are unscaled, as FFTW's. In and out may be the same array.
++
++#if defined(JS8CORE_FFTW)
++
++#include <array>
++#include <mutex>
++
++#include <fftw3.h>
++
++namespace js8core::decoder {
++
++enum class TransformKind : unsigned char { Forward, Backward, Real };
++
++// Planned with FFTW_ESTIMATE: nothing is timed, so the plan, and with it every
++// digit of the result, is the same at every start.
++inline fftwf_plan transform_plan(TransformKind kind, int size, void const* in, void* out) {
++  struct Kept {
++    TransformKind kind;
++    int size, in_align, out_align;
++    bool in_place;
++    fftwf_plan plan;
++  };
++  static std::mutex mutex;
++  static std::array<Kept, 128> kept{};
++  static std::size_t count = 0;
++
++  auto* const source = static_cast<float*>(const_cast<void*>(in));
++  auto* const target = static_cast<fftwf_complex*>(out);
++  Kept wanted{kind, size, fftwf_alignment_of(source),
++              fftwf_alignment_of(reinterpret_cast<float*>(target)), in == out, nullptr};
++  std::lock_guard<std::mutex> lock(mutex);
++  for (std::size_t i = 0; i < count; ++i) {
++    auto const& k = kept[i];
++    if (k.kind == kind && k.size == size && k.in_place == wanted.in_place &&
++        k.in_align == wanted.in_align && k.out_align == wanted.out_align) return k.plan;
++  }
++  wanted.plan = kind == TransformKind::Real
++      ? fftwf_plan_dft_r2c_1d(size, source, target, FFTW_ESTIMATE | FFTW_PRESERVE_INPUT)
++      : fftwf_plan_dft_1d(size, reinterpret_cast<fftwf_complex*>(source), target,
++                          kind == TransformKind::Forward ? FFTW_FORWARD : FFTW_BACKWARD,
++                          FFTW_ESTIMATE);
++  // Four speeds need fewer than 50 plans, so the table never fills up.
++  if (count < kept.size()) kept[count++] = wanted;
++  return wanted.plan;
++}
++
++inline void transform_complex(std::size_t size, bool forward, std::complex<float>* data) {
++  auto* const p = reinterpret_cast<fftwf_complex*>(data);
++  fftwf_execute_dft(transform_plan(forward ? TransformKind::Forward : TransformKind::Backward,
++                                   static_cast<int>(size), data, data), p, p);
++}
++
++inline void transform_real(std::size_t size, float const* in, std::complex<float>* out) {
++  fftwf_execute_dft_r2c(transform_plan(TransformKind::Real, static_cast<int>(size), in, out),
++                        const_cast<float*>(in), reinterpret_cast<fftwf_complex*>(out));
++}
++
++}  // namespace js8core::decoder
++
++#else
++
++// 64 lengths are more than the four speeds need. The million places used
++// before took 24 MB on a 32-bit processor and were all looked through for
++// every new length.
++#define POCKETFFT_CACHE_SIZE 64
++#include "pocketfft/pocketfft_hdronly.h"
++
++namespace js8core::decoder {
++
++inline void transform_complex(std::size_t size, bool forward, std::complex<float>* data) {
++  pocketfft::stride_t const stride{static_cast<std::ptrdiff_t>(sizeof(std::complex<float>))};
++  pocketfft::c2c<float>(pocketfft::shape_t{size}, stride, stride, pocketfft::shape_t{0}, forward,
++                        data, data, 1.0f, 1);
++}
++
++inline void transform_real(std::size_t size, float const* in, std::complex<float>* out) {
++  pocketfft::r2c<float>(pocketfft::shape_t{size},
++                        pocketfft::stride_t{static_cast<std::ptrdiff_t>(sizeof(float))},
++                        pocketfft::stride_t{static_cast<std::ptrdiff_t>(sizeof(std::complex<float>))},
++                        pocketfft::shape_t{0}, true, in, out, 1.0f, 1);
++}
++
++}  // namespace js8core::decoder
++
++#endif

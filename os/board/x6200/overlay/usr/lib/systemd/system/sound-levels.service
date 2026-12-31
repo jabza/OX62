@@ -1,0 +1,14 @@
+[Unit]
+Description=Sets the sound card up for the radio chip
+Wants=dev-snd-controlC0.device
+After=dev-snd-controlC0.device
+Before=pipewire.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+StandardInput=file:/usr/share/ox62/sound-levels
+ExecStart=-/usr/bin/amixer -q -c 0 -s
+
+[Install]
+RequiredBy=pipewire.service

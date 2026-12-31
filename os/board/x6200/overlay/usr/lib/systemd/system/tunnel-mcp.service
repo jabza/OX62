@@ -1,0 +1,8 @@
+[Unit]
+Description=Tunnel opening: in to MCP
+PartOf=tunnel.service
+
+[Service]
+DynamicUser=yes
+SupplementaryGroups=ox62
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --connections-max=12 /run/ox62/mcp-away

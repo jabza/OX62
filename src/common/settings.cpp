@@ -13,19 +13,22 @@ void Settings::take(const json& values) {
         all_[name] = value;
         changed.push_back(name);
     }
+    const size_t before = followers_.size();  // on() tells those that come while we are here
     if (!ready_) {
         ready_ = true;
         for (const auto& fn : std::exchange(waiting_, {})) fn();
     }
     for (const auto& name : changed)
-        for (size_t i = 0; i < followers_.size(); ++i)
+        for (size_t i = 0; i < before; ++i)
             if (name.starts_with(followers_[i].first)) followers_[i].second(name, all_[name]);
 }
 
 void Settings::on(const std::string& begins_with, std::function<void(const std::string&, const json&)> fn) {
-    if (ready_)
-        for (const auto& [name, value] : json(all_).items())
+    if (ready_) {
+        const json now = all_;  // fn may change them
+        for (const auto& [name, value] : now.items())
             if (name.starts_with(begins_with)) fn(name, value);
+    }
     followers_.emplace_back(begins_with, std::move(fn));
 }
 

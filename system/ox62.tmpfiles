@@ -1,0 +1,24 @@
+# The folders OX62 keeps things in. /data is a short name for /var/lib, on the part of the card that updates never touch.
+d /var/lib/ox62             0750 ox62-settings ox62
+# Pictures and recordings. The 2 gives every file to the group, so System can put them in a backup.
+d /var/lib/ox62/recordings  2770 ox62-sound    ox62
+d /var/lib/ox62/pictures    2770 ox62-digital  ox62
+d /var/lib/ox62/screenshots 2770 ox62-display  ox62
+d /var/lib/ox62/messages    0700 ox62-sound    ox62
+# Where Settings leaves its part of a backup for System, and System puts one that is brought back.
+d /var/lib/ox62/backup      0700 ox62-settings ox62
+d /var/lib/ox62/system      0700 root          root
+d /var/lib/ox62/updates     0700 root          root
+d /var/lib/ox62/firmware    0700 root          root
+d /var/lib/ox62/backups     0750 root          ox62
+d /var/lib/ox62/faults      0750 root          ox62
+# Settings put away for the other system copy, and whether this one still has to prove itself.
+d /var/lib/system-copies    0700 root          root
+d /var/lib/rauc             0700 root          root
+d /var/lib/NetworkManager/system-connections 0700 root root
+# Each service makes its own files here, and the 1 stops it from touching another's.
+d /run/ox62                 1770 root          ox62
+# What Settings remembers until the radio is switched off. In a folder of its own, so that nobody can put it there first.
+d /run/ox62/settings        0700 ox62-settings ox62
+# The radio chip's calibration as it was before Radio wrote anything. Radio writes it back, so nobody else may touch it.
+d /run/ox62/radio           0700 ox62-radio    ox62

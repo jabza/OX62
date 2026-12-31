@@ -1,0 +1,25 @@
+# What the radio never needs. Mostly things that systemd and NetworkManager do here.
+# CONFIG_ADDUSER is not set
+# CONFIG_CROND is not set
+# CONFIG_GETTY is not set
+# CONFIG_IFUP is not set
+# CONFIG_IFDOWN is not set
+# CONFIG_INETD is not set
+# CONFIG_INIT is not set
+# CONFIG_KLOGD is not set
+# CONFIG_LOGIN is not set
+# CONFIG_PASSWD is not set
+# CONFIG_START_STOP_DAEMON is not set
+# CONFIG_SU is not set
+# CONFIG_SULOGIN is not set
+# CONFIG_SYSLOGD is not set
+# CONFIG_TELNET is not set
+# CONFIG_TFTP is not set
+# CONFIG_UDHCPC is not set
+# CONFIG_VLOCK is not set
+# CONFIG_WATCHDOG is not set
+
+# For Terminal: letters beyond the English ones, and less notices when the text gets smaller.
+CONFIG_UNICODE_SUPPORT=y
+CONFIG_LAST_SUPPORTED_WCHAR=0
+CONFIG_FEATURE_LESS_WINCH=y

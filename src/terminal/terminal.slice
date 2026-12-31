@@ -1,0 +1,8 @@
+[Unit]
+Description=Everything the user ox62 runs
+
+# For all of it together, so that no script can hold up the radio.
+[Slice]
+MemoryMax=256M
+TasksMax=64
+CPUWeight=idle

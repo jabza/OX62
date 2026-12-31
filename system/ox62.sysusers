@@ -1,0 +1,16 @@
+# One user for each service, so that what a service may do can be said about it alone.
+# The numbers are fixed: the Data area outlives the system, and a new version has to find its own files there.
+g ox62          900
+u ox62-settings 901:900 "Settings"
+u ox62-radio    902:900 "Radio"
+u ox62-display  903:900 "Display"
+u ox62-stations 904:900 "Station names"
+u ox62-digital  905:900 "Digital modes"
+u ox62-morse    906:900 "Morse"
+u ox62-scanner  907:900 "Scanner"
+u ox62-usb      908:900 "USB cable"
+u ox62-web      910:900 "Web server"
+u ox62-mcp      911:900 "MCP"
+u ox62-sound    912:900 "Sound"
+u ox62-antenna  913:900 "Antenna check"
+u ox62-online   914:900 "Internet and beacons"

@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+// Only the startup code needs this, Linux doesn't.
+
+#include "sunxi-u-boot.dtsi"
+
+/ {
+	/*
+	 * The VOL knob, pressed in. The front buttons are a grid of rows and columns, and the startup code pulls the column
+	 * down that this one is on (PE11, see start.env) before it reads the row.
+	 */
+	buttons {
+		compatible = "gpio-keys";
+
+		vol {
+			label = "VOL";
+			gpios = <&pio 6 8 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;	/* PG8 */
+			linux,code = <BTN_TRIGGER_HAPPY21>;
+		};
+	};
+};
+
+/* U-Boot's older list of this processor's parts counts interrupts differently, and U-Boot uses none. */
+&axp22x {
+	/delete-property/ interrupts;
+};
+
+/* A file with both stages in one. Our first stage is an older one, built apart, and genimage puts the two on the card. */
+&binman {
+	/delete-node/ u-boot-sunxi-with-spl;
+};

@@ -1,0 +1,43 @@
+cmake_minimum_required(VERSION 3.25)
+# This folder alone: cmake -S src/morse -B build
+if(NOT TARGET ox62-common)
+  project(ox62-morse LANGUAGES C CXX)
+  set(CMAKE_CXX_STANDARD 20)
+  if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE RelWithDebInfo)
+  endif()
+  add_compile_options(-Wall -Wextra)
+  find_package(Threads REQUIRED)
+  include(GNUInstallDirs)
+  add_library(ox62-common STATIC ../common/morse.cpp)
+  target_include_directories(ox62-common PUBLIC ..)
+  target_link_libraries(ox62-common PUBLIC Threads::Threads)
+  option(OX62_TESTS "Build the tests" ON)
+  enable_testing()
+endif()
+
+# DeepCW: only the network itself may take liberties with its numbers.
+add_library(ox62-deepcw STATIC deepcw/deepcw_model.c deepcw/deepcw_stream.c)
+target_include_directories(ox62-deepcw SYSTEM PUBLIC deepcw)
+target_compile_options(ox62-deepcw PRIVATE -w)
+set_source_files_properties(deepcw/deepcw_model.c PROPERTIES COMPILE_OPTIONS "-O3;-ffast-math")
+target_link_libraries(ox62-deepcw PUBLIC m)
+
+# What reads Morse from sound. The service that puts it on the bus is built on it.
+add_library(ox62-morse-lib STATIC callsigns.cpp deepcw_reader.cpp finder.cpp guard.cpp read_along.cpp read_along_thread.cpp)
+target_link_libraries(ox62-morse-lib PUBLIC ox62-common PRIVATE ox62-deepcw)
+
+install(FILES deepcw/narrow.bin DESTINATION ${CMAKE_INSTALL_DATADIR}/ox62 RENAME morse-narrow.bin)
+install(FILES deepcw/LICENSE-deepcw-MIT.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/ox62/licences)
+
+if(OX62_TESTS)
+  add_executable(callsigns_test callsigns_test.cpp)
+  target_include_directories(callsigns_test PRIVATE ../../tests)
+  target_link_libraries(callsigns_test PRIVATE ox62-morse-lib)
+  add_test(NAME callsigns_test COMMAND callsigns_test)
+  add_executable(read_along_test read_along_test.cpp)
+  target_include_directories(read_along_test PRIVATE ../../tests)
+  target_link_libraries(read_along_test PRIVATE ox62-morse-lib)
+  add_test(NAME read_along_test COMMAND read_along_test ${CMAKE_CURRENT_SOURCE_DIR}/deepcw/narrow.bin)
+  set_tests_properties(read_along_test PROPERTIES TIMEOUT 600)
+endif()

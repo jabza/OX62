@@ -1,0 +1,2127 @@
+{
+ "about": "OX62 theme tokens. Colours are RRGGBB; null: not drawn. Every place and size is the same in all themes: see ui-parts.md.",
+ "themes": [
+  "matrix",
+  "xiegu",
+  "1bit"
+ ],
+ "colours": {
+  "bg": {
+   "use": "behind Settings and first switch-on, inside a box you type in",
+   "matrix": "000300",
+   "xiegu": "000000",
+   "1bit": "efece2"
+  },
+  "panel": {
+   "use": "behind the spectrum, the frequency scale, lists, charts and maps",
+   "matrix": "000000",
+   "xiegu": "000000",
+   "1bit": "efece2"
+  },
+  "bar": {
+   "use": "the three top panels and the frequency bar, top of the fade",
+   "matrix": "051c0e",
+   "xiegu": "15191b",
+   "1bit": "efece2"
+  },
+  "bar_grad": {
+   "use": "the same, bottom of the fade",
+   "matrix": "020b05",
+   "xiegu": "0b0d0e",
+   "1bit": "efece2"
+  },
+  "bar_border": {
+   "use": "the frame of the three top panels",
+   "matrix": "0d4a20",
+   "xiegu": "66777b",
+   "1bit": "000000"
+  },
+  "strip_border": {
+   "use": "the frame of the frequency bar",
+   "matrix": "11602a",
+   "xiegu": "66777b",
+   "1bit": "000000"
+  },
+  "glint": {
+   "use": "the lit top edge of a panel",
+   "matrix": "00ff40",
+   "xiegu": "93a4a7",
+   "1bit": null
+  },
+  "row": {
+   "use": "a settings row, a tile, a key, a tile in first switch-on",
+   "matrix": "072a13",
+   "xiegu": "1a1e20",
+   "1bit": "efece2"
+  },
+  "row_border": {
+   "use": "its frame",
+   "matrix": "0b4a1e",
+   "xiegu": "4c5a60",
+   "1bit": "000000"
+  },
+  "dialog": {
+   "use": "a pop-up, a notice, the number pad, the ground of the apps menu; top of the fade of an app window",
+   "matrix": "020d06",
+   "xiegu": "101416",
+   "1bit": "efece2"
+  },
+  "dialog_grad": {
+   "use": "bottom of the fade of an app window",
+   "matrix": "010602",
+   "xiegu": "0b0d0e",
+   "1bit": "efece2"
+  },
+  "control_border": {
+   "use": "the frame of a pop-up, of a box you type in, of a switch",
+   "matrix": "1f9a48",
+   "xiegu": "8fa3a8",
+   "1bit": "000000"
+  },
+  "list_border": {
+   "use": "the frame of a list, a chart or a map",
+   "matrix": "06240f",
+   "xiegu": "32383b",
+   "1bit": "000000"
+  },
+  "dialog_border": {
+   "use": "the thin line after a heading",
+   "matrix": "11602a",
+   "xiegu": "4c5a60",
+   "1bit": "000000"
+  },
+  "veil": {
+   "use": "laid over the screen behind a pop-up, at veil_opa",
+   "matrix": "000500",
+   "xiegu": "000000",
+   "1bit": "efece2"
+  },
+  "sel_bg": {
+   "use": "the row, tile, key or button you are on (top of the fade on a button); NR, NB, DNF, SPL, RIT, XIT when on",
+   "matrix": "0b4a22",
+   "xiegu": "566669",
+   "1bit": "000000"
+  },
+  "sel_grad": {
+   "use": "bottom of the fade on a button",
+   "matrix": "063016",
+   "xiegu": "4c5c60",
+   "1bit": "000000"
+  },
+  "sel_border": {
+   "use": "its frame",
+   "matrix": "4dff7d",
+   "xiegu": "c9d6d8",
+   "1bit": "000000"
+  },
+  "sel_text": {
+   "use": "all text on it",
+   "matrix": "e4ffea",
+   "xiegu": "ffffff",
+   "1bit": "efece2"
+  },
+  "near_bg": {
+   "use": "the row in a list for where you are tuned; none: a dotted frame",
+   "matrix": "07301a",
+   "xiegu": "2b3437",
+   "1bit": null
+  },
+  "edited": {
+   "use": "frame and arrows while a turn of the knob changes the value",
+   "matrix": "ffc832",
+   "xiegu": "ffe04a",
+   "1bit": "000000"
+  },
+  "text": {
+   "use": "names, settings, the scale",
+   "matrix": "baf7c8",
+   "xiegu": "ffffff",
+   "1bit": "000000"
+  },
+  "text_value": {
+   "use": "the value that matters, titles, the station name",
+   "matrix": "e4ffea",
+   "xiegu": "ffffff",
+   "1bit": "000000"
+  },
+  "text_soft": {
+   "use": "first line of a button, the value of a setting",
+   "matrix": "86eaa2",
+   "xiegu": "c4d0d3",
+   "1bit": "000000"
+  },
+  "text_dim": {
+   "use": "help, status line, second words",
+   "matrix": "64c983",
+   "xiegu": "a9b8bc",
+   "1bit": "000000"
+  },
+  "text_mute": {
+   "use": "something that is off, and hints",
+   "matrix": "4cab6a",
+   "xiegu": "8fa3a8",
+   "1bit": "000000"
+  },
+  "text_head": {
+   "use": "the title of a screen, a heading row in a list",
+   "matrix": "3dff6e",
+   "xiegu": "00c832",
+   "1bit": "000000"
+  },
+  "accent": {
+   "use": "frequencies in a list, arrows, icons, the text cursor",
+   "matrix": "4dff7d",
+   "xiegu": "00c832",
+   "1bit": "000000"
+  },
+  "freq": {
+   "use": "the big frequency",
+   "matrix": "baf7c8",
+   "xiegu": "00c832",
+   "1bit": "000000"
+  },
+  "freq_step": {
+   "use": "the line under the digit the knob turns",
+   "matrix": "4dff7d",
+   "xiegu": "00c832",
+   "1bit": "000000"
+  },
+  "btn": {
+   "use": "a button, top of the fade",
+   "matrix": "04180b",
+   "xiegu": "1a1e20",
+   "1bit": "efece2"
+  },
+  "btn_grad": {
+   "use": "bottom of the fade; the whole ground of a button that cannot be used",
+   "matrix": "020c05",
+   "xiegu": "0b0d0e",
+   "1bit": "efece2"
+  },
+  "btn_border": {
+   "use": "its frame",
+   "matrix": "0f5226",
+   "xiegu": "32383b",
+   "1bit": "000000"
+  },
+  "btn_off_text": {
+   "use": "the text of a button or row that cannot be used now",
+   "matrix": "419d5e",
+   "xiegu": "748a93",
+   "1bit": "000000"
+  },
+  "btn_off_border": {
+   "use": "its frame",
+   "matrix": "08280f",
+   "xiegu": "1c2022",
+   "1bit": "000000"
+  },
+  "pill_on": {
+   "use": "the ground of a tag that is on",
+   "matrix": null,
+   "xiegu": "ffffff",
+   "1bit": "000000"
+  },
+  "pill_text": {
+   "use": "its text",
+   "matrix": "baf7c8",
+   "xiegu": "1c2429",
+   "1bit": "efece2"
+  },
+  "pill_off": {
+   "use": "the ground of a tag that is off",
+   "matrix": null,
+   "xiegu": "33424d",
+   "1bit": "efece2"
+  },
+  "pill_off_text": {
+   "use": "its text",
+   "matrix": "4cab6a",
+   "xiegu": "9bb1b6",
+   "1bit": "000000"
+  },
+  "pill_border": {
+   "use": "the frame of a tag",
+   "matrix": "0f5226",
+   "xiegu": null,
+   "1bit": "000000"
+  },
+  "icon_on": {
+   "use": "a small status icon that is on",
+   "matrix": "3dff6e",
+   "xiegu": "00c832",
+   "1bit": "000000"
+  },
+  "icon_off": {
+   "use": "one that is off",
+   "matrix": "257542",
+   "xiegu": "586a71",
+   "1bit": "000000"
+  },
+  "mode_bg": {
+   "use": "the mode box",
+   "matrix": "00c83a",
+   "xiegu": "5cc1ff",
+   "1bit": "000000"
+  },
+  "mode_border": {
+   "use": "its frame",
+   "matrix": "4dff7d",
+   "xiegu": "5cc1ff",
+   "1bit": "000000"
+  },
+  "mode_text": {
+   "use": "the mode",
+   "matrix": "001a06",
+   "xiegu": "06202e",
+   "1bit": "efece2"
+  },
+  "tx_bg": {
+   "use": "the RX and TX tags, a button that transmits or deletes",
+   "matrix": "c02c1e",
+   "xiegu": "c8321e",
+   "1bit": "000000"
+  },
+  "tx_text": {
+   "use": "text on it",
+   "matrix": "e4ffea",
+   "xiegu": "ffffff",
+   "1bit": "efece2"
+  },
+  "ok": {
+   "use": "good, on the air",
+   "matrix": "3dff6e",
+   "xiegu": "38ff38",
+   "1bit": "000000"
+  },
+  "warn": {
+   "use": "take care",
+   "matrix": "ffc832",
+   "xiegu": "ffe04a",
+   "1bit": "000000"
+  },
+  "err": {
+   "use": "wrong, transmitting",
+   "matrix": "ff3e2c",
+   "xiegu": "ff4a3a",
+   "1bit": "000000"
+  },
+  "info": {
+   "use": "news",
+   "matrix": "5ae0c8",
+   "xiegu": "5cc1ff",
+   "1bit": "000000"
+  },
+  "air_off": {
+   "use": "the mark of a station not on the air",
+   "matrix": "808080",
+   "xiegu": "808080",
+   "1bit": "000000"
+  },
+  "strength_on": {
+   "use": "a strength bar",
+   "matrix": "3dff6e",
+   "xiegu": "00c832",
+   "1bit": "000000"
+  },
+  "strength_off": {
+   "use": "a strength bar not reached",
+   "matrix": "17552e",
+   "xiegu": "39474c",
+   "1bit": "000000"
+  },
+  "switch_bg": {
+   "use": "a switch that is off",
+   "matrix": "0b3218",
+   "xiegu": "1a1e20",
+   "1bit": "efece2"
+  },
+  "switch_off": {
+   "use": "its knob when off",
+   "matrix": "3f9a5a",
+   "xiegu": "8fa3a8",
+   "1bit": "000000"
+  },
+  "switch_on": {
+   "use": "a switch that is on",
+   "matrix": "4dff7d",
+   "xiegu": "00c832",
+   "1bit": "000000"
+  },
+  "switch_on_knob": {
+   "use": "its knob when on",
+   "matrix": "001a06",
+   "xiegu": "000000",
+   "1bit": "efece2"
+  },
+  "track": {
+   "use": "the part of a slider or progress bar not reached",
+   "matrix": "0b3218",
+   "xiegu": "33424d",
+   "1bit": "efece2"
+  },
+  "track_line": {
+   "use": "its thin frame, and the middle mark",
+   "matrix": "0f5226",
+   "xiegu": "4c5a60",
+   "1bit": "000000"
+  },
+  "fill": {
+   "use": "the part reached",
+   "matrix": "00c83a",
+   "xiegu": "4f9dff",
+   "1bit": "000000"
+  },
+  "knob": {
+   "use": "the knob of a slider",
+   "matrix": "e4ffea",
+   "xiegu": "ffffff",
+   "1bit": "000000"
+  },
+  "meter_first": {
+   "use": "the first lit block of the signal meter",
+   "matrix": "006e28",
+   "xiegu": "4f9dff",
+   "1bit": "000000"
+  },
+  "meter_last": {
+   "use": "the last one before S9; the blocks between are mixed",
+   "matrix": "00dc37",
+   "xiegu": "4f9dff",
+   "1bit": "000000"
+  },
+  "meter_over": {
+   "use": "blocks and numbers above S9",
+   "matrix": "ff3e2c",
+   "xiegu": "ff4a3a",
+   "1bit": "000000"
+  },
+  "needle_over": {
+   "use": "the needle meter above S9: arc, marks, +20 and +40 (the same red as the bars)",
+   "matrix": "ff3e2c",
+   "xiegu": "ff4a3a",
+   "1bit": "000000"
+  },
+  "meter_tip": {
+   "use": "the last lit block, the needle",
+   "matrix": "c8ffc8",
+   "xiegu": "ffffff",
+   "1bit": "000000"
+  },
+  "meter_peak": {
+   "use": "the strongest recent signal: a block, or the small triangle under the arc",
+   "matrix": "e4ffea",
+   "xiegu": "ffffff",
+   "1bit": "000000"
+  },
+  "meter_unlit": {
+   "use": "a block not reached",
+   "matrix": "0b3218",
+   "xiegu": "39474c",
+   "1bit": null
+  },
+  "meter_weak": {
+   "use": "the frame round the blocks",
+   "matrix": "17552e",
+   "xiegu": "4c5a60",
+   "1bit": "000000"
+  },
+  "trace": {
+   "use": "the spectrum line, a chart line",
+   "matrix": "7dff9e",
+   "xiegu": "38ff38",
+   "1bit": "000000"
+  },
+  "trace_top": {
+   "use": "the fill under it, top",
+   "matrix": "4dff7d",
+   "xiegu": "00ff00",
+   "1bit": null
+  },
+  "trace_bottom": {
+   "use": "the fill under it, bottom",
+   "matrix": "083c1a",
+   "xiegu": "00ff00",
+   "1bit": null
+  },
+  "peak_line": {
+   "use": "the held peaks behind the line",
+   "matrix": "2f7a45",
+   "xiegu": "8fa3a8",
+   "1bit": "000000"
+  },
+  "grid": {
+   "use": "grid lines in the spectrum, a chart or a map",
+   "matrix": "0d4a20",
+   "xiegu": "39474c",
+   "1bit": "000000"
+  },
+  "vfo_line": {
+   "use": "the red line where you are tuned",
+   "matrix": "ff3e2c",
+   "xiegu": "ff4a1c",
+   "1bit": "000000"
+  },
+  "shade": {
+   "use": "the shade of the filter, at shade_opa",
+   "matrix": "ff3e2c",
+   "xiegu": "ffff00",
+   "1bit": null
+  },
+  "bp_cw": {
+   "use": "band strip: Morse",
+   "matrix": "12806e",
+   "xiegu": "0f7a70",
+   "1bit": "efece2"
+  },
+  "bp_dig": {
+   "use": "band strip: digital",
+   "matrix": "66740c",
+   "xiegu": "66700c",
+   "1bit": "efece2"
+  },
+  "bp_ssb": {
+   "use": "band strip: voice",
+   "matrix": "0f7a32",
+   "xiegu": "137a35",
+   "1bit": "efece2"
+  },
+  "bp_bcn": {
+   "use": "band strip: beacons",
+   "matrix": "5b6b74",
+   "xiegu": "5b6b74",
+   "1bit": "000000"
+  },
+  "bp_text": {
+   "use": "the letters on the strip",
+   "matrix": "e4ffea",
+   "xiegu": "ffffff",
+   "1bit": "000000"
+  },
+  "d3_wall": {
+   "use": "3D: the box the picture stands in",
+   "matrix": "0b3218",
+   "xiegu": "33424d",
+   "1bit": "000000"
+  },
+  "d3_ramp": {
+   "use": "3D: the ridges, by strength from black to nearly white; none: the waterfall colours",
+   "matrix": "10e048",
+   "xiegu": null,
+   "1bit": null
+  },
+  "d3_trace": {
+   "use": "3D: the newest trace, at the front",
+   "matrix": "c8ffc8",
+   "xiegu": "ffffff",
+   "1bit": "000000"
+  },
+  "saver": {
+   "use": "the falling letters; in 1-bit paper on ink, as in OpenX6X00",
+   "matrix": "00ff40",
+   "xiegu": "00c832",
+   "1bit": "efece2"
+  },
+  "saver_head": {
+   "use": "the first letter of each column",
+   "matrix": "c8ffc8",
+   "xiegu": "ffffff",
+   "1bit": "efece2"
+  }
+ },
+ "edges": {
+  "border": {
+   "use": "every frame, in pixels",
+   "matrix": 1,
+   "xiegu": 1,
+   "1bit": 1
+  },
+  "chosen_border": {
+   "use": "frame of what is chosen; in 1-bit the whole box is turned to ink instead",
+   "matrix": 2,
+   "xiegu": 2,
+   "1bit": 0
+  },
+  "edit_border": {
+   "use": "frame while the knob changes the value; in 1-bit the box goes back to paper with this frame",
+   "matrix": 2,
+   "xiegu": 2,
+   "1bit": 3
+  },
+  "radius_panel": {
+   "use": "the top panels and the frequency bar",
+   "matrix": 3,
+   "xiegu": 6,
+   "1bit": 0
+  },
+  "radius_tag": {
+   "use": "tags, the mode box",
+   "matrix": 3,
+   "xiegu": 2,
+   "1bit": 0
+  },
+  "radius_button": {
+   "use": "the five buttons, the Volume and Zoom boxes",
+   "matrix": 3,
+   "xiegu": 3,
+   "1bit": 0
+  },
+  "radius_row": {
+   "use": "settings rows, tiles, keys",
+   "matrix": 8,
+   "xiegu": 6,
+   "1bit": 0
+  },
+  "radius_card": {
+   "use": "pop-ups, the number pad, notices",
+   "matrix": 12,
+   "xiegu": 8,
+   "1bit": 0
+  },
+  "fade": {
+   "use": "1: top and bottom colours are blended; 0: the first colour only",
+   "matrix": 1,
+   "xiegu": 1,
+   "1bit": 0
+  },
+  "scan_lines": {
+   "use": "every second line of panels and buttons is this many percent darker",
+   "matrix": 27,
+   "xiegu": 0,
+   "1bit": 0
+  },
+  "glint": {
+   "use": "1: the top left edge of a panel is lit",
+   "matrix": 1,
+   "xiegu": 0,
+   "1bit": 0
+  },
+  "shade_opa": {
+   "use": "percent; in 1-bit one dot in eight",
+   "matrix": 30,
+   "xiegu": 25,
+   "1bit": 12
+  },
+  "veil_opa": {
+   "use": "percent; in 1-bit every second dot turns to paper",
+   "matrix": 60,
+   "xiegu": 60,
+   "1bit": 50
+  },
+  "knob_box_opa": {
+   "use": "percent, the Volume and Zoom boxes over the picture",
+   "matrix": 84,
+   "xiegu": 84,
+   "1bit": 100
+  },
+  "rain_behind": {
+   "use": "1: a faint standing rain behind the spectrum",
+   "matrix": 1,
+   "xiegu": 0,
+   "1bit": 0
+  }
+ },
+ "fonts": {
+  "scale": {
+   "use": "the numbers under the signal meter, on charts and maps",
+   "matrix": {
+    "font": "ox_matrix_12",
+    "file": "ShareTechMono-Regular.ttf",
+    "px": 12,
+    "line_height": 14,
+    "base_line": 3,
+    "capital": 8,
+    "digit": 7
+   },
+   "xiegu": {
+    "font": "ox_xiegu_12",
+    "file": "Ubuntu-Regular.ttf",
+    "px": 12,
+    "line_height": 16,
+    "base_line": 3,
+    "capital": 9,
+    "digit": 7
+   },
+   "1bit": {
+    "font": "ox_1bit_12",
+    "file": "ter-u12b.bdf",
+    "px": 12,
+    "line_height": 12,
+    "base_line": 2,
+    "capital": 8,
+    "digit": 6
+   }
+  },
+  "strip": {
+   "use": "the band strip",
+   "matrix": {
+    "font": "ox_matrix_14",
+    "file": "ShareTechMono-Regular.ttf",
+    "px": 14,
+    "line_height": 16,
+    "base_line": 4,
+    "capital": 10,
+    "digit": 8
+   },
+   "xiegu": {
+    "font": "ox_xiegu_bold_12",
+    "file": "Ubuntu-Bold.ttf",
+    "px": 12,
+    "line_height": 17,
+    "base_line": 4,
+    "capital": 9,
+    "digit": 7
+   },
+   "1bit": {
+    "font": "ox_1bit_14",
+    "file": "ter-u14b.bdf",
+    "px": 14,
+    "line_height": 14,
+    "base_line": 2,
+    "capital": 10,
+    "digit": 8
+   }
+  },
+  "note": {
+   "use": "second line of a tile, words on a chart or a map",
+   "matrix": {
+    "font": "ox_matrix_14",
+    "file": "ShareTechMono-Regular.ttf",
+    "px": 14,
+    "line_height": 16,
+    "base_line": 4,
+    "capital": 10,
+    "digit": 8
+   },
+   "xiegu": {
+    "font": "ox_xiegu_14",
+    "file": "Ubuntu-Regular.ttf",
+    "px": 14,
+    "line_height": 19,
+    "base_line": 4,
+    "capital": 10,
+    "digit": 8
+   },
+   "1bit": {
+    "font": "ox_1bit_14",
+    "file": "ter-u14b.bdf",
+    "px": 14,
+    "line_height": 14,
+    "base_line": 2,
+    "capital": 10,
+    "digit": 8
+   }
+  },
+  "small": {
+   "use": "status line, help, headings of settings, what a station is",
+   "matrix": {
+    "font": "ox_matrix_16",
+    "file": "ShareTechMono-Regular.ttf",
+    "px": 16,
+    "line_height": 18,
+    "base_line": 4,
+    "capital": 11,
+    "digit": 9
+   },
+   "xiegu": {
+    "font": "ox_xiegu_15",
+    "file": "Ubuntu-Regular.ttf",
+    "px": 15,
+    "line_height": 19,
+    "base_line": 4,
+    "capital": 10,
+    "digit": 8
+   },
+   "1bit": {
+    "font": "ox_1bit_16",
+    "file": "ter-u16b.bdf",
+    "px": 16,
+    "line_height": 16,
+    "base_line": 4,
+    "capital": 10,
+    "digit": 8
+   }
+  },
+  "tag": {
+   "use": "tags in the status panel, SIGNAL and its value, the small line above the callsign",
+   "matrix": {
+    "font": "ox_matrix_16",
+    "file": "ShareTechMono-Regular.ttf",
+    "px": 16,
+    "line_height": 18,
+    "base_line": 4,
+    "capital": 11,
+    "digit": 9
+   },
+   "xiegu": {
+    "font": "ox_xiegu_bold_15",
+    "file": "Ubuntu-Bold.ttf",
+    "px": 15,
+    "line_height": 18,
+    "base_line": 4,
+    "capital": 10,
+    "digit": 9
+   },
+   "1bit": {
+    "font": "ox_1bit_16",
+    "file": "ter-u16b.bdf",
+    "px": 16,
+    "line_height": 16,
+    "base_line": 4,
+    "capital": 10,
+    "digit": 8
+   }
+  },
+  "list": {
+   "use": "everything in a list, the title line of an app, tile names",
+   "matrix": {
+    "font": "ox_matrix_18",
+    "file": "ShareTechMono-Regular.ttf",
+    "px": 18,
+    "line_height": 20,
+    "base_line": 4,
+    "capital": 13,
+    "digit": 10
+   },
+   "xiegu": {
+    "font": "ox_xiegu_18",
+    "file": "Ubuntu-Regular.ttf",
+    "px": 18,
+    "line_height": 22,
+    "base_line": 4,
+    "capital": 13,
+    "digit": 10
+   },
+   "1bit": {
+    "font": "ox_1bit_20",
+    "file": "ter-u20b.bdf",
+    "px": 20,
+    "line_height": 20,
+    "base_line": 4,
+    "capital": 13,
+    "digit": 10
+   }
+  },
+  "text": {
+   "use": "settings, the frequency bar, the frequency scale, battery, pop-ups",
+   "matrix": {
+    "font": "ox_matrix_20",
+    "file": "ShareTechMono-Regular.ttf",
+    "px": 20,
+    "line_height": 23,
+    "base_line": 5,
+    "capital": 14,
+    "digit": 11
+   },
+   "xiegu": {
+    "font": "ox_xiegu_20",
+    "file": "Ubuntu-Regular.ttf",
+    "px": 20,
+    "line_height": 24,
+    "base_line": 5,
+    "capital": 14,
+    "digit": 11
+   },
+   "1bit": {
+    "font": "ox_1bit_22",
+    "file": "ter-u22b.bdf",
+    "px": 22,
+    "line_height": 22,
+    "base_line": 5,
+    "capital": 14,
+    "digit": 11
+   }
+  },
+  "call": {
+   "use": "your callsign and grid square: letters of one width, so they end in the same place in every theme",
+   "matrix": {
+    "font": "ox_matrix_20",
+    "file": "ShareTechMono-Regular.ttf",
+    "px": 20,
+    "line_height": 23,
+    "base_line": 5,
+    "capital": 14,
+    "digit": 11
+   },
+   "xiegu": {
+    "font": "ox_xiegu_mono_22",
+    "file": "UbuntuMono-Bold.ttf",
+    "px": 22,
+    "line_height": 25,
+    "base_line": 5,
+    "capital": 14,
+    "digit": 11
+   },
+   "1bit": {
+    "font": "ox_1bit_22",
+    "file": "ter-u22b.bdf",
+    "px": 22,
+    "line_height": 22,
+    "base_line": 5,
+    "capital": 14,
+    "digit": 11
+   }
+  },
+  "read": {
+   "use": "Morse on the main screen: letters of one width, 49 of them or more in a line",
+   "matrix": {
+    "font": "ox_matrix_22",
+    "file": "ShareTechMono-Regular.ttf",
+    "px": 22,
+    "line_height": 24,
+    "base_line": 5,
+    "capital": 15,
+    "digit": 12
+   },
+   "xiegu": {
+    "font": "ox_xiegu_mono_22",
+    "file": "UbuntuMono-Bold.ttf",
+    "px": 22,
+    "line_height": 25,
+    "base_line": 5,
+    "capital": 14,
+    "digit": 11
+   },
+   "1bit": {
+    "font": "ox_1bit_22",
+    "file": "ter-u22b.bdf",
+    "px": 22,
+    "line_height": 22,
+    "base_line": 5,
+    "capital": 14,
+    "digit": 11
+   }
+  },
+  "button": {
+   "use": "first line of a button, a button with one line, titles",
+   "matrix": {
+    "font": "ox_matrix_20",
+    "file": "ShareTechMono-Regular.ttf",
+    "px": 20,
+    "line_height": 23,
+    "base_line": 5,
+    "capital": 14,
+    "digit": 11
+   },
+   "xiegu": {
+    "font": "ox_xiegu_bold_20",
+    "file": "Ubuntu-Bold.ttf",
+    "px": 20,
+    "line_height": 24,
+    "base_line": 4,
+    "capital": 14,
+    "digit": 11
+   },
+   "1bit": {
+    "font": "ox_1bit_22",
+    "file": "ter-u22b.bdf",
+    "px": 22,
+    "line_height": 22,
+    "base_line": 5,
+    "capital": 14,
+    "digit": 11
+   }
+  },
+  "seconds": {
+   "use": "the seconds of the clock",
+   "matrix": {
+    "font": "ox_matrix_18",
+    "file": "ShareTechMono-Regular.ttf",
+    "px": 18,
+    "line_height": 20,
+    "base_line": 4,
+    "capital": 13,
+    "digit": 10
+   },
+   "xiegu": {
+    "font": "ox_xiegu_mono_20",
+    "file": "UbuntuMono-Bold.ttf",
+    "px": 20,
+    "line_height": 13,
+    "base_line": 0,
+    "capital": 13,
+    "digit": 10
+   },
+   "1bit": {
+    "font": "ox_1bit_20",
+    "file": "ter-u20b.bdf",
+    "px": 20,
+    "line_height": 20,
+    "base_line": 4,
+    "capital": 13,
+    "digit": 10
+   }
+  },
+  "big": {
+   "use": "language tiles, text being typed",
+   "matrix": {
+    "font": "ox_matrix_24",
+    "file": "ShareTechMono-Regular.ttf",
+    "px": 24,
+    "line_height": 26,
+    "base_line": 5,
+    "capital": 17,
+    "digit": 13
+   },
+   "xiegu": {
+    "font": "ox_xiegu_24",
+    "file": "Ubuntu-Regular.ttf",
+    "px": 24,
+    "line_height": 28,
+    "base_line": 5,
+    "capital": 17,
+    "digit": 14
+   },
+   "1bit": {
+    "font": "ox_1bit_28",
+    "file": "ter-u28b.bdf",
+    "px": 28,
+    "line_height": 28,
+    "base_line": 6,
+    "capital": 18,
+    "digit": 14
+   }
+  },
+  "title": {
+   "use": "titles of first switch-on, keys of the number pad",
+   "matrix": {
+    "font": "ox_matrix_32",
+    "file": "ShareTechMono-Regular.ttf",
+    "px": 32,
+    "line_height": 35,
+    "base_line": 7,
+    "capital": 22,
+    "digit": 17
+   },
+   "xiegu": {
+    "font": "ox_xiegu_32",
+    "file": "Ubuntu-Regular.ttf",
+    "px": 32,
+    "line_height": 36,
+    "base_line": 6,
+    "capital": 22,
+    "digit": 18
+   },
+   "1bit": {
+    "font": "ox_1bit_32",
+    "file": "ter-u32b.bdf",
+    "px": 32,
+    "line_height": 32,
+    "base_line": 6,
+    "capital": 20,
+    "digit": 16
+   }
+  },
+  "number": {
+   "use": "the frequency",
+   "matrix": {
+    "font": "ox_matrix_32",
+    "file": "ShareTechMono-Regular.ttf",
+    "px": 32,
+    "line_height": 35,
+    "base_line": 7,
+    "capital": 22,
+    "digit": 17
+   },
+   "xiegu": {
+    "font": "ox_xiegu_freq_21",
+    "file": "Michroma-Regular.ttf",
+    "px": 21,
+    "line_height": 16,
+    "base_line": 0,
+    "capital": 16,
+    "digit": 21
+   },
+   "1bit": {
+    "font": "ox_1bit_32",
+    "file": "ter-u32b.bdf",
+    "px": 32,
+    "line_height": 32,
+    "base_line": 6,
+    "capital": 20,
+    "digit": 16
+   }
+  },
+  "clock": {
+   "use": "the clock",
+   "matrix": {
+    "font": "ox_matrix_34",
+    "file": "ShareTechMono-Regular.ttf",
+    "px": 34,
+    "line_height": 24,
+    "base_line": 0,
+    "capital": 24,
+    "digit": 18
+   },
+   "xiegu": {
+    "font": "ox_xiegu_mono_36",
+    "file": "UbuntuMono-Bold.ttf",
+    "px": 36,
+    "line_height": 23,
+    "base_line": 0,
+    "capital": 23,
+    "digit": 18
+   },
+   "1bit": {
+    "font": "ox_1bit_32",
+    "file": "ter-u32b.bdf",
+    "px": 32,
+    "line_height": 32,
+    "base_line": 6,
+    "capital": 20,
+    "digit": 16
+   }
+  },
+  "pad": {
+   "use": "the frequency being typed",
+   "matrix": {
+    "font": "ox_matrix_42",
+    "file": "ShareTechMono-Regular.ttf",
+    "px": 42,
+    "line_height": 29,
+    "base_line": 0,
+    "capital": 29,
+    "digit": 23
+   },
+   "xiegu": {
+    "font": "ox_xiegu_freq_28",
+    "file": "Michroma-Regular.ttf",
+    "px": 28,
+    "line_height": 21,
+    "base_line": 0,
+    "capital": 21,
+    "digit": 28
+   },
+   "1bit": {
+    "font": "ox_1bit_44",
+    "file": "ter-u22b.bdf",
+    "px": 44,
+    "line_height": 44,
+    "base_line": 10,
+    "capital": 28,
+    "digit": 22
+   }
+  }
+ },
+ "digit_cells": {
+  "number": {
+   "matrix": {
+    "digit": 17,
+    "dot": 17
+   },
+   "xiegu": {
+    "digit": 20,
+    "dot": 9
+   },
+   "1bit": {
+    "digit": 16,
+    "dot": 16
+   }
+  },
+  "pad": {
+   "matrix": {
+    "digit": 26,
+    "dot": 26
+   },
+   "xiegu": {
+    "digit": 27,
+    "dot": 12
+   },
+   "1bit": {
+    "digit": 22,
+    "dot": 22
+   }
+  }
+ },
+ "spectrum": {"matrix": [[0.0, "083c1a"], [0.13, "0a5024"], [0.24, "0c722f"], [0.3333, "149c3a"], [0.4, "2cc83c"], [0.4667, "78ec40"], [0.5333, "c0f83c"], [0.6, "f0f840"], [0.6667, "ffe450"], [0.7333, "ffc832"], [1.0, "ff9620"]], "xiegu": [], "1bit": []},
+ "waterfall": {
+  "matrix": [
+   [
+    0.0,
+    "000000"
+   ],
+   [
+    0.0667,
+    "00121e"
+   ],
+   [
+    0.1333,
+    "002236"
+   ],
+   [
+    0.2,
+    "003a4e"
+   ],
+   [
+    0.2667,
+    "005c4a"
+   ],
+   [
+    0.3333,
+    "009c3a"
+   ],
+   [
+    0.4,
+    "28d03c"
+   ],
+   [
+    0.4667,
+    "78ec40"
+   ],
+   [
+    0.5333,
+    "c0f83c"
+   ],
+   [
+    0.6,
+    "f0f840"
+   ],
+   [
+    0.6667,
+    "ffe450"
+   ],
+   [
+    0.7333,
+    "ffc832"
+   ],
+   [
+    0.8,
+    "ffd880"
+   ],
+   [
+    0.8667,
+    "ffecc0"
+   ],
+   [
+    0.9333,
+    "fffaf0"
+   ],
+   [
+    1.0,
+    "ffffff"
+   ]
+  ],
+  "xiegu": [
+   [
+    0,
+    "000078"
+   ],
+   [
+    0.1,
+    "1c28e1"
+   ],
+   [
+    0.2,
+    "2850ff"
+   ],
+   [
+    0.42,
+    "00c8ff"
+   ],
+   [
+    0.62,
+    "5aff78"
+   ],
+   [
+    0.8,
+    "ffe600"
+   ],
+   [
+    1,
+    "ff3200"
+   ]
+  ],
+  "1bit": [
+   [
+    0,
+    "ffffff"
+   ],
+   [
+    0.17,
+    "ffffff"
+   ],
+   [
+    0.33,
+    "d8d8d8"
+   ],
+   [
+    0.5,
+    "a8a8a8"
+   ],
+   [
+    0.67,
+    "707070"
+   ],
+   [
+    0.83,
+    "383838"
+   ],
+   [
+    1,
+    "000000"
+   ]
+  ]
+ },
+ "dither": {
+  "use": "1-bit: a dot is ink when its darkness (0 to 64) is above this number; repeat every 8 x 8 dots",
+  "rows": [
+   [
+    0,
+    32,
+    8,
+    40,
+    2,
+    34,
+    10,
+    42
+   ],
+   [
+    48,
+    16,
+    56,
+    24,
+    50,
+    18,
+    58,
+    26
+   ],
+   [
+    12,
+    44,
+    4,
+    36,
+    14,
+    46,
+    6,
+    38
+   ],
+   [
+    60,
+    28,
+    52,
+    20,
+    62,
+    30,
+    54,
+    22
+   ],
+   [
+    3,
+    35,
+    11,
+    43,
+    1,
+    33,
+    9,
+    41
+   ],
+   [
+    51,
+    19,
+    59,
+    27,
+    49,
+    17,
+    57,
+    25
+   ],
+   [
+    15,
+    47,
+    7,
+    39,
+    13,
+    45,
+    5,
+    37
+   ],
+   [
+    63,
+    31,
+    55,
+    23,
+    61,
+    29,
+    53,
+    21
+   ]
+  ]
+ },
+ "changed": [
+  {
+   "token": "btn_off_text",
+   "theme": "matrix",
+   "from": "357f4c",
+   "to": "419d5e",
+   "why": "text that cannot be used was 4.06 on a button and 3.18 on a row"
+  },
+  {
+   "token": "btn_off_text",
+   "theme": "xiegu",
+   "from": "4c5a60",
+   "to": "748a93",
+   "why": "was 2.73 on a button and 2.35 on a row"
+  },
+  {
+   "token": "icon_off",
+   "theme": "matrix",
+   "from": "1f6338",
+   "to": "257542",
+   "why": "an icon that is off was 2.46, now 3.1; still clearly darker than one that is on"
+  },
+  {
+   "token": "icon_off",
+   "theme": "xiegu",
+   "from": "46545a",
+   "to": "586a71",
+   "why": "was 2.26"
+  },
+  {
+   "token": "pill_off_text",
+   "theme": "xiegu",
+   "from": "0c1216",
+   "to": "9bb1b6",
+   "why": "the stock radio's near-black letters on grey were 1.82; light letters on the same grey, and a tag that is on stays white"
+  }
+ ],
+ "contrast": [
+  {
+   "text": "edited",
+   "ground": "sel_bg",
+   "where": "frame and arrows while changing",
+   "needs": 3.0,
+   "matrix": 6.72,
+   "xiegu": 4.57,
+   "1bit": null
+  },
+  {
+   "text": "edited",
+   "ground": "row",
+   "where": "the same against the row",
+   "needs": 3.0,
+   "matrix": 10.05,
+   "xiegu": 12.81,
+   "1bit": 17.77
+  },
+  {
+   "text": "sel_border",
+   "ground": "sel_bg",
+   "where": "arrows on the chosen row",
+   "needs": 3.0,
+   "matrix": 7.89,
+   "xiegu": 4.03,
+   "1bit": null
+  },
+  {
+   "text": "text",
+   "ground": "bg",
+   "where": "text on a page",
+   "needs": 4.5,
+   "matrix": 17.0,
+   "xiegu": 21.0,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_dim",
+   "ground": "bg",
+   "where": "help and heading lines",
+   "needs": 4.5,
+   "matrix": 10.09,
+   "xiegu": 10.27,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_mute",
+   "ground": "bg",
+   "where": "the parent page in a title",
+   "needs": 4.5,
+   "matrix": 7.25,
+   "xiegu": 7.97,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_value",
+   "ground": "bg",
+   "where": "titles",
+   "needs": 4.5,
+   "matrix": 19.54,
+   "xiegu": 21.0,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_head",
+   "ground": "bg",
+   "where": "app title",
+   "needs": 4.5,
+   "matrix": 15.53,
+   "xiegu": 9.31,
+   "1bit": 17.77
+  },
+  {
+   "text": "accent",
+   "ground": "bg",
+   "where": "app sub-title",
+   "needs": 4.5,
+   "matrix": 15.71,
+   "xiegu": 9.31,
+   "1bit": 17.77
+  },
+  {
+   "text": "warn",
+   "ground": "bg",
+   "where": "a warning line",
+   "needs": 4.5,
+   "matrix": 13.39,
+   "xiegu": 16.01,
+   "1bit": 17.77
+  },
+  {
+   "text": "err",
+   "ground": "bg",
+   "where": "an error line",
+   "needs": 4.5,
+   "matrix": 5.9,
+   "xiegu": 6.29,
+   "1bit": 17.77
+  },
+  {
+   "text": "info",
+   "ground": "bg",
+   "where": "a news line",
+   "needs": 4.5,
+   "matrix": 12.76,
+   "xiegu": 10.53,
+   "1bit": 17.77
+  },
+  {
+   "text": "text",
+   "ground": "panel",
+   "where": "list rows, scale",
+   "needs": 4.5,
+   "matrix": 17.23,
+   "xiegu": 21.0,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_dim",
+   "ground": "panel",
+   "where": "list second words",
+   "needs": 4.5,
+   "matrix": 10.22,
+   "xiegu": 10.27,
+   "1bit": 17.77
+  },
+  {
+   "text": "accent",
+   "ground": "panel",
+   "where": "list frequencies",
+   "needs": 4.5,
+   "matrix": 15.92,
+   "xiegu": 9.31,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_head",
+   "ground": "panel",
+   "where": "list headings",
+   "needs": 4.5,
+   "matrix": 15.73,
+   "xiegu": 9.31,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_value",
+   "ground": "panel",
+   "where": "aircraft frequencies",
+   "needs": 4.5,
+   "matrix": 19.79,
+   "xiegu": 21.0,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_mute",
+   "ground": "panel",
+   "where": "hints in a list",
+   "needs": 4.5,
+   "matrix": 7.34,
+   "xiegu": 7.97,
+   "1bit": 17.77
+  },
+  {
+   "text": "warn",
+   "ground": "panel",
+   "where": "marks on a chart",
+   "needs": 4.5,
+   "matrix": 13.56,
+   "xiegu": 16.01,
+   "1bit": 17.77
+  },
+  {
+   "text": "err",
+   "ground": "panel",
+   "where": "marks on a chart",
+   "needs": 4.5,
+   "matrix": 5.98,
+   "xiegu": 6.29,
+   "1bit": 17.77
+  },
+  {
+   "text": "pill_text",
+   "ground": "bar",
+   "where": "a tag that is on",
+   "needs": 4.5,
+   "matrix": 14.61,
+   "xiegu": 15.75,
+   "1bit": 17.77
+  },
+  {
+   "text": "pill_off_text",
+   "ground": "bar",
+   "where": "a tag that is off",
+   "needs": 4.5,
+   "matrix": 6.23,
+   "xiegu": 4.62,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_head",
+   "ground": "bar",
+   "where": "SIGNAL",
+   "needs": 4.5,
+   "matrix": 13.34,
+   "xiegu": 7.84,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_value",
+   "ground": "bar",
+   "where": "the meter value, station name",
+   "needs": 4.5,
+   "matrix": 16.79,
+   "xiegu": 17.7,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_dim",
+   "ground": "bar",
+   "where": "meter scale, what a station is",
+   "needs": 4.5,
+   "matrix": 8.67,
+   "xiegu": 8.65,
+   "1bit": 17.77
+  },
+  {
+   "text": "meter_over",
+   "ground": "bar",
+   "where": "meter scale above S9",
+   "needs": 4.5,
+   "matrix": 11.5,
+   "xiegu": 5.3,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_soft",
+   "ground": "bar",
+   "where": "battery",
+   "needs": 4.5,
+   "matrix": 12.13,
+   "xiegu": 11.22,
+   "1bit": 17.77
+  },
+  {
+   "text": "text",
+   "ground": "bar",
+   "where": "clock, callsign",
+   "needs": 4.5,
+   "matrix": 14.61,
+   "xiegu": 17.7,
+   "1bit": 17.77
+  },
+  {
+   "text": "freq",
+   "ground": "bar",
+   "where": "the frequency",
+   "needs": 3.0,
+   "matrix": 14.61,
+   "xiegu": 7.84,
+   "1bit": 17.77
+  },
+  {
+   "text": "icon_on",
+   "ground": "bar",
+   "where": "icon on",
+   "needs": 3.0,
+   "matrix": 13.34,
+   "xiegu": 7.84,
+   "1bit": 17.77
+  },
+  {
+   "text": "icon_off",
+   "ground": "bar",
+   "where": "icon off, MCP not connected",
+   "needs": 3.0,
+   "matrix": 3.14,
+   "xiegu": 3.13,
+   "1bit": 17.77
+  },
+  {
+   "text": "needle_over",
+   "ground": "bar",
+   "where": "needle meter above S9",
+   "needs": 4.5,
+   "matrix": 5.07,
+   "xiegu": 5.3,
+   "1bit": 17.77
+  },
+  {
+   "text": "meter_last",
+   "ground": "bar",
+   "where": "needle meter, the arc",
+   "needs": 3.0,
+   "matrix": 9.58,
+   "xiegu": 6.4,
+   "1bit": 17.77
+  },
+  {
+   "text": "meter_tip",
+   "ground": "bar",
+   "where": "the needle",
+   "needs": 3.0,
+   "matrix": 15.77,
+   "xiegu": 17.7,
+   "1bit": 17.77
+  },
+  {
+   "text": "meter_peak",
+   "ground": "meter_unlit",
+   "where": "the peak",
+   "needs": 3.0,
+   "matrix": 13.34,
+   "xiegu": 9.63,
+   "1bit": 17.77
+  },
+  {
+   "text": "text",
+   "ground": "near_bg",
+   "where": "the row where you are tuned",
+   "needs": 4.5,
+   "matrix": 11.91,
+   "xiegu": 12.73,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_dim",
+   "ground": "near_bg",
+   "where": "its second words",
+   "needs": 4.5,
+   "matrix": 7.07,
+   "xiegu": 6.23,
+   "1bit": 17.77
+  },
+  {
+   "text": "accent",
+   "ground": "near_bg",
+   "where": "its frequency",
+   "needs": 4.5,
+   "matrix": 11.0,
+   "xiegu": 5.64,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_dim",
+   "ground": "row",
+   "where": "coasts and names on the day side of a map",
+   "needs": 4.5,
+   "matrix": 7.58,
+   "xiegu": 8.21,
+   "1bit": 17.77
+  },
+  {
+   "text": "ok",
+   "ground": "row",
+   "where": "marks on the day side",
+   "needs": 3.0,
+   "matrix": 11.65,
+   "xiegu": 12.42,
+   "1bit": 17.77
+  },
+  {
+   "text": "warn",
+   "ground": "row",
+   "where": "marks on the day side",
+   "needs": 3.0,
+   "matrix": 10.05,
+   "xiegu": 12.81,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_mute",
+   "ground": "panel",
+   "where": "marks not heard",
+   "needs": 3.0,
+   "matrix": 7.34,
+   "xiegu": 7.97,
+   "1bit": 17.77
+  },
+  {
+   "text": "mode_text",
+   "ground": "mode_bg",
+   "where": "the mode",
+   "needs": 4.5,
+   "matrix": 8.1,
+   "xiegu": 8.4,
+   "1bit": 17.77
+  },
+  {
+   "text": "tx_text",
+   "ground": "tx_bg",
+   "where": "the RX and TX tags",
+   "needs": 4.5,
+   "matrix": 5.47,
+   "xiegu": 5.34,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_soft",
+   "ground": "btn",
+   "where": "button, first line",
+   "needs": 4.5,
+   "matrix": 12.54,
+   "xiegu": 10.64,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_value",
+   "ground": "btn",
+   "where": "button, second line",
+   "needs": 4.5,
+   "matrix": 17.35,
+   "xiegu": 16.79,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_mute",
+   "ground": "bar",
+   "where": "NR, NB, DNF off",
+   "needs": 4.5,
+   "matrix": 6.23,
+   "xiegu": 6.72,
+   "1bit": 17.77
+  },
+  {
+   "text": "icon_on",
+   "ground": "bar",
+   "where": "MCP connected",
+   "needs": 4.5,
+   "matrix": 13.34,
+   "xiegu": 7.84,
+   "1bit": 17.77
+  },
+  {
+   "text": "accent",
+   "ground": "bar",
+   "where": "the band or app name",
+   "needs": 4.5,
+   "matrix": 13.5,
+   "xiegu": 7.84,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_head",
+   "ground": "dialog",
+   "where": "app title",
+   "needs": 4.5,
+   "matrix": 15.53,
+   "xiegu": 9.31,
+   "1bit": 17.77
+  },
+  {
+   "text": "accent",
+   "ground": "dialog",
+   "where": "app sub-title",
+   "needs": 4.5,
+   "matrix": 15.71,
+   "xiegu": 9.31,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_mute",
+   "ground": "btn",
+   "where": "button, second line off",
+   "needs": 4.5,
+   "matrix": 6.44,
+   "xiegu": 6.38,
+   "1bit": 17.77
+  },
+  {
+   "text": "btn_off_text",
+   "ground": "btn_grad",
+   "where": "button that cannot be used",
+   "needs": 4.5,
+   "matrix": 5.87,
+   "xiegu": 5.38,
+   "1bit": 17.77
+  },
+  {
+   "text": "btn_off_text",
+   "ground": "row",
+   "where": "row that cannot be used",
+   "needs": 4.5,
+   "matrix": 4.6,
+   "xiegu": 4.64,
+   "1bit": 17.77
+  },
+  {
+   "text": "sel_text",
+   "ground": "sel_bg",
+   "where": "anything chosen; NR, NB, DNF on",
+   "needs": 4.5,
+   "matrix": 9.81,
+   "xiegu": 6.0,
+   "1bit": 17.77
+  },
+  {
+   "text": "sel_text",
+   "ground": "sel_grad",
+   "where": "second line of a chosen button",
+   "needs": 4.5,
+   "matrix": 13.72,
+   "xiegu": 6.98,
+   "1bit": 17.77
+  },
+  {
+   "text": "text",
+   "ground": "row",
+   "where": "setting, tile, key",
+   "needs": 4.5,
+   "matrix": 12.76,
+   "xiegu": 16.79,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_soft",
+   "ground": "row",
+   "where": "value of a setting",
+   "needs": 4.5,
+   "matrix": 10.6,
+   "xiegu": 10.64,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_dim",
+   "ground": "row",
+   "where": "second line of a tile",
+   "needs": 4.5,
+   "matrix": 7.58,
+   "xiegu": 8.21,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_value",
+   "ground": "row",
+   "where": "slider value",
+   "needs": 4.5,
+   "matrix": 14.66,
+   "xiegu": 16.79,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_mute",
+   "ground": "row",
+   "where": "submenu arrow",
+   "needs": 3.0,
+   "matrix": 5.44,
+   "xiegu": 6.38,
+   "1bit": 17.77
+  },
+  {
+   "text": "accent",
+   "ground": "row",
+   "where": "icon on a tile",
+   "needs": 3.0,
+   "matrix": 11.79,
+   "xiegu": 7.44,
+   "1bit": 17.77
+  },
+  {
+   "text": "accent",
+   "ground": "bar",
+   "where": "line under the step digit",
+   "needs": 3.0,
+   "matrix": 13.5,
+   "xiegu": 7.84,
+   "1bit": 17.77
+  },
+  {
+   "text": "text",
+   "ground": "dialog",
+   "where": "pop-up text",
+   "needs": 4.5,
+   "matrix": 16.21,
+   "xiegu": 18.52,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_value",
+   "ground": "dialog",
+   "where": "pop-up title",
+   "needs": 4.5,
+   "matrix": 18.62,
+   "xiegu": 18.52,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_dim",
+   "ground": "dialog",
+   "where": "pop-up help",
+   "needs": 4.5,
+   "matrix": 9.62,
+   "xiegu": 9.06,
+   "1bit": 17.77
+  },
+  {
+   "text": "warn",
+   "ground": "dialog",
+   "where": "pop-up warning",
+   "needs": 4.5,
+   "matrix": 12.76,
+   "xiegu": 14.12,
+   "1bit": 17.77
+  },
+  {
+   "text": "err",
+   "ground": "dialog",
+   "where": "pop-up error",
+   "needs": 4.5,
+   "matrix": 5.62,
+   "xiegu": 5.55,
+   "1bit": 17.77
+  },
+  {
+   "text": "bp_text",
+   "ground": "bp_cw",
+   "where": "CW",
+   "needs": 4.5,
+   "matrix": 4.56,
+   "xiegu": 5.2,
+   "1bit": 17.77
+  },
+  {
+   "text": "bp_text",
+   "ground": "bp_dig",
+   "where": "DIG",
+   "needs": 4.5,
+   "matrix": 4.86,
+   "xiegu": 5.4,
+   "1bit": 17.77
+  },
+  {
+   "text": "bp_text",
+   "ground": "bp_ssb",
+   "where": "SSB",
+   "needs": 4.5,
+   "matrix": 5.14,
+   "xiegu": 5.44,
+   "1bit": 17.77
+  },
+  {
+   "text": "switch_off",
+   "ground": "switch_bg",
+   "where": "switch off",
+   "needs": 3.0,
+   "matrix": 4.03,
+   "xiegu": 6.38,
+   "1bit": 17.77
+  },
+  {
+   "text": "switch_on_knob",
+   "ground": "switch_on",
+   "where": "switch on",
+   "needs": 3.0,
+   "matrix": 13.84,
+   "xiegu": 9.31,
+   "1bit": 17.77
+  },
+  {
+   "text": "fill",
+   "ground": "track",
+   "where": "slider",
+   "needs": 3.0,
+   "matrix": 6.28,
+   "xiegu": 3.75,
+   "1bit": 17.77
+  },
+  {
+   "text": "knob",
+   "ground": "row",
+   "where": "slider knob",
+   "needs": 3.0,
+   "matrix": 14.66,
+   "xiegu": 16.79,
+   "1bit": 17.77
+  },
+  {
+   "text": "sel_border",
+   "ground": "row",
+   "where": "frame of the chosen row",
+   "needs": 3.0,
+   "matrix": 11.79,
+   "xiegu": 11.27,
+   "1bit": 17.77
+  },
+  {
+   "text": "strength_on",
+   "ground": "panel",
+   "where": "strength bar",
+   "needs": 3.0,
+   "matrix": 15.73,
+   "xiegu": 9.31,
+   "1bit": 17.77
+  },
+  {
+   "text": "ok",
+   "ground": "panel",
+   "where": "on-air mark",
+   "needs": 3.0,
+   "matrix": 15.73,
+   "xiegu": 15.53,
+   "1bit": 17.77
+  },
+  {
+   "text": "air_off",
+   "ground": "panel",
+   "where": "off-air mark",
+   "needs": 3.0,
+   "matrix": 5.32,
+   "xiegu": 5.32,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_value",
+   "ground": "dialog",
+   "where": "the Volume and Zoom boxes",
+   "needs": 4.5,
+   "matrix": 18.62,
+   "xiegu": 18.52,
+   "1bit": 17.77
+  },
+  {
+   "text": "text_dim",
+   "ground": "panel",
+   "where": "coasts and names on a map",
+   "needs": 4.5,
+   "matrix": 10.22,
+   "xiegu": 10.27,
+   "1bit": 17.77
+  },
+  {
+   "text": "vfo_line",
+   "ground": "panel",
+   "where": "red line",
+   "needs": 3.0,
+   "matrix": 5.98,
+   "xiegu": 6.25,
+   "1bit": 17.77
+  }
+ ]
+}

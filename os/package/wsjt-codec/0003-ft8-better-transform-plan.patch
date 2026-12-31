@@ -1,0 +1,12 @@
+FFTW's first guess for FT8's two busiest transforms (3840 real, 3200 complex) is a poor one with NEON. Without buffering they need 40 % and 6 % less. Counts only with patience 0, so start wsjt-codec with -w 0.
+--- a/lib/four2a.f90
++++ b/lib/four2a.f90
+@@ -101,6 +101,8 @@
+      if(npat.eq.2) nflags=FFTW_MEASURE
+      if(npat.eq.3) nflags=FFTW_PATIENT
+      if(npat.eq.4) nflags=FFTW_EXHAUSTIVE
++! FT8's two most used sizes: FFTW's guess is a poor one on a Cortex-A7 unless told not to buffer.
++     if(npat.eq.0 .and. (nfft.eq.3840 .or. nfft.eq.3200)) nflags=ior(FFTW_ESTIMATE,FFTW_NO_BUFFERING)
+ 
+      if(nfft.le.NSMALL) then
+         jz=nfft

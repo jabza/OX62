@@ -1,0 +1,41 @@
+[Unit]
+Description=System: updates, networks, Bluetooth, the clock, backups and switching off
+After=dbus.service ox62-settings.service
+Requires=dbus.service
+
+[Service]
+Type=notify
+# The one service that is root: it does what the others may not.
+User=root
+ExecStart=/usr/bin/ox62-system
+Restart=always
+WatchdogSec=30
+# Whatever hangs, the radio is off within 20 seconds. Writing the radio chip's firmware can't be stopped halfway, so
+# while it does that it asks systemd for more.
+TimeoutStopSec=5
+# Who goes first when memory runs out: docs/services.md.
+OOMScoreAdjust=-600
+Nice=5
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+# Backups, updates, networks and the other system copy's settings. /data is a link to /var/lib.
+ReadWritePaths=/var/lib /run
+ProtectHome=yes
+PrivateTmp=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+MemoryDenyWriteExecute=yes
+# The clock; a USB stick, and what systemd wants to see before it starts or stops anything; files of the other services.
+CapabilityBoundingSet=CAP_SYS_TIME CAP_SYS_ADMIN CAP_SYS_BOOT CAP_DAC_OVERRIDE CAP_CHOWN CAP_FOWNER
+DevicePolicy=closed
+DeviceAllow=char-rtc rw
+# The radio chip, only while its firmware is written.
+DeviceAllow=/dev/i2c-0 rw
+DeviceAllow=/dev/ttyS1 rw
+# A GPS, and a USB stick.
+DeviceAllow=char-ttyUSB r
+DeviceAllow=char-ttyACM r
+DeviceAllow=block-sd rw

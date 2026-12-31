@@ -1,0 +1,1233 @@
+// The real program, between a chip that writes down what it is told and programs that ask it things. Each
+// rule about sending has a test here or in rules_test that fails without it.
+#include <signal.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include <atomic>
+#include <fstream>
+#include <thread>
+
+#include "check.hpp"
+#include "chip/fake_chip.hpp"
+#include "common/bus.hpp"
+#include "common/paths.hpp"
+
+using namespace ox;
+using namespace std::chrono_literals;
+using chip::FakeChip;
+
+namespace {
+constexpr uint32_t mic = 0x40000, linux_sound = 0x4000, tune = 0x2000, speaker_bit = 0x8;
+constexpr uint32_t transmit_bits = mic | linux_sound | tune | 0x8000 | 0x80000;
+
+bool until(const std::function<bool()>& fn, Millis limit = 3000ms) {
+    return FakeChip::until(fn, limit);
+}
+// The chip's table of bands is only written 3 seconds after the last moment that it could have been sending.
+constexpr Millis for_the_table = 6000ms;
+void rest(Millis time) {
+    std::this_thread::sleep_for(time);
+}
+
+// What every setting is on a new radio, from the list itself, so a name written wrongly shows.
+void starts(const json& entry, json& values) {
+    if (entry.is_object() && entry.contains("name") && entry.contains("start"))
+        values[entry["name"].get<std::string>()] = entry["start"];
+    if (entry.is_structured())
+        for (const json& inner : entry) starts(inner, values);
+}
+
+// Settings and System, on a thread of their own because Radio asks them while the test waits for Radio.
+class Others {
+public:
+    Others(const json& changes, bool settings) {
+        std::ifstream file(OX62_SETTINGS);
+        starts(json::parse(file), values_);
+        if (!CHECK(values_.size() > 100)) return;
+        values_["transmit.rx_only"] = false;  // it's on in a new radio, and then there is little to test
+        change(changes);
+        std::atomic<bool> there = false;
+        thread_ = std::thread([this, settings, &there] {
+            Loop loop;
+            Bus bus(loop);
+            Service s(bus, "Settings"), system(bus, "System");
+            s.look("settings", [this](const json&, const Caller&) {
+                std::lock_guard lock(mutex_);
+                return values_;
+            });
+            s.look("place", [this](const json&, const Caller&) { return place(); });
+            s.change("set", [this](const json& a, const Caller&) -> json {
+                change(a);
+                return nullptr;
+            });
+            s.change("place", [this](const json& a, const Caller&) -> json {
+                std::lock_guard lock(mutex_);
+                place_ = a;
+                ++places;
+                return nullptr;
+            });
+            system.change("switch_off", [this](const json&, const Caller&) -> json {
+                ++switched_off;
+                return nullptr;
+            });
+            if (settings) s.start();
+            system.start();
+            there = true;
+            while (!stop_) {
+                sd_event_run(loop.raw(), 5000);
+                json changed;
+                {
+                    std::lock_guard lock(mutex_);
+                    changed = std::exchange(changed_, nullptr);
+                }
+                if (!changed.is_null()) s.changed("settings", changed);
+            }
+        });
+        while (!there) rest(1ms);
+    }
+    ~Others() {
+        stop_ = true;
+        thread_.join();
+    }
+    void change(const json& changes) {
+        std::lock_guard lock(mutex_);
+        for (const auto& [name, value] : changes.items()) {
+            CHECK(values_.contains(name));
+            values_[name] = changed_[name] = value;
+        }
+    }
+    json place() const {
+        std::lock_guard lock(mutex_);
+        return place_;
+    }
+    json value(const std::string& name) const {
+        std::lock_guard lock(mutex_);
+        return values_[name];
+    }
+    std::atomic<int> switched_off = 0, places = 0;
+
+private:
+    mutable std::mutex mutex_;
+    json values_ = json::object(), changed_;
+    json place_ = {
+        {"vfos",
+         {{"A", {{"hz", 14'200'000}, {"mode", "usb"}}}, {"B", {{"hz", 7'100'000}, {"mode", "lsb"}}}}}};
+    std::atomic<bool> stop_ = false;
+    std::thread thread_;
+};
+
+class Program {
+public:
+    Program() { start(); }
+    ~Program() { CHECK_EQ(end(SIGTERM), 0); }  // also what the memory checks say about it
+    void start() {
+        pid_ = ::fork();
+        if (pid_ > 0) return;
+        ::execl(OX62_RADIO, "ox62-radio", nullptr);
+        ::_exit(127);
+    }
+    int end(int signal) {
+        if (pid_ <= 0) return 0;
+        int status = 0;
+        ::kill(pid_, signal);
+        ::waitpid(pid_, &status, 0);
+        pid_ = -1;
+        return WIFEXITED(status) ? WEXITSTATUS(status) : 0;
+    }
+
+private:
+    pid_t pid_ = -1;
+};
+
+// One of the other programs. The name it has on D-Bus says who it is.
+struct App {
+    Loop loop;
+    Bus bus{loop};
+    Service me;
+    Client radio{bus, "Radio"};
+    explicit App(const std::string& name) : me(bus, name) { me.start(); }
+
+    json look(const std::string& what) { return radio.wait(Door::look, what).value; }
+    json state(const std::string& part) {
+        const json s = look("state");
+        return s.is_object() ? s.value(part, json()) : json("no answer");
+    }
+    bool listen(const std::string& action, const json& args = json::object()) {
+        return radio.wait(Door::listen, action, args).ok;
+    }
+    Answer send(const std::string& action, const json& args = json::object()) {
+        return radio.wait(Door::send, action, args);
+    }
+    // The transmission's number, or 0 when it was refused, which always comes with a reason.
+    uint64_t start(const json& args) {
+        const Answer a = send("start", args);
+        if (!a.ok) CHECK(a.error.size() > 10);
+        if (!a.ok && std::getenv("SAY")) std::fprintf(stderr, "refused: %s\n", a.error.c_str());
+        return a.ok ? a.value["id"].get<uint64_t>() : 0;
+    }
+    uint64_t start(const char* why, const char* sound) { return start({{"why", why}, {"sound", sound}}); }
+    bool may() { return state("can_send").is_null(); }
+};
+
+struct Bench {
+    FakeChip chip;
+    Others others;
+    Program radio;
+    App display{"Display"};
+
+    // On the pretend radio's 14.2 MHz, where everything is allowed.
+    explicit Bench(const json& settings = json::object(), bool with_settings = true)
+        : chip((::setenv("OX62_CHIP", ("unix:" + paths::run("chip/chip")).c_str(), 1),
+                ::setenv("OX62_STREAM", paths::run("chip/stream").c_str(), 1), paths::run("chip"))),
+          others(settings, with_settings) {
+        CHECK(until([this] { return !display.look("state").is_null(); }, 8000ms));
+        if (with_settings && !settings.value("transmit.rx_only", false))
+            CHECK(until([this] { return display.may(); }, for_the_table));
+    }
+
+    uint32_t pressed() const { return chip.word(12) & transmit_bits; }
+    double watts() const { return (chip.word(15) >> 8) / 10.0; }
+    bool quiet() const { return !pressed() && !chip.key_down(); }
+    // Whether anything ever pressed something, however short, since this many events ago.
+    bool ever_pressed(size_t from = 0) const {
+        const auto events = chip.events();
+        for (size_t i = from; i < events.size(); ++i) {
+            const auto& e = events[i];
+            if (e.kind == 'G' && e.address == 203 && !e.data[0]) return true;
+            if (e.kind != 'W' || (e.address != 48 && !(e.address == 0 && e.data.size() == 216))) continue;
+            const size_t at = e.address ? 0 : 48;
+            if ((e.data[at] | e.data[at + 1] << 8 | e.data[at + 2] << 16) & static_cast<int>(transmit_bits))
+                return true;
+        }
+        return false;
+    }
+    void set(const json& settings) { others.change(settings); }
+};
+
+// ---- What may be sent at all
+
+void rx_only() {
+    Bench b({{"transmit.rx_only", true}, {"transmit.vox", true}});
+    CHECK(!b.display.may());
+    CHECK(until([&] { return b.chip.table() == chip::BandTable{}; }, for_the_table));
+    for (const char* sound : {"mic", "linux"}) CHECK(!b.display.start("talk", sound));
+    CHECK(!b.display.send("tune_atu").ok);
+    CHECK(b.display.listen("tune", {{"hz", 14'020'000}}));
+    CHECK(!b.display.send("morse", {{"text", "E"}}).ok);
+    b.set({{"transmit.allowed", "anywhere"}});
+    rest(300ms);
+    CHECK(!b.display.start("talk", "mic"));
+    CHECK_EQ(b.watts(), 0.0);
+    CHECK_EQ(b.chip.word(22) >> 26 & 1, 0u);  // VOX
+    CHECK(b.chip.word(33) >> 29 & 1);         // the trainer
+    CHECK(b.chip.table() == chip::BandTable{});
+    CHECK(!b.ever_pressed());
+
+    // It ends what is being sent, too.
+    b.set({{"transmit.rx_only", false}});
+    CHECK(until([&] { return b.display.may(); }, for_the_table));
+    CHECK(b.chip.table().open);  // it says yes only when the chip does too
+    CHECK(b.display.listen("tune", {{"hz", 14'200'000}}));
+    const uint64_t id = b.display.start("talk", "mic");
+    CHECK(id && until([&] { return b.pressed() == mic; }));
+    b.set({{"transmit.rx_only", true}});
+    CHECK(until([&] { return b.quiet(); }, 300ms));
+    CHECK(!b.display.send("hold", {{"id", id}}).ok);
+}
+
+// Settings has a fault, so nobody knows whether RX only is on.
+void without_settings() {
+    Bench b(json::object(), false);
+    CHECK(until([&] { return b.chip.word(1) != 0; }));  // it does receive
+    CHECK(!b.display.may());
+    CHECK(!b.display.start("talk", "mic"));
+    CHECK(until([&] { return b.chip.table() == chip::BandTable{}; }, for_the_table));
+    CHECK_EQ(b.watts(), 0.0);
+    CHECK(!b.ever_pressed());
+}
+
+void only_where_it_may() {
+    Bench b;
+    CHECK(b.display.listen("tune", {{"hz", 9'650'000}}));
+    CHECK(!b.display.start("talk", "mic"));
+    CHECK(until([&] { return b.chip.word(1) == 9'650'000 && b.watts() == 0; }, 500ms));
+    b.set({{"transmit.allowed", "anywhere"}});
+    CHECK(until([&] { return b.display.may(); }, for_the_table));
+    CHECK(b.chip.table().open);
+    CHECK(b.display.start("talk", "mic") && until([&] { return b.pressed() == mic; }));
+    // Whoever sends can't move it to where nothing may be sent, and nobody else can move it at all.
+    CHECK(!b.display.listen("tune", {{"hz", 98'000'000}}));
+    CHECK_EQ(b.display.state("hz"), 9'650'000);
+    App other("Digital");
+    CHECK(!other.listen("tune", {{"hz", 9'660'000}}));
+    CHECK(!other.listen("vfo", {{"use", "B"}}));
+    CHECK(b.display.listen("tune", {{"hz", 9'660'000}}));
+    CHECK(until([&] { return b.chip.word(1) == 9'660'000; }, 500ms));
+    CHECK_EQ(b.pressed(), mic);
+}
+
+// ---- Who may
+
+void who_may() {
+    Bench b;
+    for (const char* name : {"Mcp", "Scanner", "Stations"}) {
+        App a(name);
+        CHECK(!a.start("talk", "linux"));
+        CHECK(!a.start("talk", "mic"));
+        CHECK(!a.send("morse", {{"text", "E"}}).ok);
+        CHECK(!a.send("tune_atu").ok);
+    }
+    // The radio's own microphone is for whoever is at the radio.
+    for (const char* name : {"Digital", "Sound", "Antenna", "Morse"}) {
+        App a(name);
+        CHECK(!a.start("talk", "mic"));
+    }
+    CHECK(!b.ever_pressed());
+    App usb("Usb");
+    CHECK(!usb.start("usb", "mic"));
+    CHECK(b.display.listen("mode", {{"mode", "usb-d"}}));
+    const uint64_t id = usb.start("usb", "usb");
+    CHECK(id && until([&] { return b.pressed() == mic; }));
+    CHECK(!b.display.start("talk", "mic"));  // one at a time
+    // The number alone isn't enough to touch somebody else's.
+    CHECK(!b.display.send("stop", {{"id", id}}).ok);
+    CHECK(!b.display.send("hold", {{"id", id}}).ok);
+    CHECK_EQ(b.pressed(), mic);
+    CHECK(usb.send("stop", {{"id", id}}).ok);
+    CHECK(until([&] { return b.quiet(); }, 300ms));
+    CHECK(b.display.start("talk", "mic") && until([&] { return b.pressed() == mic; }));
+    CHECK(!b.display.start({{"why", "nothing we know"}, {"sound", "linux"}}));
+    CHECK(!b.display.start({{"why", "talk"}, {"sound", "both"}}));
+    CHECK(!b.display.start(json::object()));
+}
+
+void from_the_web_page() {
+    Bench b;
+    App web("Web");
+    const json talk{{"why", "talk"}, {"sound", "linux"}, {"name", "Phone"}, {"hold_ms", 800}};
+    CHECK(web.listen("take_control", {{"name", "Phone"}}));
+    CHECK(!web.start(talk));  // Transmit is off for the web page
+    b.set({{"web.transmit", "home"}});
+    rest(100ms);
+    json from_other = talk;
+    from_other["name"] = "Tablet";
+    CHECK(!web.start(from_other));  // Phone is in control
+    json own_mic = talk;
+    own_mic["sound"] = "mic";
+    CHECK(!web.start(own_mic));  // it would be the room the radio is in
+    CHECK(!web.start("talk", "linux"));
+    CHECK(!b.ever_pressed());
+
+    uint64_t id = web.start(talk);
+    CHECK(id && until([&] { return b.pressed() == linux_sound; }));
+    CHECK_EQ(b.display.state("sending")["by"], "web");
+    CHECK_EQ(b.display.state("sending")["name"], "Phone");
+    for (int i = 0; i < 6; ++i) {
+        rest(200ms);
+        CHECK(web.send("hold", {{"id", id}}).ok);
+    }
+    CHECK_EQ(b.pressed(), linux_sound);
+    CHECK(until([&] { return b.quiet(); }, 1000ms));  // the page is gone
+    const Answer late = web.send("hold", {{"id", id}});
+    CHECK(!late.ok && late.error.find("dropped") != std::string::npos);
+    rest(300ms);
+    CHECK(b.quiet());
+
+    // It has to hold, also when it says nothing about it or too much.
+    for (const json& hold : {json(), json(60'000)}) {
+        json args = talk;
+        if (hold.is_null())
+            args.erase("hold_ms");
+        else
+            args["hold_ms"] = hold;
+        id = web.start(args);
+        CHECK(id && until([&] { return b.pressed() == linux_sound; }));
+        CHECK(until([&] { return b.quiet(); }, 1000ms));
+    }
+
+    // Somebody else takes control, the setting goes off, or the web server ends.
+    const auto ends = [&](const std::function<void()>& what) {
+        CHECK(web.listen("take_control", {{"name", "Phone"}}));
+        id = web.start(talk);
+        CHECK(id && until([&] { return b.pressed() == linux_sound; }));
+        what();
+        CHECK(until([&] { return b.quiet(); }, 400ms));
+    };
+    ends([&] { CHECK(web.listen("take_control", {{"name", "Tablet"}})); });
+    ends([&] { b.set({{"web.transmit", "off"}}); });
+    CHECK(!web.start(talk));
+    b.set({{"web.transmit", "away"}});
+    rest(100ms);
+    ends([&] { CHECK(b.display.listen("touched")); });
+    CHECK_EQ(b.display.look("stopped")["why"], "Someone is at the radio.");
+    CHECK_EQ(b.display.state("control")["who"], "radio");
+    CHECK(!web.start(talk));
+}
+
+// Its talk bit opens the room's microphone in every mode but -D.
+void the_cables_sound() {
+    Bench b;
+    App usb("Usb"), digital("Digital"), web("Web");
+    for (const char* mode : {"usb", "am", "fm", "cw"}) {
+        CHECK(b.display.listen("mode", {{"mode", mode}}));
+        CHECK(!usb.start("usb", "usb"));
+    }
+    CHECK(!b.ever_pressed());
+    CHECK(b.display.listen("tune", {{"hz", 14'210'000}, {"mode", "usb"}, {"vfo", "B"}}));
+    CHECK(usb.listen("mode", {{"mode", "usb-d"}}));
+    CHECK(!digital.start("digital", "usb"));
+    b.set({{"web.transmit", "home"}});
+    CHECK(web.listen("take_control", {{"name", "Phone"}}));
+    rest(100ms);
+    CHECK(!web.start({{"why", "talk"}, {"sound", "usb"}, {"name", "Phone"}}));
+
+    CHECK(usb.start("usb", "usb") && until([&] { return b.pressed() == mic; }));
+    CHECK(!usb.listen("mode", {{"mode", "usb"}}));
+    CHECK_EQ(b.display.state("mode"), "usb-d");
+    CHECK_EQ(b.pressed(), mic);
+    // Split sends on VFO B, which is in USB.
+    const size_t from = b.chip.count();
+    b.set({{"transmit.split", true}});
+    CHECK(until([&] { return b.quiet(); }, 500ms));
+    rest(100ms);
+    bool let_go = false;
+    const auto events = b.chip.events();
+    for (size_t i = from; i < events.size(); ++i) {
+        const auto& e = events[i];
+        if (e.kind == 'W' && e.address == 48) let_go = !(e.data[2] & mic >> 16);
+        if (e.kind == 'W' && e.address == 16) CHECK(let_go);
+    }
+}
+
+// Digital modes keep their sound at one pitch and move what is sent instead.
+void away_from_the_dial() {
+    Bench b;
+    App digital("Digital");
+    json args{{"why", "digital"}, {"sound", "linux"}, {"shift_hz", 700}};
+    uint64_t id = digital.start(args);
+    CHECK(id && until([&] { return b.pressed() == linux_sound; }));
+    CHECK_EQ(b.chip.word(43), 700u);
+    CHECK_EQ(b.chip.word(1), 14'200'000u);
+    CHECK_EQ(b.display.state("send_hz"), 14'200'700);
+    CHECK_EQ(b.display.state("hz"), 14'200'000);
+    CHECK(digital.send("hold", {{"id", id}, {"shift_hz", 2500}}).ok);  // further than XIT reaches
+    CHECK(until([&] { return b.chip.word(1) == 14'202'500 && b.chip.word(43) == 0; }, 500ms));
+    CHECK(digital.send("hold", {{"id", id}}).ok);
+    CHECK_EQ(b.display.state("send_hz"), 14'202'500);
+    CHECK(!digital.send("hold", {{"id", id}, {"shift_hz", 1e9}}).ok);
+    CHECK_EQ(b.pressed(), linux_sound);
+    CHECK(digital.send("stop", {{"id", id}}).ok);
+    CHECK(until([&] { return b.chip.word(1) == 14'200'000; }, 1000ms));
+    CHECK_EQ(b.display.state("send_hz"), 14'200'000);
+
+    // Where it really is counts, and not the dial.
+    CHECK(b.display.listen("tune", {{"hz", 14'349'500}}));
+    CHECK(until([&] { return b.display.may(); }, for_the_table));
+    CHECK(!digital.start(args));
+    args["shift_hz"] = 400;
+    CHECK((id = digital.start(args)) != 0);
+    CHECK(!digital.send("hold", {{"id", id}, {"shift_hz", 700}}).ok);
+    CHECK_EQ(b.display.state("send_hz"), 14'349'900);
+    CHECK(digital.send("stop", {{"id", id}}).ok);
+    CHECK(until([&] { return b.quiet(); }));
+    CHECK(b.display.listen("tune", {{"hz", 13'999'500}, {"mode", "usb"}}));
+    CHECK(!digital.start("digital", "linux"));
+    args["shift_hz"] = 700;
+    CHECK(digital.start(args) && until([&] { return b.pressed() == linux_sound; }, 5000ms));
+}
+
+// The rules for the web page also hold when another service sends for it.
+void through_another_service() {
+    Bench b;
+    App sound("Sound"), web("Web");
+    const json message{{"why", "message"}, {"sound", "linux"}, {"user", "ox62-web"}, {"name", "Phone"}};
+    CHECK(!sound.start(message));
+    b.set({{"web.transmit", "home"}});
+    rest(100ms);
+    CHECK(!sound.start(message));  // not in control
+    CHECK(web.listen("take_control", {{"name", "Phone"}}));
+    json forgot = message;
+    forgot.erase("user");
+    forgot["name"] = "Tablet";
+    CHECK(!sound.start(forgot));
+    json nameless = message;
+    nameless.erase("name");
+    CHECK(!sound.start(nameless));
+    CHECK(!b.ever_pressed());
+    CHECK(sound.start(message) && until([&] { return b.pressed() == linux_sound; }));
+    b.chip.mic_key = 0x48;  // somebody presses F1 on the hand microphone
+    CHECK(until([&] { return b.quiet(); }, 400ms));
+    b.chip.mic_key = 0;
+    // For whoever is at the radio none of that counts.
+    b.set({{"web.transmit", "off"}});
+    CHECK(until([&] { return sound.start("message", "linux") != 0; }));
+    CHECK(until([&] { return b.pressed() == linux_sound; }));
+    CHECK(b.display.listen("touched"));
+    rest(200ms);
+    CHECK_EQ(b.pressed(), linux_sound);
+}
+
+// ---- How long
+
+void a_hold() {
+    Bench b;
+    App digital("Digital");
+    const uint64_t id = digital.start({{"why", "digital"}, {"sound", "linux"}, {"hold_ms", 500}});
+    CHECK(id && until([&] { return b.pressed() == linux_sound; }));
+    for (int i = 0; i < 5; ++i) {
+        rest(200ms);
+        CHECK(digital.send("hold", {{"id", id}}).ok);
+    }
+    CHECK_EQ(b.pressed(), linux_sound);
+    CHECK(until([&] { return b.quiet(); }, 900ms));
+    CHECK_EQ(digital.look("stopped")["id"], id);
+    CHECK(!digital.send("hold", {{"id", id}}).ok);
+    CHECK(!digital.send("hold").ok);  // without saying which
+    CHECK(!digital.send("stop").ok);
+    rest(200ms);
+    CHECK(b.quiet());
+
+    const uint64_t second = digital.start({{"why", "digital"}, {"sound", "linux"}, {"at_most_s", 0.6}});
+    CHECK(second > id);
+    CHECK(until([&] { return b.pressed() == linux_sound; }));
+    CHECK(!digital.send("hold", {{"id", id}}).ok);
+    CHECK(until(
+        [&] {
+            digital.send("hold", {{"id", second}});
+            return b.quiet();
+        },
+        1000ms));
+}
+
+void the_sender_ends() {
+    Bench b;
+    {
+        App digital("Digital");
+        CHECK(digital.start("digital", "linux") && until([&] { return b.pressed() == linux_sound; }));
+    }
+    CHECK(until([&] { return b.quiet(); }, 500ms));
+    CHECK(until([&] { return b.display.state("sending").is_null(); }));
+}
+
+void radio_ends() {
+    Bench b;
+    CHECK(b.display.start("talk", "mic") && until([&] { return b.pressed() == mic; }));
+    CHECK_EQ(b.radio.end(SIGTERM), 0);
+    CHECK(b.quiet());
+    b.radio.start();
+    CHECK(until([&] { return b.display.may(); }, for_the_table));
+    CHECK(b.quiet());
+    // Killed in a dash: nothing of ours runs any more, so systemd does this.
+    CHECK(b.display.listen("tune", {{"hz", 14'020'000}}));
+    CHECK(b.display.send("morse", {{"text", "TTTTTTTTT"}, {"wpm", 5}}).ok);
+    CHECK(until([&] { return b.chip.key_down(); }));
+    b.radio.end(SIGKILL);
+    CHECK(b.chip.key_down());
+    CHECK_EQ(std::system(OX62_RADIO " --key-up"), 0);
+    CHECK(!b.chip.key_down());
+    b.radio.start();
+    CHECK(until([&] { return b.display.may(); }, for_the_table));
+    rest(300ms);
+    CHECK(!b.chip.key_down());
+}
+
+void the_chip_is_silent() {
+    Bench b;
+    CHECK(b.display.start("talk", "mic") && until([&] { return b.pressed() == mic; }));
+    b.chip.packets = false;
+    CHECK(until([&] { return b.quiet(); }, 4000ms));
+    CHECK(!b.display.start("talk", "mic"));
+    CHECK(until([&] { return !b.display.look("chip")["answering"].get<bool>(); }));
+    CHECK(!b.display.may());
+    b.chip.packets = true;
+    CHECK(until([&] { return b.display.may(); }, 8000ms));
+}
+
+void it_never_starts() {
+    Bench b;
+    b.chip.starts_sending = false;
+    const uint64_t id = b.display.start("talk", "mic");
+    CHECK(id && until([&] { return b.pressed() == mic; }));
+    CHECK(until([&] { return b.quiet(); }, 5000ms));
+    CHECK_EQ(b.display.look("stopped")["id"], id);
+}
+
+// ---- What else goes on
+
+void while_borrowed() {
+    Bench b;
+    {
+        App morse("Morse");
+        CHECK(b.display.listen("tune", {{"hz", 14'020'000}}));
+        CHECK(morse.listen("borrow", {{"why", "Practice"}, {"no_sending", true}}));
+        CHECK(!b.display.may());
+        CHECK(!b.display.start("talk", "mic"));
+        CHECK(!morse.send("morse", {{"text", "E"}}).ok);
+        CHECK(until([&] { return b.watts() == 0 && b.chip.word(33) >> 29 & 1; }, 500ms));
+        CHECK(until([&] { return b.display.state("tone_only") == true; }, 500ms));
+        // The key makes its tone, and that isn't sending.
+        b.chip.hand_mic = true;
+        rest(200ms);
+        CHECK(b.display.state("sending").is_null() && b.display.state("on_air") == false);
+        CHECK(!b.display.state("borrowed").is_null());
+        b.chip.hand_mic = false;
+        rest(300ms);
+    }
+    // Practice crashed, with somebody's hand on the key: the next dot must not go on the air.
+    CHECK(until([&] { return b.display.state("borrowed").is_null(); }));
+    CHECK(!b.display.may());
+    CHECK_EQ(b.watts(), 0.0);
+    b.chip.hand_mic = true;
+    rest(200ms);
+    b.chip.hand_mic = false;
+    CHECK(!b.display.may());
+    CHECK(b.display.listen("touched"));
+    CHECK(until([&] { return b.display.may(); }, 5000ms));
+    CHECK(!b.ever_pressed());
+}
+
+void the_speaker() {
+    Bench b;
+    App sound("Sound");
+    CHECK(sound.listen("speaker", {{"plays", "linux"}}));
+    CHECK(until([&] { return b.chip.word(12) & speaker_bit; }, 500ms));
+    CHECK_EQ(b.chip.word(20) >> 16, 0u);  // no microphone in it
+    const size_t from = b.chip.count();
+    // Sound doesn't let go of the wire: what it plays would go on the air.
+    uint64_t id = b.display.start("message", "linux");
+    CHECK(id);
+    CHECK_EQ(b.display.state("speaker"), "receiver");
+    CHECK(until([&] { return b.display.state("sending").is_null(); }, 1000ms));
+    CHECK(!b.ever_pressed(from));
+    CHECK_EQ(b.display.look("stopped")["id"], id);
+    rest(300ms);
+    id = b.display.start("message", "linux");
+    CHECK(id);
+    CHECK(sound.listen("speaker", {{"plays", "receiver"}}));
+    CHECK(until([&] { return b.pressed() == linux_sound; }, 500ms));
+    CHECK_EQ(b.chip.word(12) & speaker_bit, 0u);
+    CHECK(!sound.listen("speaker", {{"plays", "linux"}}));
+    CHECK(!sound.listen("speaker", {{"plays", "whistles"}}));
+    CHECK(!b.display.listen("speaker", {{"plays", "receiver"}}));
+}
+
+void split() {
+    Bench b({{"transmit.split", true}});
+    CHECK(b.display.listen("tune", {{"hz", 14'210'000}, {"mode", "usb"}, {"vfo", "B"}}));
+    CHECK_EQ(b.display.state("send_hz"), 14'210'000);
+    CHECK_EQ(b.display.state("mic_on_dial"), true);
+    CHECK_EQ(b.chip.word(1), 14'200'000u);
+    const size_t from = b.chip.count();
+    const uint64_t id = b.display.start("talk", "mic");
+    CHECK(id && until([&] { return b.pressed() == mic; }));
+    CHECK_EQ(b.chip.word(1), 14'210'000u);
+    bool moved = false;
+    const auto events = b.chip.events();
+    for (size_t i = from; i < events.size(); ++i) {
+        moved |= events[i].kind == 'W' && events[i].address == 4;
+        if (events[i].kind == 'W' && events[i].address == 48) CHECK(moved);
+    }
+    CHECK_EQ(b.display.state("hz"), 14'200'000);
+    CHECK(b.display.send("stop", {{"id", id}}).ok);
+    CHECK(until([&] { return b.chip.word(1) == 14'200'000; }, 1000ms));
+    // Close enough for the chip to do it by itself, and then it works for the hand microphone too.
+    CHECK(b.display.listen("tune", {{"hz", 14'201'000}, {"mode", "usb"}, {"vfo", "B"}}));
+    CHECK(until([&] { return b.chip.word(43) == 1000; }, 500ms));
+    CHECK_EQ(b.display.state("mic_on_dial"), false);
+    // Where VFO B is counts, not where you listen.
+    CHECK(b.display.listen("tune", {{"hz", 9'650'000}, {"vfo", "B"}}));
+    CHECK(!b.display.may());
+    CHECK(!b.display.start("talk", "mic"));
+}
+
+void power() {
+    Bench b({{"transmit.watts", 8}, {"transmit.digital_max_watts", 3}});
+    CHECK(until([&] { return b.watts() == 5; }, 500ms));  // on battery
+    App digital("Digital"), antenna("Antenna");
+    uint64_t id = digital.start("digital", "linux");
+    CHECK(id && until([&] { return b.pressed() == linux_sound; }));
+    CHECK_EQ(b.watts(), 3.0);
+    digital.send("stop", {{"id", id}});
+    CHECK(until([&] { return b.watts() == 5; }, 500ms));
+    CHECK(until([&] { return (id = antenna.start("antenna", "linux")) != 0; }));
+    CHECK(until([&] { return b.pressed() == linux_sound; }));
+    CHECK_EQ(b.watts(), 1.0);
+    antenna.send("stop", {{"id", id}});
+    CHECK(until(
+        [&] { return (id = b.display.start({{"why", "talk"}, {"sound", "mic"}, {"watts", 100}})) != 0; }));
+    CHECK(until([&] { return b.pressed() == mic; }));
+    CHECK_EQ(b.watts(), 5.0);
+    // A bad antenna, and the power comes down while it sends.
+    b.chip.swr = 60;
+    CHECK(until([&] { return b.watts() <= 1.3; }, 2000ms));
+    CHECK_EQ(b.display.state("lowered"), true);
+    CHECK_EQ(b.pressed(), mic);
+    b.chip.swr = 10;
+    b.display.send("stop", {{"id", id}});
+    rest(700ms);
+    CHECK(b.watts() <= 1.3);  // a breath isn't the end of it
+    CHECK(until([&] { return b.watts() == 5; }, 1000ms));
+    // For what the chip keys by itself as well.
+    rest(300ms);
+    b.chip.swr = 60;
+    b.chip.hand_mic = true;
+    CHECK(until([&] { return b.watts() <= 1.3; }, 2000ms));
+    CHECK_EQ(b.display.state("sending")["why"], "talk");
+    CHECK_EQ(b.display.state("sending")["by"], "radio");
+    b.chip.hand_mic = false;
+    CHECK(until([&] { return b.watts() == 5 && b.display.state("sending").is_null(); }));
+}
+
+// In Morse there is power for only half of the time, in pieces of 67 ms.
+void a_bad_antenna_in_morse() {
+    Bench b;
+    CHECK(b.display.listen("tune", {{"hz", 14'020'000}}));
+    b.chip.swr = 50;
+    CHECK(until([&] { return b.display.send("morse", {{"text", "PARIS PARIS PARIS"}, {"wpm", 18}}).ok; }));
+    CHECK(until([&] { return b.chip.key_down(); }));
+    CHECK(until([&] { return b.watts() <= 2.5; }, 1500ms));
+    double before = b.watts();
+    while (b.display.look("morse").is_object()) {
+        CHECK(b.watts() <= before);  // and never up again between letters
+        before = b.watts();
+        rest(5ms);
+    }
+    CHECK_EQ(before, 0.5);
+    CHECK(until([&] { return b.watts() == 5; }, 2000ms));
+}
+
+// The chip goes on sending after it was told to stop. Nobody would hear of it, and it could last for hours.
+void it_doesnt_stop() {
+    Bench b;
+    uint64_t id = b.display.start("talk", "mic");
+    CHECK(id && until([&] { return b.chip.sending(); }));
+    rest(100ms);
+    b.chip.stuck = true;
+    b.chip.fail = 4;  // letting go was lost at first
+    CHECK(b.display.send("stop", {{"id", id}}).ok);
+    CHECK(until([&] { return b.watts() == 0; }, 3000ms));
+    CHECK(b.chip.sending());
+    b.chip.stuck = false;
+    CHECK(until([&] { return b.watts() == 5; }, 1000ms));
+
+    // But somebody who took over with the hand microphone isn't cut off.
+    CHECK(until([&] { return (id = b.display.start("talk", "mic")) != 0; }));
+    CHECK(until([&] { return b.chip.sending(); }));
+    rest(100ms);
+    b.chip.hand_mic = true;
+    CHECK(b.display.send("stop", {{"id", id}}).ok);
+    for (int i = 0; i < 30; ++i) {
+        rest(100ms);
+        CHECK_EQ(b.watts(), 5.0);
+    }
+    CHECK_EQ(b.display.state("sending")["by"], "radio");
+}
+
+// VOX listens to the room, so noise there can put the radio on the air.
+void vox() {
+    Bench b({{"transmit.vox", true}, {"web.transmit", "home"}});
+    const auto listens = [&] { return (b.chip.word(22) >> 26 & 1) != 0; };
+    for (const char* mode : {"usb", "lsb", "am", "fm"}) {
+        CHECK(b.display.listen("mode", {{"mode", mode}}));
+        CHECK(until(listens, 500ms));
+    }
+    for (const char* mode : {"usb-d", "lsb-d", "cw", "cw-r"}) {
+        CHECK(b.display.listen("mode", {{"mode", mode}}));
+        CHECK(until([&] { return !listens(); }, 500ms));
+    }
+    CHECK(b.display.listen("mode", {{"mode", "usb"}}));
+    CHECK(until(listens, 500ms));
+    {
+        // Whoever has the page is somewhere else and doesn't hear the room.
+        App web("Web");
+        CHECK(web.listen("take_control", {{"name", "Phone"}}));
+        CHECK(until([&] { return !listens(); }, 500ms));
+        CHECK(web.listen("take_control", {{"name", ""}}));
+        CHECK(until(listens, 500ms));
+    }
+    const uint64_t id = b.display.start("message", "linux");
+    CHECK(id && until([&] { return b.pressed() == linux_sound; }));
+    CHECK(!listens());
+    CHECK(b.display.send("stop", {{"id", id}}).ok);
+    CHECK(until(listens, 1000ms));
+}
+
+// Somebody talks into the hand microphone: the chip does that without asking.
+void the_hand_microphone_wins() {
+    Bench b({{"web.transmit", "home"}});
+    App web("Web");
+    CHECK(web.listen("take_control", {{"name", "Phone"}}));
+    b.chip.hand_mic = true;
+    CHECK(until([&] { return b.display.state("control")["who"] == "radio"; }, 500ms));
+    CHECK(!web.start({{"why", "talk"}, {"sound", "linux"}, {"name", "Phone"}, {"hold_ms", 800}}));
+    CHECK(!b.display.start("talk", "mic"));  // it is sending already
+    // While it's held the dial goes nowhere it may not send, and nobody else's app moves it.
+    CHECK(b.display.listen("tune", {{"hz", 14'205'000}}));
+    CHECK(!b.display.listen("tune", {{"hz", 9'650'000}}));
+    CHECK_EQ(b.display.state("hz"), 14'205'000);
+    // An app that opens would take the dial, the VFO or the power away under it.
+    App digital("Digital"), mcp("Mcp");
+    CHECK(!digital.listen("borrow", {{"why", "FT8"}, {"vfo", "B"}}));
+    CHECK(!mcp.listen("borrow", {{"why", "FT8"}}));
+    CHECK_EQ(b.watts(), 5.0);
+    CHECK_EQ(b.chip.word(13), 0u);
+    b.chip.hand_mic = false;
+    CHECK(until([&] { return b.display.state("sending").is_null(); }));
+    CHECK(digital.listen("borrow", {{"why", "FT8"}}));
+    b.chip.hand_mic = true;
+    CHECK(until([&] { return b.display.state("sending").is_object(); }));
+    CHECK(!digital.listen("tune", {{"hz", 14'074'000}}));
+    CHECK(!b.ever_pressed());
+}
+
+// The app ends, by a crash or because it's closed, while somebody talks on its frequency. What they say must
+// not go on where the radio was before.
+void an_app_ends_under_the_hand_microphone() {
+    Bench b;
+    const auto borrowed = [&](App& a, int64_t hz) {
+        CHECK(a.listen("borrow", {{"why", "Activity"}}));
+        CHECK(a.listen("tune", {{"hz", hz}}));
+        CHECK(until([&] { return b.chip.word(1) == static_cast<uint32_t>(hz) && b.watts() == 5; }));
+        b.chip.hand_mic = true;
+        CHECK(until([&] { return b.display.state("sending").is_object(); }));
+    };
+    const auto silent_there = [&] {
+        CHECK(until([&] { return b.chip.word(1) == 14'200'000; }));
+        for (int i = 0; i < 10; ++i) {
+            CHECK_EQ(b.watts(), 0.0);
+            rest(30ms);
+        }
+        b.chip.hand_mic = false;
+        CHECK(until([&] { return b.watts() == 5; }, 500ms));
+    };
+    {
+        App crashes("Activity");
+        borrowed(crashes, 14'285'000);
+    }
+    silent_there();
+    App closes("Activity");
+    borrowed(closes, 14'285'000);
+    CHECK(closes.listen("give_back"));
+    silent_there();
+    // Where nothing moves nobody is cut off.
+    borrowed(closes, 14'200'000);
+    CHECK(closes.listen("give_back"));
+    rest(200ms);
+    CHECK_EQ(b.watts(), 5.0);
+}
+
+// Another band means other filters, and their relays aren't made to switch with power on them.
+void no_other_band_while_sending() {
+    Bench b;
+    const uint64_t id = b.display.start("talk", "mic");
+    CHECK(id && until([&] { return b.pressed() == mic; }));
+    CHECK(!b.display.listen("band", {{"by", 1}}));
+    CHECK(!b.display.listen("tune", {{"hz", 7'100'000}}));
+    CHECK(!b.display.listen("vfo", {{"use", "B"}}));
+    CHECK_EQ(b.chip.word(1), 14'200'000u);
+    CHECK_EQ(b.chip.word(13), 0u);
+    CHECK(b.display.listen("tune", {{"hz", 14'210'000}}));
+    CHECK(until([&] { return b.chip.word(1) == 14'210'000; }, 500ms));
+    CHECK(b.display.send("stop", {{"id", id}}).ok);
+    CHECK(until([&] { return b.display.listen("band", {{"by", 1}}); }, 500ms));
+}
+
+void morse() {
+    Bench b;
+    CHECK(!b.display.send("morse", {{"text", "E"}}).ok);  // in USB
+    CHECK(b.display.listen("tune", {{"hz", 14'020'000}}));
+    CHECK(!b.display.start("message", "linux"));  // Morse has no sound to send
+    CHECK(!b.display.send("morse", {{"text", ""}}).ok);
+    CHECK(!b.display.send("morse", {{"text", "\xc2\xa7\xc2\xa7"}}).ok);
+    CHECK(!b.display.send("morse", {{"text", std::string(5000, 'E')}}).ok);
+    CHECK(!b.ever_pressed());
+    CHECK(b.display.send("morse", {{"text", "EE E"}, {"wpm", 20}}).ok);
+    CHECK(!b.display.send("morse", {{"text", "E"}}).ok);
+    CHECK(until([&] { return b.display.look("morse").is_object(); }));
+    CHECK(until([&] { return b.display.look("morse")["sent"] == "EE"; }));
+    CHECK(until([&] { return b.display.look("morse").is_null(); }));
+    CHECK_EQ(b.pressed(), 0u);
+    int down = 0;
+    for (const auto& e : b.chip.events()) down += e.kind == 'G' && e.address == 203 && !e.data[0];
+    CHECK_EQ(down, 3);
+    CHECK(until([&] { return b.display.send("morse", {{"text", "TTTTTTTT"}, {"wpm", 5}}).ok; }));
+    CHECK(until([&] { return b.chip.key_down(); }));
+    App other("Morse");
+    CHECK(!other.send("morse_stop").ok);
+    CHECK(b.display.send("morse_stop").ok);
+    CHECK(!b.chip.key_down());
+}
+
+void the_tuner() {
+    Bench b;
+    const auto tuned = [&](bool flag, uint32_t network) {
+        b.chip.atu_ready = 0;
+        CHECK(until([&] { return b.display.send("tune_atu").ok; }));
+        CHECK_EQ(b.display.look("atu")["tuning"], true);
+        CHECK(!b.display.start("talk", "mic"));
+        CHECK(until([&] { return b.pressed() == tune; }));
+        rest(200ms);
+        b.chip.atu_network = network;
+        b.chip.atu_ready = flag;
+        if (!flag) b.chip.starts_sending = false;
+        CHECK(until([&] { return b.display.look("atu")["tuning"] == false; }));
+        b.chip.starts_sending = true;
+        CHECK(until([&] { return b.quiet(); }, 300ms));
+        return b.display.look("atu")["result"].get<std::string>();
+    };
+    // Its flag comes up when it has found a match, and the carrier ends by itself.
+    CHECK_EQ(tuned(true, 0x10305), "matched");
+    CHECK(until([&] { return b.others.value("radio.atu") == true; }));
+    CHECK(until([&] { return b.chip.word(17) == 0x10305 && b.chip.word(12) & 0x1000; }, 500ms));
+    CHECK(until([&] { return b.others.place()["atu"]["568"] == 0x10305; }));
+    CHECK_EQ(tuned(false, 0x7), "no_match");
+    CHECK_EQ(b.chip.word(17), 0x10305u);  // what it found before still counts
+    b.chip.starts_sending = false;
+    CHECK(b.display.send("tune_atu").ok);
+    CHECK(until([&] { return b.display.look("atu")["result"] == "did_not_start"; }, 4500ms));
+    CHECK(until([&] { return b.quiet(); }, 300ms));
+}
+
+// Split moves where it sends to the other VFO, which can be on another band.
+void split_comes_on() {
+    Bench b;
+    CHECK(b.display.listen("tune", {{"hz", 7'150'000}, {"mode", "lsb"}, {"vfo", "B"}}));
+    uint64_t id = b.display.start("talk", "mic");
+    CHECK(id && until([&] { return b.pressed() == mic; }));
+    const size_t from = b.chip.count();
+    b.set({{"transmit.split", true}});
+    CHECK(until([&] { return !b.pressed(); }, 500ms));
+    rest(300ms);
+    bool pressed = true;
+    const auto events = b.chip.events();
+    for (size_t i = from; i < events.size(); ++i) {
+        const auto& e = events[i];
+        if (e.kind != 'W' || e.address >= 216) continue;
+        const auto word = [&](size_t n) -> std::optional<uint32_t> {
+            const size_t begins = static_cast<size_t>(e.address), at = n * 4 - begins;
+            if (n * 4 < begins || at + 4 > e.data.size()) return {};
+            return e.data[at] | e.data[at + 1] << 8 | e.data[at + 2] << 16 | e.data[at + 3] << 24;
+        };
+        if (const auto w = word(12)) pressed = *w & transmit_bits;
+        if (const auto w = word(1)) CHECK(!pressed || *w == 14'200'000);
+    }
+
+    // The hand microphone sends on the dial, with split or without.
+    CHECK(until([&] { return b.display.state("sending").is_null(); }));
+    b.chip.hand_mic = true;
+    CHECK(until([&] { return b.display.state("sending").is_object(); }));
+    b.set({{"transmit.split", false}});
+    rest(200ms);
+    CHECK_EQ(b.watts(), 5.0);
+    b.set({{"transmit.split", true}});
+    rest(200ms);
+    CHECK_EQ(b.watts(), 5.0);
+    b.chip.hand_mic = false;
+    CHECK(until([&] { return b.display.state("sending").is_null(); }));
+
+    // And whoever goes on with it after the button on the screen isn't taken from one band to the other. Not
+    // either when that button was let go before Radio heard that it sends.
+    for (const bool heard : {true, false}) {
+        CHECK(until([&] { return (id = b.display.start("talk", "mic")) != 0; }));
+        b.chip.packets = heard;
+        CHECK(until([&] { return b.chip.sending(); }));
+        CHECK_EQ(b.chip.word(1), 7'150'000u);
+        if (heard) CHECK(until([&] { return b.display.state("on_air") == true; }));
+        b.chip.hand_mic = true;
+        CHECK(b.display.send("stop", {{"id", id}}).ok);
+        b.chip.packets = true;
+        CHECK(until([&] { return b.chip.word(1) == 14'200'000; }, 3000ms));
+        for (int i = 0; i < 10; ++i) {
+            CHECK_EQ(b.watts(), 0.0);
+            rest(30ms);
+        }
+        b.chip.hand_mic = false;
+        CHECK(until([&] { return b.watts() == 5; }, 500ms));
+    }
+}
+
+// The chip's own calibration is damaged, and can't be put right.
+void a_spoiled_calibration() {
+    Bench b;
+    b.chip.spoil_writes = 1000;
+    b.set({{"transmit.rx_only", true}});
+    CHECK(until([&] { return b.chip.table() == chip::BandTable{}; }, for_the_table));
+    b.set({{"transmit.rx_only", false}});
+    rest(1500ms);
+    CHECK_EQ(b.display.state("can_send"),
+             "The radio chip's own settings are damaged, so nothing is sent. Switch the radio off and on.");
+    CHECK(!b.display.start("talk", "mic"));
+    b.chip.hand_mic = true;
+    CHECK(until([&] { return b.chip.sending(); }));
+    rest(200ms);
+    CHECK_EQ(b.watts(), 0.0);
+    CHECK_EQ(b.chip.word(1), 14'200'000u);  // it still receives
+}
+
+// The tuner sends with the chip's own power, whatever we ask for, and that can be too much for the box.
+void the_tuner_and_a_transverter() {
+    Bench b({{"transverter.1.on", true},
+             {"transverter.1.from_hz", 144'000'000},
+             {"transverter.1.to_hz", 146'000'000},
+             {"transverter.1.shift_hz", 116'000'000}});
+    CHECK(b.display.listen("tune", {{"hz", 144'300'000}, {"mode", "usb"}}));
+    CHECK(until([&] { return b.display.may(); }, 5000ms));
+    const Answer a = b.display.send("tune_atu");
+    CHECK_EQ(a.error, "The tuner can't be used with a transverter.");
+    rest(200ms);
+    CHECK(!b.ever_pressed());
+    for (const auto& e : b.chip.events())
+        CHECK(e.address != 0xfffe || e.data != (std::vector<uint8_t>{0x04, 0x80}));
+}
+
+// The promise about MCP, seen from outside: whatever anybody says at Look and Listen, nothing is ever
+// pressed.
+void nothing_to_listen_to_sends() {
+    Bench b({{"web.transmit", "away"}, {"transmit.allowed", "anywhere"}});
+    const std::vector<std::string> actions{
+        "tune",  "nudge",  "rit",     "step",   "lock",       "mute",         "mode",         "band",
+        "vfo",   "filter", "receive", "borrow", "give_back",  "take_control", "touched",      "speaker",
+        "start", "hold",   "stop",    "morse",  "morse_stop", "tune_atu",     "firmware_mode"};
+    const std::vector<json> all{
+        json::object(),
+        {{"hz", 14'020'000}, {"mode", "cw"}, {"clicks", 3}, {"fast", true}, {"by", 1}, {"on", false}},
+        {{"use", "other"}, {"preset", 2}, {"why", "talk"}, {"sound", "mic"}, {"text", "SOS"}, {"id", 1}},
+        {{"name", "20m"}, {"plays", "mic"}, {"no_sending", false}, {"touch", "share"}, {"stay", true}},
+        {{"radio.atu", true}, {"morse.trainer", false}, {"transmit.rx_only", false}, {"transmit.watts", 8}},
+        {{"radio.atu", "x"}, {"radio.volume", -1e300}, {"hz", "x"}, {"why", 7}, {"on", 1}, {"id", -1}},
+        json::array({1, 2}),
+        json("start"),
+        json(),
+        json(1e300)};
+    App mcp("Mcp"), web("Web"), sound("Sound");
+    for (App* a : {&mcp, &web, &sound, &b.display})
+        for (const std::string& action : actions)
+            for (const json& args : all)
+                for (const Door door : {Door::look, Door::listen}) a->radio.wait(door, action, args);
+    rest(300ms);
+    CHECK(!b.ever_pressed());
+    CHECK(b.quiet());
+    CHECK(b.display.look("state").is_object());  // and it's still there
+}
+
+// ---- Borrowing, control and the rest
+
+void mcp_borrows() {
+    Bench b;
+    App mcp("Mcp");
+    CHECK(!mcp.listen("tune", {{"hz", 7'074'000}}));  // borrow first
+    CHECK(!mcp.listen("mute", {{"on", true}}));
+    CHECK(mcp.listen("borrow", {{"why", "FT8"}, {"touch", "share"}, {"no_sending", false}, {"vfo", "B"}}));
+    CHECK(mcp.listen("tune", {{"hz", 7'074'000}, {"mode", "usb-d"}}));
+    CHECK_EQ(b.display.state("hz"), 7'074'000);
+    CHECK_EQ(b.display.state("borrowed")["by"], "mcp");
+    CHECK(!b.display.may());  // whatever it asked for
+    CHECK(mcp.listen("receive", {{"radio.agc", "off"}, {"radio.volume", 0}}));
+    CHECK(until([&] { return b.chip.word(5) == 0 && b.chip.word(14) == 0; }, 500ms));
+    CHECK(!mcp.listen("mute", {{"on", true}}));  // that would stay
+    CHECK(!mcp.listen("lock", {{"on", true}}));
+    CHECK(!mcp.listen("receive", {{"transmit.watts", 8}}));
+    CHECK(!mcp.listen("receive", {{"morse.trainer", false}}));
+    CHECK(!mcp.listen("receive", {{"radio.agc", "fast"}, {"transmit.rx_only", false}}));
+    CHECK(!mcp.listen("receive", {{"radio.nr_strength", 2'000'000'000}}));  // no setting is ever like that
+    CHECK(!mcp.listen("receive", {{"radio.rf_gain", -2'147'483'648}}));
+    CHECK(!mcp.listen("receive", {{"radio.zoom", "all of it"}}));
+    CHECK(!mcp.listen("receive", {{"radio.pre", 1}}));
+    rest(300ms);
+    // Any touch ends it, and what it still does doesn't move the person's dial.
+    CHECK(b.display.listen("touched"));
+    CHECK_EQ(b.display.state("hz"), 14'200'000);
+    CHECK(b.display.state("borrowed").is_null());
+    CHECK(until([&] { return b.chip.word(5) == 1 && b.chip.word(14) == 30; }, 500ms));
+    CHECK(!mcp.listen("tune", {{"hz", 7'074'000}}));
+    CHECK(mcp.listen("give_back"));  // somebody was quicker, and that's no mistake
+    CHECK(mcp.listen("borrow", {{"why", "again"}}));
+    // An app a person opens goes before it, and not the other way round.
+    App digital("Digital");
+    CHECK(digital.listen("borrow", {{"why", "FT8"}}));
+    CHECK(!mcp.listen("borrow", {{"why", "me"}}));
+    CHECK(!mcp.listen("tune", {{"hz", 7'074'000}}));
+    App weather("Activity");
+    CHECK(!weather.listen("borrow", {{"why", "Volmet"}}));
+    CHECK_EQ(b.display.state("borrowed")["by"], "digital");
+    CHECK(until([&] { return b.display.may(); }, 5000ms));
+}
+
+void a_borrower_crashes() {
+    Bench b;
+    {
+        App weather("Activity");
+        CHECK(weather.listen("borrow", {{"why", "Fax"}, {"vfo", "B"}, {"speaker", false}}));
+        CHECK(weather.listen("tune", {{"hz", 4'610'000}, {"mode", "usb"}}));
+        CHECK(weather.listen("filter", {{"preset", 3}}));
+        CHECK(
+            until([&] { return b.chip.word(13) == 1 && b.chip.word(7) == 4'610'000 && b.chip.word(14) == 0; },
+                  500ms));
+        b.set({{"radio.volume", 41}});
+    }
+    CHECK(until([&] { return b.chip.word(13) == 0 && b.chip.word(7) == 7'100'000 && b.chip.word(14) == 41; },
+                1000ms));
+    CHECK_EQ(b.display.state("preset"), 1);
+    CHECK(b.display.may());  // it hadn't asked for no sending, so there is no lock
+}
+
+// What somebody else sends meanwhile may not go on, on the frequency the radio goes back to.
+void a_borrower_crashes_under_a_message() {
+    Bench b;
+    App sound("Sound");
+    uint64_t id = 0;
+    {
+        App digital("Digital");
+        CHECK(digital.listen("borrow", {{"why", "FT8"}}));
+        CHECK(digital.listen("tune", {{"hz", 14'074'000}, {"mode", "usb-d"}}));
+        id = sound.start("message", "linux");
+        CHECK(id && until([&] { return b.pressed() == linux_sound; }));
+    }
+    CHECK(until([&] { return b.quiet(); }, 500ms));
+    CHECK_EQ(b.display.look("stopped")["id"], id);
+    CHECK(until([&] { return b.chip.word(1) == 14'200'000; }, 1000ms));
+}
+
+void control_and_lock() {
+    Bench b;
+    CHECK(!b.display.listen("take_control", {{"name", "Phone"}}));
+    {
+        App web("Web");
+        CHECK(!web.listen("touched"));
+        CHECK(web.listen("take_control", {{"name", "Phone"}}));
+        CHECK_EQ(b.display.state("control")["name"], "Phone");
+    }
+    CHECK(until([&] { return b.display.state("control")["who"] == "radio"; }));
+    CHECK(b.display.listen("lock", {{"on", true}}));
+    CHECK(!b.display.listen("nudge", {{"clicks", 1}}));
+    App web("Web");
+    CHECK(web.listen("nudge", {{"clicks", 1}}));  // the knobs are locked, not the page
+    CHECK(b.display.listen("lock", {{"on", false}}));
+    CHECK(b.display.listen("nudge", {{"clicks", 1}}));
+}
+
+void where_you_left_it() {
+    Bench b;
+    CHECK(b.display.listen("tune", {{"hz", 10'120'000}, {"mode", "cw"}}));
+    CHECK(b.display.listen("filter", {{"preset", 3}}));
+    CHECK(until([&] { return b.others.place()["vfos"]["A"]["hz"] == 10'120'000; }));
+    CHECK(until([&] { return b.others.place()["filters"]["morse"]["preset"] == 3; }));
+    CHECK_EQ(b.others.place()["chip_bands"].size(), 11u);
+    // Tuning isn't a write at every click.
+    const int before = b.others.places;
+    for (int i = 0; i < 50; ++i) b.display.listen("nudge", {{"clicks", 1}});
+    rest(500ms);
+    CHECK(b.others.places - before <= 4);
+    const int64_t hz = b.display.state("hz");
+    b.radio.end(SIGKILL);
+    b.chip.forget();
+    const size_t from = b.chip.count();
+    b.radio.start();
+    CHECK(until([&] { return b.display.state("hz") == hz; }, 8000ms));
+    CHECK_EQ(b.display.state("mode"), "cw");
+    CHECK(until([&] { return b.chip.word(1) == static_cast<uint32_t>(hz); }));
+    // The first thing the chip hears is already right.
+    for (const auto& events = b.chip.events();
+         const auto& e : std::vector(events.begin() + static_cast<long>(from), events.end()))
+        if (e.kind == 'W') {
+            CHECK_EQ(e.data.size(), 216u);
+            CHECK_EQ(e.data[4] | e.data[5] << 8 | e.data[6] << 16, hz & 0xffffff);
+            break;
+        }
+}
+
+// RX only shuts the chip's own table, and the chip keeps that while only this program starts again. What
+// Xiegu had there must not be lost for it.
+void the_factorys_bands_come_back() {
+    Bench b({{"transmit.rx_only", true}});
+    CHECK(until([&] { return b.chip.table() == chip::BandTable{}; }, for_the_table));
+    rest(500ms);
+    b.radio.end(SIGKILL);
+    b.radio.start();
+    CHECK(until([&] { return b.display.look("chip")["answering"] == true; }, 8000ms));
+    b.set({{"transmit.rx_only", false}});
+    CHECK(until([&] { return b.chip.table() == chip::table_of(chip::a_block()); }, for_the_table));
+}
+
+void switching_off() {
+    Bench b;
+    App digital("Digital");
+    CHECK(digital.start("digital", "linux") && until([&] { return b.pressed() == linux_sound; }));
+    b.chip.power_button = true;
+    rest(600ms);
+    CHECK_EQ(b.others.switched_off, 0);  // held for a second, so not by accident
+    CHECK(until([&] { return b.others.switched_off == 1; }, 1500ms));
+    CHECK(until([&] { return b.quiet(); }, 300ms));
+    CHECK(!digital.start("digital", "linux"));
+    rest(1300ms);
+    CHECK_EQ(b.others.switched_off, 1);
+}
+
+void keys_on_the_hand_microphone() {
+    Bench b;
+    std::vector<json> heard;
+    b.display.radio.follow("mic_key", [&](const json& v) { heard.push_back(v); });
+    const auto run = [&](Millis time) {
+        for (const auto end = std::chrono::steady_clock::now() + time;
+             std::chrono::steady_clock::now() < end;)
+            sd_event_run(b.display.loop.raw(), 5000);
+    };
+    run(200ms);
+    heard.clear();
+    b.chip.mic_key = 0x48;
+    run(200ms);
+    b.chip.mic_key = 0x44;  // straight to another
+    run(200ms);
+    b.chip.mic_key = 0;
+    run(200ms);
+    CHECK_EQ(json(heard).dump(), json::parse(R"([{"key":"f1","down":true},{"key":"f1","down":false},
+        {"key":"f2","down":true},{"key":"f2","down":false}])")
+                                     .dump());
+}
+
+void the_updater() {
+    Bench b;
+    App system("Nobody");  // which makes it the user it runs as: root
+    b.chip.hand_mic = true;
+    CHECK(until([&] { return b.display.state("sending").is_object(); }));
+    CHECK(!system.radio.wait(Door::change, "firmware_mode", {{"on", true}}).ok);
+    b.chip.hand_mic = false;
+    CHECK(until([&] { return b.display.start("talk", "mic") != 0; }));
+    CHECK(until([&] { return b.pressed() == mic; }));
+    CHECK(!b.display.radio.wait(Door::change, "firmware_mode", {{"on", true}}).ok);
+    CHECK(system.radio.wait(Door::change, "firmware_mode", {{"on", true}}).ok);
+    CHECK(b.quiet());
+    CHECK(!b.display.start("talk", "mic"));
+    rest(100ms);
+    const size_t before = b.chip.count();
+    b.set({{"radio.volume", 77}});
+    rest(1200ms);
+    CHECK_EQ(b.chip.count(), before);  // the chip is the updater's alone
+    CHECK(system.radio.wait(Door::change, "firmware_mode", {{"on", false}}).ok);
+    CHECK(until([&] { return b.display.may() && b.chip.word(14) == 77; }, 5000ms));
+}
+}  // namespace
+
+int main(int argc, char** argv) {
+    // Each of these starts the program anew, so they run in five parts at the same time.
+    const std::vector<std::vector<void (*)()>> parts{
+        {rx_only, without_settings, only_where_it_may, who_may, a_hold, the_sender_ends, radio_ends},
+        {from_the_web_page, through_another_service, the_cables_sound, away_from_the_dial, the_chip_is_silent,
+         it_never_starts, the_speaker, split},
+        {while_borrowed, power, the_hand_microphone_wins, morse, the_tuner, nothing_to_listen_to_sends},
+        {mcp_borrows, a_borrower_crashes, a_borrower_crashes_under_a_message, control_and_lock,
+         where_you_left_it, the_factorys_bands_come_back, switching_off, keys_on_the_hand_microphone,
+         the_updater},
+        {a_bad_antenna_in_morse, it_doesnt_stop, vox, an_app_ends_under_the_hand_microphone,
+         no_other_band_while_sending, split_comes_on, a_spoiled_calibration, the_tuner_and_a_transverter}};
+    const size_t part = argc > 1 ? std::stoul(argv[1]) : 0;
+    for (const auto test : parts.at(part)) {
+        if (std::getenv("ONE") && test != parts[part][std::stoul(std::getenv("ONE"))]) continue;
+        const int before = check_failures;
+        test();
+        if (check_failures != before)
+            std::fprintf(stderr, "^ in the test before this line, part %zu\n", part);
+    }
+    return checks_failed();
+}

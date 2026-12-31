@@ -1,0 +1,11 @@
+{
+  "look": {
+    "here": {"name": "20m", "kind": "band", "detail": "", "mode": "usb", "hz": null},
+    "place": {"grid": "IO91WM", "lat": 51.52, "lon": -0.12, "cc": "GB", "country": "United Kingdom", "region": 1, "town": "", "area": "", "sure": true},
+    "name": {
+      "8957000": {"name": "Shannon Volmet", "kind": "volmet", "detail": "Weather for aircraft", "mode": "usb", "hz": 8957000},
+      "7074000": {"name": "FT8", "kind": "activity", "detail": "", "mode": "usb-d", "hz": 7074000},
+      "else": {"name": "20m", "kind": "band", "detail": "", "mode": "usb", "hz": null}
+    }
+  }
+}

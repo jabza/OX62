@@ -1,0 +1,190 @@
+drm/panel: st7701: the X6200's panel, Jinglitai JLT4013A
+
+The Xiegu X6200 has a 4.3" 480x800 panel with a Sitronix ST7701 behind the glass. Linux has the driver for that chip, but
+not this panel, which needs its commands in an order that the driver's usual setup can't give. So it brings its own.
+
+The commands and timings are the ones of the X6200's Linux 6.1 (AetherX6200), byte for byte.
+
+--- a/drivers/gpu/drm/panel/panel-sitronix-st7701.c
++++ b/drivers/gpu/drm/panel/panel-sitronix-st7701.c
+@@ -127,6 +127,9 @@
+ 
+ 	/* GIP sequence, fully custom and undocumented. */
+ 	void		(*gip_sequence)(struct st7701 *st7701);
++
++	/* Replaces everything above for a panel that needs its own order. */
++	void		(*init_sequence)(struct st7701 *st7701);
+ };
+ 
+ struct st7701 {
+@@ -542,6 +545,59 @@
+ 	ST7701_WRITE(st7701, MIPI_DCS_SET_ADDRESS_MODE, 0);
+ }
+ 
++static void jlt4013a_init_sequence(struct st7701 *st7701)
++{
++	ST7701_WRITE(st7701, MIPI_DCS_EXIT_SLEEP_MODE);
++	msleep(120);
++
++	st7701_switch_cmd_bkx(st7701, true, 0);
++	ST7701_WRITE(st7701, ST7701_CMD2_BK0_PORCTRL, 0x11, 0x12);
++	ST7701_WRITE(st7701, ST7701_CMD2_BK0_INVSEL, 0x31, 0x03);
++	/* Not in the data sheet: take pixels on the falling clock edge. */
++	ST7701_WRITE(st7701, 0xC3, 0x02, 0x0C, 0x12);
++	ST7701_WRITE(st7701, 0xCC, 0x10);
++	ST7701_WRITE(st7701, ST7701_CMD2_BK0_PVGAMCTRL,
++		     0x40, 0xC9, 0x90, 0x0D, 0x0F, 0x04, 0x00, 0x07,
++		     0x07, 0x1C, 0x04, 0x52, 0x0F, 0xDF, 0x26, 0xCF);
++	ST7701_WRITE(st7701, ST7701_CMD2_BK0_NVGAMCTRL,
++		     0x40, 0xC9, 0xCF, 0x0C, 0x90, 0x04, 0x00, 0x07,
++		     0x08, 0x1B, 0x06, 0x55, 0x13, 0x62, 0xE7, 0xCF);
++
++	st7701_switch_cmd_bkx(st7701, true, 1);
++	ST7701_WRITE(st7701, ST7701_CMD2_BK1_VRHS, 0x5B);
++	ST7701_WRITE(st7701, ST7701_CMD2_BK1_VCOM, 0x68);
++	ST7701_WRITE(st7701, ST7701_CMD2_BK1_VGHSS, 0x07);
++	ST7701_WRITE(st7701, ST7701_CMD2_BK1_TESTCMD, 0x80);
++	ST7701_WRITE(st7701, ST7701_CMD2_BK1_VGLS, 0x47);
++	ST7701_WRITE(st7701, ST7701_CMD2_BK1_PWCTLR1, 0x85);
++	ST7701_WRITE(st7701, ST7701_CMD2_BK1_PWCTLR2, 0x21);
++	ST7701_WRITE(st7701, 0xB9, 0x10);
++	ST7701_WRITE(st7701, ST7701_CMD2_BK1_SPD1, 0x21, 0x36);
++	ST7701_WRITE(st7701, ST7701_CMD2_BK1_SPD2, 0x78);
++	msleep(120);
++
++	ST7701_WRITE(st7701, 0xE0, 0x00, 0x00, 0x02);
++	ST7701_WRITE(st7701, 0xE1, 0x08, 0x00, 0x0A, 0x00, 0x07, 0x00, 0x09,
++		     0x00, 0x00, 0x33, 0x33);
++	ST7701_WRITE(st7701, 0xE2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++		     0x00, 0x00, 0x00, 0x00, 0x00, 0x00);
++	ST7701_WRITE(st7701, 0xE3, 0x00, 0x00, 0x33, 0x33);
++	ST7701_WRITE(st7701, 0xE4, 0x44, 0x44);
++	ST7701_WRITE(st7701, 0xE5, 0x0E, 0x2D, 0xA0, 0xA0, 0x10, 0x2D, 0xA0,
++		     0xA0, 0x0A, 0x2D, 0xA0, 0xA0, 0x0C, 0x2D, 0xA0, 0xA0);
++	ST7701_WRITE(st7701, 0xE6, 0x00, 0x00, 0x33, 0x33);
++	ST7701_WRITE(st7701, 0xE7, 0x44, 0x44);
++	ST7701_WRITE(st7701, 0xE8, 0x0D, 0x2D, 0xA0, 0xA0, 0x0F, 0x2D, 0xA0,
++		     0xA0, 0x09, 0x2D, 0xA0, 0xA0, 0x0B, 0x2D, 0xA0, 0xA0);
++	ST7701_WRITE(st7701, 0xEB, 0x02, 0x01, 0xE4, 0xE4, 0x44, 0x00, 0x40);
++	ST7701_WRITE(st7701, 0xEC, 0x02, 0x01);
++	ST7701_WRITE(st7701, 0xED, 0xAB, 0x89, 0x76, 0x54, 0x01, 0xFF, 0xFF,
++		     0xFF, 0xFF, 0xFF, 0xFF, 0x10, 0x45, 0x67, 0x98, 0xBA);
++
++	st7701_switch_cmd_bkx(st7701, false, 0);
++	ST7701_WRITE(st7701, MIPI_DCS_SET_PIXEL_FORMAT, 0x77);
++}
++
+ static int st7701_prepare(struct drm_panel *panel)
+ {
+ 	struct st7701 *st7701 = panel_to_st7701(panel);
+@@ -558,7 +614,10 @@
+ 	gpiod_set_value(st7701->reset, 1);
+ 	msleep(150);
+ 
+-	st7701_init_sequence(st7701);
++	if (st7701->desc->init_sequence)
++		st7701->desc->init_sequence(st7701);
++	else
++		st7701_init_sequence(st7701);
+ 
+ 	if (st7701->desc->gip_sequence)
+ 		st7701->desc->gip_sequence(st7701);
+@@ -1258,6 +1317,30 @@
+ 	.gip_sequence = wf40eswaa6mnn0_gip_sequence,
+ };
+ 
++static const struct drm_display_mode jlt4013a_mode = {
++	.clock		= 27500,
++
++	.hdisplay	= 480,
++	.hsync_start	= 480 + 38,
++	.hsync_end	= 480 + 38 + 12,
++	.htotal		= 480 + 38 + 12 + 12,
++
++	.vdisplay	= 800,
++	.vsync_start	= 800 + 18,
++	.vsync_end	= 800 + 18 + 8,
++	.vtotal		= 800 + 18 + 8 + 17,
++
++	.width_mm	= 52,
++	.height_mm	= 86,
++
++	.type = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED,
++};
++
++static const struct st7701_panel_desc jlt4013a_desc = {
++	.mode = &jlt4013a_mode,
++	.init_sequence = jlt4013a_init_sequence,
++};
++
+ static void st7701_cleanup(void *data)
+ {
+ 	struct st7701 *st7701 = (struct st7701 *)data;
+@@ -1395,12 +1478,14 @@
+ 
+ static const struct of_device_id st7701_spi_of_match[] = {
+ 	{ .compatible = "anbernic,rg28xx-panel", .data = &rg28xx_desc },
++	{ .compatible = "jinglitai,jlt4013a", .data = &jlt4013a_desc },
+ 	{ /* sentinel */ }
+ };
+ MODULE_DEVICE_TABLE(of, st7701_spi_of_match);
+ 
+ static const struct spi_device_id st7701_spi_ids[] = {
+ 	{ "rg28xx-panel" },
++	{ "jlt4013a" },
+ 	{ /* sentinel */ }
+ };
+ MODULE_DEVICE_TABLE(spi, st7701_spi_ids);
+--- a/Documentation/devicetree/bindings/display/panel/sitronix,st7701.yaml
++++ b/Documentation/devicetree/bindings/display/panel/sitronix,st7701.yaml
+@@ -28,6 +28,7 @@
+           - anbernic,rg28xx-panel
+           - densitron,dmt028vghmcmi-1a
+           - elida,kd50t048a
++          - jinglitai,jlt4013a
+           - techstar,ts8550b
+           - winstar,wf40eswaa6mnn0
+       - const: sitronix,st7701
+@@ -72,6 +73,7 @@
+             # SPI connected panels
+             enum:
+               - anbernic,rg28xx-panel
++              - jinglitai,jlt4013a
+     then:
+       $ref: /schemas/spi/spi-peripheral-props.yaml#
+ 
+--- a/Documentation/devicetree/bindings/vendor-prefixes.yaml
++++ b/Documentation/devicetree/bindings/vendor-prefixes.yaml
+@@ -843,6 +843,8 @@
+     description: Jiandangjing Technology Co., Ltd.
+   "^jide,.*":
+     description: Jide Tech
++  "^jinglitai,.*":
++    description: Jinglitai
+   "^joz,.*":
+     description: JOZ BV
+   "^jty,.*":
+@@ -1839,6 +1841,8 @@
+     description: Xiaomi Technology Co., Ltd.
+   "^xicor,.*":
+     description: Xicor Inc.
++  "^xiegu,.*":
++    description: Xiegu
+   "^xillybus,.*":
+     description: Xillybus Ltd.
+   "^xingbangda,.*":
+--- a/Documentation/devicetree/bindings/arm/sunxi.yaml
++++ b/Documentation/devicetree/bindings/arm/sunxi.yaml
+@@ -981,6 +981,12 @@
+           - const: amediatech,x96q-pro-plus
+           - const: allwinner,sun55i-h728
+ 
++      - description: Xiegu X6200
++        items:
++          - const: xiegu,x6200
++          - const: allwinner,sun8i-r16
++          - const: allwinner,sun8i-a33
++
+       - description: Xunlong OrangePi
+         items:
+           - const: xunlong,orangepi

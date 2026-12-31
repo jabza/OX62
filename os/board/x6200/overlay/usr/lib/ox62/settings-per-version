@@ -1,0 +1,30 @@
+#!/bin/sh
+# Going back to the other system copy brings its settings back too. The logbook is never touched.
+#
+# This runs before anything opens the settings. When the copy that starts is not the one that ran last time:
+#   1. the settings are put away for the copy that ran last time;
+#   2. if this copy has settings put away, they come back. A new version has none, so it carries on with today's.
+set -eu
+cd /var/lib/system-copies
+now=$(sed -n 's/.*rauc\.slot=\([AB]\).*/\1/p' /proc/cmdline)
+last=$(cat last 2>/dev/null || echo "$now")
+
+if [ "$now" != "$last" ] && [ -e /var/lib/ox62/settings.db ]; then
+	# SQLite makes the copy itself, so that changes it has not merged yet are in it.
+	sqlite3 /var/lib/ox62/settings.db ".backup new.db"
+	sync new.db
+	mv new.db "settings-$last.db"
+	if [ -e "settings-$now.db" ]; then
+		cp "settings-$now.db" /var/lib/ox62/settings.new
+		chown ox62-settings:ox62 /var/lib/ox62/settings.new
+		chmod 600 /var/lib/ox62/settings.new
+		sync /var/lib/ox62/settings.new
+		# Leftovers that belong to the settings that are being replaced.
+		rm -f /var/lib/ox62/settings.db-wal /var/lib/ox62/settings.db-shm /var/lib/ox62/settings.db-journal
+		mv /var/lib/ox62/settings.new /var/lib/ox62/settings.db
+	fi
+fi
+echo "$now" > last.new
+sync last.new
+mv last.new last
+sync .

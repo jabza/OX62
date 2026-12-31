@@ -1,0 +1,108 @@
+# What OX62 is made from, for Settings, System, About, Licences. One line for each part:
+#   name | licence | the file here with its words | whose it is, and what it asks to be said
+# A file that no line names is shown as well, by its own name: LICENSE-NAME-LICENCE.txt, with _ for a space.
+# So the image job only has to put its files here: LICENSE-linux.txt, and so on. It may add lines at the end too.
+# Longer, with what each part is used for: CREDITS.md.
+
+OX62 | GPL 3 | LICENSE-OX62-GPL-3.txt | OX62's own code. None of the people named in this list has checked OX62 or stands behind it.
+OpenX6X00 | LGPL 2.1 or later | LICENSE-OpenX6X00-LGPL-2.1.txt | An open source system for the X6100 and the X6200. Much of what OX62 knows about this radio was found out there, and many parts of our code began as theirs. By Joeri Van Dooren ON6URE and RF.Guru, Oleg Belousov R1CBU, Georgy Dyuldin R2RFE, Rui Oliveira CT7ALW, Giovanni Ricciardi IU1WXY, Hany El Imam 1KO125, Krzysztof Myszkowski SP2KMO, Randal Warren VE7NHW, kubbur, OlivLoze F4OLI, condoruy, MAVProxyUser, EA4ILN and others. https://github.com/Guru-RF/OpenX6X00
+x6200control | LGPL 2.1 or later | LICENSE-OpenX6X00-LGPL-2.1.txt | The words that the radio chip understands. By Georgy Dyuldin R2RFE, Oleg Belousov R1CBU and Rui Oliveira CT7ALW. https://github.com/gdyuldin/x6200control
+AetherX6200Buildroot | GPL 2 | | The description of the board for Linux and U-Boot. By Rui Oliveira, Georgy Dyuldin and Oleg Belousov. https://github.com/gdyuldin/AetherX6200Buildroot
+
+DeepCW | MIT | LICENSE-deepcw-MIT.txt | The network that reads Morse, by e04. https://github.com/e04/deepcw-engine
+dumphfdl | GPL 3 or later | LICENSE-dumphfdl.txt | Messages of airliners on shortwave, by Tomasz Lemiech. https://github.com/szpajder/dumphfdl
+libacars | MIT | LICENSE-libacars.txt | What those messages say, by Tomasz Lemiech. https://github.com/szpajder/libacars
+liquid-dsp | MIT | LICENSE-liquid_dsp.txt | Filters for signals, by Joseph Gaeddert. https://github.com/jgaeddert/liquid-dsp
+FFTW | GPL 2 or later | LICENSE-fftw.txt | Takes a sound apart into its tones. By Matteo Frigo and the Massachusetts Institute of Technology. https://www.fftw.org
+
+LVGL | MIT | LICENSE-LVGL-MIT.txt | Letters, boxes and lists on the screen, by LVGL Kft. https://github.com/lvgl/lvgl
+QR Code generator | MIT | LICENSE-qrcodegen-MIT.txt | By Project Nayuki. https://github.com/nayuki/QR-Code-generator
+libtsm | MIT | LICENSE-libtsm-MIT.txt | The Terminal, by Aetf, David Herrmann and Ran Benita. https://github.com/kmscon/libtsm
+htable, in libtsm | LGPL 2.1 | LICENSE-libtsm_htable-LGPL-2.1.txt | A table from CCAN, by Rusty Russell.
+wcwidth, in libtsm | MIT | LICENSE-libtsm_wcwidth-MIT.txt | By Fredrik Fornwall.
+Tabler Icons | MIT | LICENSE-Tabler-MIT.txt | Most icons, by Paweł Kuna. https://github.com/tabler/tabler-icons
+Font Awesome 5 | OFL 1.1 | LICENSE-FontAwesome5-OFL-1.1.txt | Small signs such as Wi-Fi and the battery, by Fonticons. https://fontawesome.com
+Ubuntu and Ubuntu Mono | Ubuntu Font 1.0 | LICENSE-Ubuntu-UFL-1.0.txt | Letters by Canonical Ltd. OX62's copies are changed, so their name is "Ubuntu derivative OX62". https://design.ubuntu.com/font
+Share Tech Mono | OFL 1.1 | LICENSE-ShareTechMono-OFL-1.1.txt | Letters by Carrois Type Design, Ralph du Carrois.
+Michroma | OFL 1.1 | LICENSE-Michroma-OFL-1.1.txt | Letters by The Michroma Project Authors.
+Terminus | OFL 1.1 | LICENSE-Terminus-OFL-1.1.txt | Letters by Dimitar Toshkov Zhekov. https://terminus-font.sourceforge.net
+Noto Sans CJK | OFL 1.1 | LICENSE-NotoSansCJK-OFL-1.1.txt | The signs that fall in the Matrix theme, by Adobe.
+Natural Earth | Public domain | | The coasts on the maps, by Tom Patterson, Nathaniel Vaughn Kelso and others. https://www.naturalearthdata.com
+Flagpedia | Public domain | | The flags. https://flagpedia.net
+
+EiBi | Free to use | | The shortwave timetable, by Eike Bierwirth. "All my frequency lists are free of cost, and any person is absolutely free to download, use, copy, or distribute these files or to use them within third-party software." http://www.eibispace.de
+Priyom.org | CC BY-NC-SA 4.0 | | Times and frequencies of number stations. OX62 has picked rows and changed their form. This part may not be sold, and may only be passed on under the same licence. https://priyom.org https://creativecommons.org/licenses/by-nc-sa/4.0/
+Special stations | Found by listeners | | Collected by hand from what listeners have published: EiBi, Priyom.org, ENIGMA 2000, the monitoring reports of the ITU, NCDXF and IARU, shortwavedx.blogspot.com.
+Ofcom | OGL 3.0 | | Local stations in the UK. Contains public sector information licensed under the Open Government Licence v3.0. https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/ The source is Ofcom, "Technical parameters of broadcast radio transmitters". OX62 has picked rows and changed their form.
+FCC | Public data | | Local stations in the USA. Federal Communications Commission, FM Query and AM Query. https://www.fcc.gov/media/radio/fm-query
+GeoNames | CC BY 4.0 | | Towns and their places. OX62 has picked the places with more than 500 people, and shortened the lines. https://www.geonames.org https://creativecommons.org/licenses/by/4.0/
+cty.dat | MIT | LICENSE-cty.dat-MIT.txt | Callsigns and their countries, by Jim Reisert AD1C. https://www.country-files.com
+dxcc-json | Apache 2.0 | LICENSE-dxccjson-Apache-2.0.txt | The codes of countries for the flags, by Chris Keller. OX62 takes only the codes. https://github.com/k0swe/dxcc-json
+
+Buildroot | GPL 2 or later | | Builds the whole system from source. https://buildroot.org
+Linux | GPL 2 | LICENSE-linux.txt | Runs the programs and speaks to the hardware. By Linus Torvalds and thousands of others. https://www.kernel.org
+U-Boot | GPL 2 or later | LICENSE-uboot.txt | Starts the radio. https://www.u-boot.org
+GNU C Library | LGPL 2.1 or later | LICENSE-glibc-LGPL-2.1.txt | What every program uses. https://www.gnu.org/software/libc
+GNU C Library, notices | Various | LICENSE-glibc_notices-various.txt |
+GCC's libraries | GPL 3 with exception | LICENSE-GCC_libraries-GPL-3-with-exception.txt | What every C++ program uses. Ready-made by Bootlin. https://gcc.gnu.org
+systemd | LGPL 2.1 or later | LICENSE-systemd.txt | Starts the services, and starts them again if they stop. Some of its files have other licences. https://systemd.io
+BusyBox | GPL 2 | LICENSE-busybox.txt | The small commands. https://busybox.net
+util-linux | GPL 2 or later | LICENSE-util_linux.txt | Disks and files. Some of its files have other licences. https://github.com/util-linux/util-linux
+e2fsprogs | GPL 2 | LICENSE-e2fsprogs.txt | Disks and files. Some of its files have other licences. https://e2fsprogs.sourceforge.net
+kmod | LGPL 2.1 or later | LICENSE-kmod.txt | Drivers. https://github.com/kmod-project/kmod
+RAUC | LGPL 2.1 | LICENSE-rauc.txt | Installs a new version, and goes back if it fails. https://rauc.io
+D-Bus | GPL 2 or later | LICENSE-dbus.txt | How programs ask each other. https://www.freedesktop.org/wiki/Software/dbus
+polkit | GPL 2 | LICENSE-polkit.txt | Who may ask for what. https://github.com/polkit-org/polkit
+PipeWire | MIT | LICENSE-pipewire.txt | Sound. Some of its files have other licences. https://pipewire.org
+WirePlumber | MIT | LICENSE-wireplumber.txt | Which sound goes where. https://pipewire.pages.freedesktop.org/wireplumber
+ALSA | LGPL 2.1 or later | LICENSE-alsa_lib.txt | Sound, close to the hardware. https://www.alsa-project.org
+NetworkManager | GPL 2 or later | LICENSE-network_manager.txt | Networks. https://networkmanager.dev
+wpa_supplicant | BSD | LICENSE-wpa_supplicant.txt | Wi-Fi passwords, by Jouni Malinen and others. https://w1.fi/wpa_supplicant
+dnsmasq | GPL 2 or 3 | LICENSE-dnsmasq.txt | Gives addresses to phones on the radio's own Wi-Fi, by Simon Kelley. https://thekelleys.org.uk/dnsmasq/doc.html
+wireless-regdb | ISC | LICENSE-wireless_regdb.txt | Which Wi-Fi channels a country allows.
+BlueZ | GPL 2 or later | LICENSE-bluez5_utils.txt | Bluetooth. https://www.bluez.org
+SBC | LGPL 2.1 or later | LICENSE-sbc.txt | Sound over Bluetooth.
+Realtek's files | Not open source | LICENSE-linux_firmware.txt | Three files that only the Wi-Fi and Bluetooth chip can read. Copyright Realtek Semiconductor Corporation. They may be passed on unchanged with their notice, but not taken apart.
+Mesa | MIT | LICENSE-mesa3d.txt | The graphics chip. Some of its files have other licences. https://www.mesa3d.org
+libdrm | MIT | LICENSE-libdrm.txt | The graphics chip. https://gitlab.freedesktop.org/mesa/drm
+SQLite | Public domain | | Keeps the settings, Memories, the Logbook and the lists. https://www.sqlite.org
+cloudflared | Apache 2.0 | LICENSE-cloudflared.txt | A way in from away from home, by Cloudflare. https://github.com/cloudflare/cloudflared
+cloudflared, its 67 parts | Various | LICENSE-cloudflared-Apache-2.0-and-others.txt | Their names, licences and notices, each once.
+OpenSSL | Apache 2.0 | LICENSE-libopenssl.txt | Safe connections. https://www.openssl.org
+curl | Like MIT | LICENSE-libcurl.txt | Fetches things from the internet. https://curl.se
+CA certificates | MPL 2.0 | LICENSE-ca_certificates.txt | Whom to trust on the internet. From Mozilla, by way of Debian.
+Dropbear | MIT | LICENSE-dropbear.txt | SSH, by Matt Johnston. https://matt.ucc.asn.au/dropbear/dropbear.html
+Boost | Boost 1.0 | LICENSE-boost.txt | Used by our own programs. https://www.boost.org
+JSON for Modern C++ | MIT | LICENSE-json_for_modern_cpp.txt | Used by our own programs, by Niels Lohmann. https://github.com/nlohmann/json
+libpng | libpng 2 | LICENSE-libpng.txt | Pictures. http://www.libpng.org
+zlib | zlib | LICENSE-libzlib.txt | Makes files smaller, by Jean-loup Gailly and Mark Adler. https://zlib.net
+libxkbcommon | MIT | LICENSE-libxkbcommon.txt | Which letter is on which key. https://xkbcommon.org
+xkeyboard-config | MIT | LICENSE-xkeyboard_config.txt | Keyboards of every country.
+Time zones | Public domain | | The local time everywhere, from IANA. https://www.iana.org/time-zones
+
+# Not in OX62 yet. Take the # away, and add its file, when the part comes in.
+# WSJT-X | GPL 3 | LICENSE-WSJTX-GPL-3.txt | FT8, FT4 and WSPR, by Joe Taylor K1JT and the WSJT Development Team. https://github.com/WSJTX/wsjtx
+# JS8Core | MIT | LICENSE-JS8Core-MIT.txt | JS8, by Kelly-Shane Fuller and others, from Jordan Sherer KN4CRD's JS8Call. https://github.com/JS8Call-improved/JS8Core
+# What is in JS8Core | MIT | LICENSE-JS8Core_notice-MIT.txt |
+# Eigen, in JS8Core | MPL 2.0 | LICENSE-Eigen-MPL-2.0.txt | https://eigen.tuxfamily.org
+# PocketFFT, in JS8Core | BSD | LICENSE-PocketFFT-BSD-3-Clause.txt |
+# CRC++, in JS8Core | BSD | LICENSE-CRC++-BSD-3-Clause.txt | By Daniel Bahr.
+# SSTV Next | GPL 3 or later | | Pictures sent over the radio, by HG0MV. https://github.com/hg0mv/SSTV-Next
+# navtexd | GPL 3 | | Written warnings for ships, by Dan Clementi. https://github.com/danclementi/navtexd
+# navtex-rs | GPL 3 or later | | How the start of a letter is found, by bgm60. https://github.com/bgm60/navtex-rs
+# IonoTTY | GPL 3 or later | | The softer steps when sending RTTY, by OK2ZAW. https://github.com/ok2zaw/IonoTTY
+# voacapl | CC0 | LICENSE-voacapl-CC0.txt | Which bands reach how far, by James Watson. Developed by the Institute for Telecommunication Sciences, NTIA, US Department of Commerce. https://github.com/jawatson/voacapl
+# NOAA | Public domain | | Sun figures and the sunspot forecast, from the Space Weather Prediction Center. https://www.swpc.noaa.gov
+# FMbassy | CC BY 4.0 | LICENSE-FMbassy-CC-BY-4.0.txt | Local stations in other countries. OX62 has picked rows and changed their form. https://github.com/cariacou/FMbassy
+# Open-Meteo | CC BY 4.0 | | Weather data by Open-Meteo.com. Its free service is for non-commercial use only. https://creativecommons.org/licenses/by/4.0/
+# adsb.lol | ODbL 1.0 | | Where aircraft are. https://www.adsb.lol https://opendatacommons.org/licenses/odbl/1-0/
+# HamQTH | Its own rules | | Who is on the air, and names for callsigns. Data provided by HamQTH.com. Its maker asks you to register there and keep your own entry up to date.
+# Reverse Beacon Network | Its own rules | | Who is heard where, by way of HamQTH.com. https://reversebeacon.net
+# Spothole | Public domain | | Who is out on a hill or in a park, by Ian Renton. https://spothole.app
+# PSK Reporter | Its own rules | | Gets a list of what your radio heard, if you allow it. By Philip Gladstone. https://pskreporter.info
+# TrustedQSL | Like BSD | LICENSE-TrustedQSL-BSD.txt | The table of modes for LoTW, by the American Radio Relay League and the TrustedQSL Developers.
+# cpp-httplib | MIT | LICENSE-httplib-MIT.txt | Answers the browser, by yhirose. https://github.com/yhirose/cpp-httplib
+# x264 | GPL 2 or later | LICENSE-x264.txt | The picture of the screen in a browser. https://www.videolan.org/developers/x264.html
+# h264bsd | Apache 2.0 | LICENSE-h264bsd-Apache-2.0.txt | Shows that picture, by The Android Open Source Project and Simon Chan. https://github.com/yume-chan/h264bsd
+# Opus | BSD | LICENSE-opus.txt | Small sound, by Xiph.Org and others. https://opus-codec.org
+# opus-decoder | MIT | | Plays that sound in a browser, by Ethan Halsall. https://github.com/eshaz/wasm-audio-decoders

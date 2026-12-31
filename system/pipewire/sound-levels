@@ -1,0 +1,17 @@
+# The levels of the sound card, for "amixer -s", before PipeWire opens it. The values are OpenX6X00's (src/audio.c).
+# How loud things are is up to the radio chip and to the programs: here everything is at its plain level and stays so.
+
+# To the chip. It's one wire, so left and right are mixed.
+sset 'Headphone' 63 on
+sset 'AIF1 DA0' 160
+sset 'AIF1 DA0 Stereo' 'Mix Mono'
+
+# From the chip, which comes in where a microphone would. No boost, as it's as loud as it should be.
+sset 'Mic1' 0 cap
+sset 'Mic1 Boost' 0
+sset 'ADC Gain' 3
+sset 'AIF1 AD0' 160
+sset 'AIF1 AD0 Stereo' 'Mix Mono'
+sset 'AIF1 Data Digital ADC' cap
+# Or what Linux plays would be in what the receiver hears.
+sset 'Mixer' nocap

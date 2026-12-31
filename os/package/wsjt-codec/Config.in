@@ -1,0 +1,13 @@
+config BR2_PACKAGE_WSJT_CODEC
+	bool "wsjt-codec"
+	depends on BR2_TOOLCHAIN_HAS_FORTRAN
+	depends on BR2_TOOLCHAIN_HAS_OPENMP
+	select BR2_PACKAGE_BOOST
+	select BR2_PACKAGE_FFTW
+	select BR2_PACKAGE_FFTW_SINGLE
+	help
+	  Reads FT8, FT4, FT2 and WSPR and makes their sound. It's
+	  the decoder of WSJT-X without its windows. The Digital
+	  modes service runs it.
+
+	  https://github.com/WSJTX/wsjtx

@@ -1,0 +1,87 @@
+JS8Core f609849, 3 of 4. The sync waves for the 11 half-Hz steps are kept
+instead of worked out for each look. One subtraction in place of fmod.
+
+--- a/src/decoder/legacy_decoder.cpp
++++ b/src/decoder/legacy_decoder.cpp
+@@ -458,6 +458,10 @@
+   std::array<float, Mode::fft_span> window_{};
+   std::array<std::array<std::array<std::complex<float>, Mode::downsample_sps>, 7>, 3>
+       sync_waveforms_{};
++  // The conjugated sync waves turned by -2.5 to 2.5 Hz in half-Hz steps, and one spare place.
++  std::array<std::array<std::array<std::array<std::complex<float>, Mode::downsample_sps>, 7>, 3>,
++             2 * kFreqSearchSteps + 2> turned_waves_{};
++  std::array<bool, 2 * kFreqSearchSteps + 2> turned_ready_{};
+   alignas(64) std::array<std::complex<float>, Mode::downsample_sps> symbol_fft_{};
+   alignas(64) std::array<std::complex<float>, Mode::nmax> subtract_filter_{};
+   alignas(64) std::array<std::complex<float>, Mode::nmax> subtract_work_{};
+@@ -762,17 +766,31 @@
+   constexpr float down_rate = 12000.0f / Mode::downsample_factor;
+   constexpr float phase_step = kTau / down_rate;
+ 
+-  std::array<std::complex<float>, Mode::downsample_sps> rotation;
+-  if (frequency_delta != 0.0f) {
+-    float const step = phase_step * frequency_delta;
+-    float phase = 0.0f;
+-    for (int i = 0; i < Mode::downsample_sps; ++i) {
+-      rotation[static_cast<std::size_t>(i)] = std::polar(1.0f, phase);
+-      phase = std::fmod(phase + step, kTau);
+-      if (phase < 0.0f) phase += kTau;
++  // The search only asks for whole half-Hz steps. Keep those; the last place
++  // is for any other frequency and is made anew every time.
++  float const steps = 2.0f * frequency_delta;
++  bool const usual = std::abs(steps) <= kFreqSearchSteps && steps == std::round(steps);
++  std::size_t const place = usual ? static_cast<std::size_t>(static_cast<int>(steps) + kFreqSearchSteps)
++                                  : turned_waves_.size() - 1;
++  auto& waves = turned_waves_[place];
++  if (!usual || !turned_ready_[place]) {
++    std::array<std::complex<float>, Mode::downsample_sps> rotation;
++    if (frequency_delta != 0.0f) {
++      float const step = phase_step * frequency_delta;
++      float phase = 0.0f;
++      for (int i = 0; i < Mode::downsample_sps; ++i) {
++        rotation[static_cast<std::size_t>(i)] = std::polar(1.0f, phase);
++        phase = std::fmod(phase + step, kTau);
++        if (phase < 0.0f) phase += kTau;
++      }
++    } else {
++      rotation.fill(std::complex<float>{1.0f, 0.0f});
+     }
+-  } else {
+-    rotation.fill(std::complex<float>{1.0f, 0.0f});
++    for (std::size_t block = 0; block < 3; ++block)
++      for (std::size_t column = 0; column < 7; ++column)
++        for (std::size_t i = 0; i < Mode::downsample_sps; ++i)
++          waves[block][column][i] = std::conj(rotation[i] * sync_waveforms_[block][column][i]);
++    turned_ready_[place] = usual;
+   }
+ 
+   float score = 0.0f;
+@@ -785,14 +803,9 @@
+       }
+ 
+       std::complex<float> sum{0.0f, 0.0f};
+-      for (int i = 0; i < Mode::downsample_sps; ++i) {
+-        auto const& wave =
+-            sync_waveforms_[static_cast<std::size_t>(block)]
+-                           [static_cast<std::size_t>(column)]
+-                           [static_cast<std::size_t>(i)];
+-        sum += channel_[static_cast<std::size_t>(start + i)] *
+-               std::conj(rotation[static_cast<std::size_t>(i)] * wave);
+-      }
++      auto const& wave = waves[static_cast<std::size_t>(block)][static_cast<std::size_t>(column)];
++      for (int i = 0; i < Mode::downsample_sps; ++i)
++        sum += channel_[static_cast<std::size_t>(start + i)] * wave[static_cast<std::size_t>(i)];
+       score += std::norm(sum);
+     }
+   }
+@@ -1812,7 +1825,9 @@
+                                       Mode::nsps;
+     for (int i = 0; i < Mode::nsps; ++i) {
+       reference.push_back(std::polar(1.0f, phase));
+-      phase = std::fmod(phase + step, kTau);
++      // Both are below one turn, so a single subtraction is fmod, exactly.
++      phase += step;
++      if (phase >= kTau) phase -= kTau;
+     }
+   }
+   return reference;

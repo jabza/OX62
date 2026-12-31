@@ -1,0 +1,8 @@
+[Unit]
+Description=Tunnel opening: in to the web server
+PartOf=tunnel.service
+
+[Service]
+DynamicUser=yes
+SupplementaryGroups=ox62
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --connections-max=24 /run/ox62/web-away

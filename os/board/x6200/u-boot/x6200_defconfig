@@ -1,0 +1,70 @@
+# U-Boot 2026.10 for the X6200: only what start.env and the splash need.
+# Without a first stage: that one is U-Boot 2017.11's, see ../spl.
+CONFIG_ARM=y
+CONFIG_ARCH_SUNXI=y
+CONFIG_MACH_SUN8I_A33=y
+CONFIG_DEFAULT_DEVICE_TREE="sun8i-r16-x6200"
+# CONFIG_SPL is not set
+CONFIG_IDENT_STRING=" OX62"
+
+# What has to be remembered about the two system copies, twice on the card, in the gaps around the second half of the
+# partition table (genimage.cfg). /etc/fw_env.config has the same numbers.
+CONFIG_ENV_IS_IN_MMC=y
+# CONFIG_ENV_IS_IN_FAT is not set
+CONFIG_ENV_SIZE=0x4000
+CONFIG_ENV_REDUNDANT=y
+CONFIG_ENV_OFFSET=0x200000
+CONFIG_ENV_OFFSET_REDUND=0x380000
+# From the card only these are taken. Everything else, such as the start commands, always comes from start.env.
+CONFIG_ENV_WRITEABLE_LIST=y
+CONFIG_ENV_FLAGS_LIST_STATIC="BOOT_ORDER:sw,BOOT_A_LEFT:dw,BOOT_B_LEFT:dw,machine_id:sw"
+CONFIG_ENV_USE_DEFAULT_ENV_TEXT_FILE=y
+
+# start.env has "if" and "for" in it.
+CONFIG_HUSH_PARSER=y
+
+# Start straight away. With -2 nothing that arrives on the serial line can stop it.
+CONFIG_BOOTDELAY=-2
+
+# Reading the system copy: a GPT partition with ext4, and in it a text file that says what to load.
+CONFIG_EFI_PARTITION=y
+CONFIG_CMD_FS_GENERIC=y
+CONFIG_CMD_EXT4=y
+CONFIG_CMD_SYSBOOT=y
+CONFIG_CMD_BOOTZ=y
+CONFIG_CMD_SETEXPR=y
+
+# The VOL knob held in.
+CONFIG_BUTTON=y
+CONFIG_BUTTON_GPIO=y
+CONFIG_CMD_BUTTON=y
+
+# If anything hangs before Linux takes over, the processor restarts after 16 seconds, the most it can count to. That uses
+# up a try, so the third time the other copy starts.
+CONFIG_WATCHDOG_AUTOSTART=y
+
+# The splash. The numbers are the panel's, the same as in our Linux driver.
+CONFIG_VIDEO_LCD_PANEL_JLT4013A=y
+CONFIG_VIDEO_LCD_MODE="x:480,y:800,depth:18,pclk_khz:27500,le:12,ri:38,up:17,lo:18,hs:12,vs:8,sync:3,vmode:0"
+CONFIG_VIDEO_LCD_DCLK_PHASE=0
+CONFIG_VIDEO_LCD_RESET="PL11"
+CONFIG_VIDEO_LCD_SPI_CS="PL7"
+CONFIG_VIDEO_LCD_SPI_MOSI="PL8"
+CONFIG_VIDEO_LCD_SPI_SCLK="PL9"
+CONFIG_VIDEO_LCD_SPI_DC="PL10"
+CONFIG_VIDEO_LCD_BL_EN="PL6"
+CONFIG_VIDEO_LCD_BL_PWM="PH0"
+# CONFIG_VIDEO_LCD_BL_PWM_ACTIVE_LOW is not set
+CONFIG_CMD_BMP=y
+# CONFIG_VIDEO_LOGO is not set
+# Leaves the splash standing until Linux draws.
+CONFIG_VIDEO_DT_SIMPLEFB=y
+
+# Never used here, and U-Boot turns these on for every board.
+# CONFIG_DISTRO_DEFAULTS is not set
+# CONFIG_BOOTSTD is not set
+# CONFIG_EFI_LOADER is not set
+# CONFIG_NET is not set
+# CONFIG_USB is not set
+# CONFIG_USB_GADGET is not set
+# CONFIG_CMD_GPT is not set

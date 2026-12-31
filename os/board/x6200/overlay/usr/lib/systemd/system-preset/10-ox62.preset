@@ -1,0 +1,16 @@
+# Everything that starts by itself. The System service starts the rest when it is turned on in Settings:
+# systemd-timesyncd (the clock), bluetooth, tunnel and dropbear (SSH).
+enable ox62.target
+enable terminal.socket
+enable pipewire.*
+enable pipewire-manager.socket
+enable wireplumber.service
+enable sound-levels.service
+enable NetworkManager.service
+enable NetworkManager-dispatcher.service
+enable wpa_supplicant.service
+enable systemd-resolved.service
+enable version-works.service
+enable trial-over.timer
+enable keep-machine-id.service
+disable *

@@ -1,0 +1,29 @@
+# System starts and stops this, and puts the key in /run/tunnel-key first. The tunnel belongs to the owner's own
+# Cloudflare account.
+#
+# cloudflared runs in a network of its own that has exactly four openings, each a socket and a service below:
+#   tunnel-web, tunnel-mcp        in, to the web server and MCP. They know that such a visitor comes from away
+#   tunnel-edge1, tunnel-edge2    out, to Cloudflare
+# So whatever is set up at Cloudflare, it can't reach the rest of your home, SSH, or the page for at home.
+[Unit]
+Description=Away from home: a Cloudflare Tunnel to the web server and MCP
+Requires=tunnel-web.socket tunnel-mcp.socket tunnel-edge1.socket tunnel-edge2.socket
+After=tunnel-web.socket tunnel-mcp.socket tunnel-edge1.socket tunnel-edge2.socket
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+DynamicUser=yes
+PrivateNetwork=yes
+CapabilityBoundingSet=
+InaccessiblePaths=/run/dbus
+LoadCredential=key:/run/tunnel-key
+# http2 because the openings carry TCP, and cloudflared's other choice is UDP.
+ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate --no-prechecks --metrics 127.0.0.1:50081 --protocol http2 \
+    --ha-connections 2 --edge 127.0.0.1:7844 --edge 127.0.0.2:7844 run --token-file ${CREDENTIALS_DIRECTORY}/key
+TimeoutStartSec=infinity
+Restart=always
+RestartSec=5
+RestartSteps=5
+RestartMaxDelaySec=60
+CPUWeight=50

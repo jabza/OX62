@@ -1,0 +1,29 @@
+[Unit]
+Description=Stations: every list of names, and the best match for a frequency
+After=dbus.service
+Requires=dbus.service
+
+[Service]
+Type=notify
+User=ox62-stations
+ExecStart=/usr/bin/ox62-stations
+Restart=always
+WatchdogSec=30
+# Whatever hangs, the radio is off within 20 seconds.
+TimeoutStopSec=3
+# Who goes first when memory runs out: docs/services.md.
+OOMScoreAdjust=300
+# /data/ox62/stations, for a downloaded list and the birdies. /data is a link to /var/lib.
+StateDirectory=ox62/stations
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+#!/bin/sh
+# NetworkManager looks for other networks every 30 seconds when the signal is weak. Each time the Wi-Fi chip leaves
+# the network for a second or more, and live sound stops. NetworkManager has no setting for it, so this asks
+# wpa_supplicant directly. Looking for networks in Settings still works, and so does finding a lost network again.
+[ "$2" = up ] && [ -e "/sys/class/net/$1/phy80211" ] || exit 0
+s=fi.w1.wpa_supplicant1
+interface=$(busctl call $s /fi/w1/wpa_supplicant1 $s GetInterface s "$1" | cut -d'"' -f2)
+network=$(busctl get-property $s "$interface" $s.Interface CurrentNetwork | cut -d'"' -f2)
+busctl set-property $s "$network" $s.Network Properties 'a{sv}' 1 bgscan s ''

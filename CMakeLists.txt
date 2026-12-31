@@ -39,3 +39,7 @@ foreach(file ${services})
     add_subdirectory(src/${name})
   endif()
 endforeach()
+
+if(OX62_TESTS)
+  add_subdirectory(tests)
+endif()

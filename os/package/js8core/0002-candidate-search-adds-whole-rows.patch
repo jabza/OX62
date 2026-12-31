@@ -1,0 +1,99 @@
+JS8Core f609849, 2 of 4. The search for signals adds the same numbers in the
+same order, but for all time steps at once, four at a time with NEON.
+
+--- a/src/decoder/legacy_decoder.cpp
++++ b/src/decoder/legacy_decoder.cpp
+@@ -18,6 +18,10 @@
+ #include <utility>
+ #include <vector>
+ 
++#if defined(__ARM_NEON)
++#include <arm_neon.h>
++#endif
++
+ #include <Eigen/Dense>
+ 
+ #include "js8core/compat/numbers.hpp"
+@@ -190,6 +194,24 @@
+   float correction_;
+ };
+ 
++// sum[i] = (((sum[i] + rows[0][i]) + rows[1][i]) + ...) in this order for every i.
++template <std::size_t Rows>
++inline void add_rows(float* sum, std::array<float const*, Rows> const rows, int count) {
++  int i = 0;
++#if defined(__ARM_NEON)
++  for (; i + 4 <= count; i += 4) {
++    float32x4_t value = vld1q_f32(sum + i);
++    for (float const* row : rows) value = vaddq_f32(value, vld1q_f32(row + i));
++    vst1q_f32(sum + i, value);
++  }
++#endif
++  for (; i < count; ++i) {
++    float value = sum[i];
++    for (float const* row : rows) value += row[i];
++    sum[i] = value;
++  }
++}
++
+ // One synchronization candidate: absolute frequency, time offset in seconds,
+ // and normalized correlation score.
+ struct Candidate {
+@@ -856,33 +878,36 @@
+     float best = -std::numeric_limits<float>::infinity();
+     int best_offset = -Mode::search_radius;
+ 
+-    for (int delta = -Mode::search_radius; delta <= Mode::search_radius; ++delta) {
+-      std::array<std::array<float, 3>, 2> sums{};
+-
+-      for (int block = 0; block < 3; ++block) {
+-        for (int column = 0; column < 7; ++column) {
+-          int const time = delta + Mode::start_step + kStepsPerSymbol * column +
++    // The spectra of one bin lie next to each other in time, so add whole rows
++    // for all time steps at once. Every sum still adds the same numbers in the
++    // same order as one time step after the other would.
++    constexpr int lags = 2 * Mode::search_radius + 1;
++    std::array<std::array<std::array<float, lags>, 3>, 2> sums{};
++    for (int block = 0; block < 3; ++block) {
++      for (int column = 0; column < 7; ++column) {
++        int const origin = Mode::start_step - Mode::search_radius + kStepsPerSymbol * column +
+                            block * 36 * kStepsPerSymbol;
+-          if (time < 0 || time >= Mode::spectra) continue;
+-
+-          sums[0][static_cast<std::size_t>(block)] +=
+-              spectra_[static_cast<std::size_t>(bin + kOversample * kCostas[block][column])]
+-                      [static_cast<std::size_t>(time)];
+-
+-          for (int tone = 0; tone < 7; ++tone) {
+-            sums[1][static_cast<std::size_t>(block)] +=
+-                spectra_[static_cast<std::size_t>(bin + kOversample * tone)]
+-                        [static_cast<std::size_t>(time)];
+-          }
+-        }
++        int const from = std::max(0, -origin);
++        int const count = std::min(lags, Mode::spectra - origin) - from;
++        if (count <= 0) continue;
++        auto const row = [&](int tone) {
++          return spectra_[static_cast<std::size_t>(bin + kOversample * tone)].data() + origin + from;
++        };
++        add_rows<1>(sums[0][static_cast<std::size_t>(block)].data() + from,
++                    {row(kCostas[block][column])}, count);
++        add_rows<7>(sums[1][static_cast<std::size_t>(block)].data() + from,
++                    {row(0), row(1), row(2), row(3), row(4), row(5), row(6)}, count);
+       }
++    }
+ 
+-      auto const ratio = [&sums](int from, int to) {
++    for (int delta = -Mode::search_radius; delta <= Mode::search_radius; ++delta) {
++      auto const ratio = [&sums, lag = static_cast<std::size_t>(delta + Mode::search_radius)](
++                             int from, int to) {
+         float signal = 0.0f;
+         float total = 0.0f;
+         for (int i = from; i <= to; ++i) {
+-          signal += sums[0][static_cast<std::size_t>(i)];
+-          total += sums[1][static_cast<std::size_t>(i)];
++          signal += sums[0][static_cast<std::size_t>(i)][lag];
++          total += sums[1][static_cast<std::size_t>(i)][lag];
+         }
+         return signal / ((total - signal) / 6.0f);
+       };

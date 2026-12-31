@@ -1,0 +1,12 @@
+# systemd makes a new identity for the radio at every start, because it can't write one to the read-only system.
+# The first one is kept with the startup code, which passes it to Linux from then on (systemd.machine_id=).
+[Unit]
+Description=Keeps the radio's identity from its first start
+ConditionKernelCommandLine=!systemd.machine_id
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'fw_setenv machine_id "$(cat /etc/machine-id)"'
+
+[Install]
+WantedBy=multi-user.target

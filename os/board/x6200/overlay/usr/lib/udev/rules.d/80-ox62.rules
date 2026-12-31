@@ -1,0 +1,10 @@
+# Only the Radio service can reach the radio chip.
+KERNEL=="i2c-0", SUBSYSTEM=="i2c-dev", OWNER="ox62-radio"
+KERNEL=="ttyS1", OWNER="ox62-radio"
+KERNEL=="gpiochip*", SUBSYSTEM=="gpio", OWNER="ox62-radio"
+
+# The serial line on the USB cable.
+KERNEL=="ttyS2", OWNER="ox62-usb"
+
+# How bright the screen is.
+SUBSYSTEM=="backlight", ACTION=="add", RUN+="/usr/bin/chown ox62-display /sys$devpath/brightness /sys$devpath/bl_power"
