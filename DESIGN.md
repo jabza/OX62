@@ -266,6 +266,7 @@ The radio always keeps the last 30 seconds in memory: the sound, the spectrum, t
 - **Press the double knob** on the main screen to jump back 10 seconds and start playing.
 - **Turn the inner ring** to move back or forward, a second at a time. The spectrum, waterfall and signal meter all move with the sound, in 2D and in 3D. The clock and the frequency bar stay live.
 - **Press again** to go back to live. Tuning or transmitting does it too, and so does reaching the end.
+- **Press Record while you're listening back** and the recording starts from the moment you're hearing. You go back to live, and it carries on recording from there.
 - **On the radio's speaker or wired headphones, you miss what's said while you listen back.** Xiegu's firmware either plays the receiver or plays a recording, and it sends Linux no live sound while it plays one. The spectrum and waterfall come in separately and are still saved, so you can go back and see what you missed, but not hear it.
 - **On Bluetooth and the web page nothing is missed.** You stay behind live until you press again.
 
@@ -304,7 +305,7 @@ Each front button shows its own five actions along the bottom of the screen. The
 - **On voice** they are recordings of you, so they start empty. **On Morse** they are text, ready to use with your callsign filled in.
 - A press sends, and another press stops it. Holding lets you record, type or rename. An empty one never transmits.
 - A message can repeat by itself, but only if you turn that on for it. You set the wait between repeats there too.
-- **Record** saves what you're hearing, and the 5 seconds before you pressed it, so you don't miss the start. A press starts it, another stops it, and holding takes you to your recordings in Logbook.
+- **Record** saves what you're hearing, and the 5 seconds before you pressed it, so you don't miss the start. If you're [listening back](#listening-back), it starts from there instead. A press starts it, another stops it, and holding takes you to your recordings in Logbook.
 
 **DFN** cleans up the sound: Noise reduction, NR strength, Noise blanker, NB strength and Notch. The strengths have their own buttons so you can change them without switching anything off. The notch finds the whistle by itself. Choosing it by hand, and the blanker width, are in Settings.
 
