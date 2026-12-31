@@ -157,7 +157,7 @@ The splash screen spells out OX62 in falling code, in white and grey on black, s
 - One service looks after the settings, and everything else asks it.
 - There are two files: one for settings and memories, and one for the logbook.
 - SQLite's power-cut protection stays on.
-- The logbook can be exported in the standard format other logging programs read.
+- The logbook can be saved to, and filled from, an ADIF file. That's the standard format every logging program and website reads.
 
 ### Sound, Wi-Fi and Bluetooth
 
@@ -420,7 +420,7 @@ There are 12 apps on one screen, in this order:
 | **Flights** | The aircraft around you, over the internet | See the planes while you listen to airband |
 | **Weather** | A forecast from the internet, plus weather charts (WeFax), ship warnings (NavTex) and Volmet off the air | Works with no internet when you're out |
 | **Memories** | Your saved frequencies | Gets you back to them quickly |
-| **Logbook** | **Contacts**, with an optional hill or park reference, **Heard**, with a map, and what you've saved: **Recordings** and **Pictures** | Keeps a record on the radio, even with no signal |
+| **Logbook** | **Contacts**, with an optional hill or park reference, **Heard**, with a map, and what you've saved: **Recordings** and **Pictures**. It sends your contacts to online logbooks too | Keeps a record on the radio, even with no signal |
 | **Settings** | Everything else, including GPS and the clock | One place for all of it |
 
 **Morse** has two halves:
@@ -453,6 +453,34 @@ It follows the Broadcasts app in OpenX6X00 closely:
 - The app keeps no lists of its own. Every list you see is a question to the Stations service.
 
 ![Search in Broadcasts](docs/images/broadcasts-search.png)
+
+### Inside Logbook
+
+![Logbook: contacts, a new contact, the sites, what you've heard, recordings and pictures](docs/images/logbook.png)
+
+- **Contacts** has the newest first, and **Find** looks through all of them. The last column says how each one stands online: Waiting, Sent, Confirmed or Refused.
+- **New contact** needs only a callsign. The time, frequency, mode and power come from the radio, and the name and place are filled in from HamQTH when you're online. HamQTH is a free callsign list, and it needs an account.
+- **Heard** is a list or a map, with you in the middle.
+- **On the web page** you can bring in an old log from an ADIF file, leaving out contacts you already have, and save all or part of your log to one.
+
+**Logbook works with the online logbooks:**
+
+| Site | Sends by itself | Confirmations come back | What you need |
+|---|---|---|---|
+| **QRZ** | Yes | To be checked | A key from QRZ, which needs a paid subscription |
+| **LoTW**, the American radio society's | Yes, signed on the radio | Yes | Your LoTW certificate and password. It's free |
+| **eQSL** | Yes | Yes | Your eQSL login |
+| **Club Log** | Yes | To be checked | A Club Log password for apps. OX62 also needs a key, which Club Log gives on request |
+| **Wavelog**, a logbook you run yourself | Yes | Yes | Its address and a key |
+| **World Radio League** | Yes | No | A key from your account |
+| **Parks (POTA), hills (SOTA) and others** | No. You save a file for that activation and upload it | No | An account there |
+
+- **Every site is off until you turn it on.** They're all set up in one place, behind the **Sites** button in Logbook, or on the web page.
+- **All sites work the same way.** A contact goes a few seconds after you save it. With no Wi-Fi it waits on the card, and goes when there is some.
+- **Older contacts only go if you ask for them.**
+- **A contact is never sent twice on purpose.** If the answer gets lost, OX62 asks the site before trying again, and where a site can't be asked, it tells you.
+- **A refused contact** says why, and goes again once you've corrected it.
+- **The radio's copy is always the main one.** Nothing a site sends back changes a contact, apart from marking it confirmed.
 
 ### What's in Settings
 
