@@ -135,7 +135,7 @@
     "Your local music stations use it, from 87.5 to 108 MHz. So do hams at 29.6 MHz, and CB radio in Europe.",
     "The hiss comes back when a station gets weak. It doesn't fade slowly as in AM: soon after the first hiss it's gone.",
     "Is the hiss tiring? Squelch keeps the radio silent until somebody talks. Press the volume knob until the screen says Squelch, and turn it up until the hiss just stops.",
-    "There are two kinds. Music stations take a lot of room, about 200 kHz. Hams and CB take about 10 kHz. The radio changes over by itself as you tune.",
+    "There are two kinds. Music stations take a lot of room, about 200 kHz: that's WFM. Hams and CB take about 10 kHz: that's FM. The radio changes over by itself as you tune.",
     "The picture is the narrow kind. The line begins, spreads out to both sides while the voice speaks, and ends.",
     "In the example a computer says \"When I talk, the hiss goes away. When I stop, it comes back.\""
    ],

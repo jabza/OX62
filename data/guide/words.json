@@ -273,7 +273,7 @@
   {
    "word": "FM",
    "short": "Clear sound, for FM radio and short distances",
-   "long": "The voice moves the frequency up and down, not the strength. There's no hiss once a signal is strong enough. Hams use a narrower kind, mostly from 29 MHz upwards.",
+   "long": "The voice moves the frequency up and down, not the strength. There's no hiss once a signal is strong enough. Hams use a narrow kind, mostly from 29 MHz upwards. This radio calls it FM, others say NFM.",
    "see": ["word:AM", "word:Squelch"]
   },
   {
