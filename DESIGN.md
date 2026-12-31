@@ -327,7 +327,7 @@ The menu has up to 12 apps on a page. The row underneath is **Apps**, then four 
 - **Go** tunes there, picks the usual mode and takes you to the main screen.
 - The frequency button on the hand microphone opens the same pad.
 
-**KEY** is for sending Morse: Speed, Key type, Tone, Tone volume and Break-in. **Holding it opens the rest of the Morse key's settings**, such as iambic mode and the dash length.
+**KEY** is for sending Morse: Speed, Tone, Chat, Tone volume and Break-in. **Chat** opens the Morse app where you read and answer, and Send is on the same button there. **Holding KEY opens the rest of the Morse key's settings**, such as the type of key and the dash length.
 
 ![Pressing KEY, and holding it](docs/images/key-menu.png)
 
@@ -604,7 +604,7 @@ Anything that already has its own button or knob isn't repeated here, apart from
 |  | VOX › | Transmits when you speak, with no button to press | On, sensitivity, ignore speaker, stop after |
 |  | Microphone › | Which one to use, its gain, and stock's tone sliders for your voice | Use, built-in gain, hand gain, tone, and a slider each for 300, 700, 1200, 1800 and 2300 Hz |
 |  | Speech compression | Off, low, medium or high. Makes your voice carry further on low power |  |
-| Morse | Morse key › | Everything about the key that KEY has no button for. Holding KEY opens it. The trainer lets you send without transmitting | Iambic mode, dash length, swap dot and dash, learn a USB key, trainer |
+| Morse | Morse key › | Everything about the key that KEY has no button for. Holding KEY opens it. The trainer lets you send without transmitting | Key type, iambic mode, dash length, swap dot and dash, learn a USB key, trainer |
 
 **Display**
 
@@ -658,7 +658,7 @@ Anything that already has its own button or knob isn't repeated here, apart from
 | PRE, ATT and AGC | GEN |
 | TX power, RIT and spectrum span | The double knob, where span is called Zoom |
 | Backlight | Brightness, on the Display page and on the double knob |
-| Key type, speed, tone, tone level and QSK time | KEY, where QSK time is called Break-in |
+| Key type, speed, tone, tone level and QSK time | KEY, where QSK time is called Break-in. Key type is on the page that holding KEY opens |
 | Noise reduction, noise blanker and notch | DFN |
 | Filters 1 to 3 | DFL |
 | Memory channels | The Memories app |
