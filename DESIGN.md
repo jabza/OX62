@@ -546,7 +546,7 @@ FT4 works the same way.
 
 It follows the Broadcasts app in OpenX6X00 closely:
 
-![Broadcasts: its four lists and what's inside them](docs/images/broadcasts.png)
+![Broadcasts: its lists and what's inside them](docs/images/broadcasts.png)
 
 - **List** changes what you see. **Local** has FM and AM stations near your grid square, **Global** has shortwave from around the world, **Countries** has the same stations country by country, **Special** has number stations, time signals and the like, and **Aircraft** has the frequencies aircraft use on HF.
 - A green dot means it's on air now, and a grey one means it isn't. Local stations have bars for how strong they should be with you.
@@ -574,7 +574,7 @@ It follows the Broadcasts app in OpenX6X00 closely:
 - **Contacts and Heard can each be a list or a map**, with you in the middle of the map. The second button, **Show**, switches between them on both pages. Recordings and Pictures have no places to show, so they're only lists.
 - **Contacts** has the newest first. The last column says how each one stands online: Waiting, Sent, Confirmed or Refused. On its map, a filled dot is confirmed and a ring isn't yet.
 - **New contact** needs only a callsign. The time, frequency, mode and power come from the radio, and the name and place are filled in from HamQTH when you're online. HamQTH is a free callsign list, and it needs an account.
-- **Heard** has every station the decoders have read. On its map, a filled dot was heard in the last hour and a ring was earlier.
+- **Heard** has every station the decoders have read, and what you added yourself. On its map, a filled dot was heard in the last hour and a ring was earlier.
 - **On the web page** you can search your contacts, bring in an old log from an ADIF file, leaving out contacts you already have, and save all or part of your log to one. Anything in it that OX62 doesn't use is kept, and goes out again with the rest. So do the marks for what's been sent and confirmed.
 
 **Logbook works with four online logbooks:**
@@ -590,13 +590,33 @@ Every other site, including the ones for parks (POTA) and hills (SOTA), takes an
 
 - **Every site is off until you turn it on.** They're all set up in one place, behind the **Sites** button in Logbook, or on the web page.
 - **All sites work the same way.** With no Wi-Fi a contact waits on the card, and goes when there is some.
-- **Older contacts only go if you ask for them.**
+- **Contacts already in your Logbook when you turn a site on** only go if you ask for them.
 - **A contact is never sent twice on purpose.** If the answer gets lost, OX62 asks the site before trying again, and where a site can't be asked, it tells you.
-- **A refused contact** says why, and goes again once you've corrected it.
+- **A refused contact** says why, and goes again once you've corrected it. Sync now tries it again too.
 - **A contact waits an hour before it's sent,** so there's time to put a mistake right. **Sync now**, behind the Sites button, doesn't wait.
 - **You can turn Auto sync off** in Settings, under Connect. Then nothing is sent or fetched until you press Sync now.
-- **You can edit a contact until it's been sent.** Once it's on any site it's locked on the radio, so the two can't say different things. If you find a mistake later, add the contact again with New. LoTW, for one, never lets anybody change or delete what was sent.
+- **You can edit a contact until it's been sent.** Once it's on any site it's locked on the radio, so the two can't say different things. If you find a mistake later, delete the contact and add it again with New. The sites may keep what they had: LoTW, for one, never deletes anything.
 - **The radio's copy is always the main one.** Nothing a site sends back changes a contact, apart from marking it confirmed.
+
+#### Adding by hand
+
+Everything in the Logbook can be added by hand where that makes sense, on the radio and on the web page.
+
+![Adding by hand on the radio](docs/images/logbook-by-hand.png)
+
+| Page | On the radio | Also on the web page |
+|---|---|---|
+| **Contacts** | **New**, for now or for any earlier day | **Type in a paper log**, many contacts in one table, and **Bring in a file** |
+| **Heard** | **New**, for a voice or a broadcast station you heard yourself | The same table |
+| **Recordings** | **Record**, and a name and a note | Add a recording from your phone or another radio |
+| **Pictures** | Hold GEN for a screenshot, and a name and a note | Add a picture, such as a photo of a paper card |
+
+- **An older contact** uses the same form. Once you set an earlier date, the radio's own frequency, mode and power are emptied, because they say nothing about back then. If you only know the band, that's enough.
+- **Paper cards.** People still post each other cards to confirm a contact. You can mark one as sent or received at any time, even once the contact is on a site.
+- **What you added yourself stays.** Heard drops its oldest stations by itself when it's full, but never yours.
+- **Your note is only for you.** It never goes to any site.
+
+![Adding by hand on the web page, on a computer and on a phone](docs/images/logbook-web.png)
 
 ### What's in Settings
 
