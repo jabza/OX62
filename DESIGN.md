@@ -22,7 +22,7 @@ The callsign, grid square and signals in the pictures are made up.
 6. [Knobs and buttons](#6-knobs-and-buttons)
 7. [The main screen](#7-the-main-screen)
 8. [The apps](#8-the-apps)
-9. [The phone page and other ways in](#9-the-phone-page-and-other-ways-in)
+9. [The web server and other ways in](#9-the-web-server-and-other-ways-in)
 10. [Claude and MCP](#10-claude-and-mcp)
 11. [The first time you switch on](#11-the-first-time-you-switch-on)
 12. [Everyday care](#12-everyday-care)
@@ -82,7 +82,7 @@ OX62 also learns from [OpenX6X00](https://github.com/Guru-RF/OpenX6X00), the ope
 ### How it fits together
 
 ```
- At the radio     Phone or computer     Claude        Program on a computer
+ At the radio     In a web browser      Claude        Program on a computer
       |                   |                |                    |
    Display           Web server       MCP server           USB cable
       |                   |                |                    |
@@ -161,7 +161,7 @@ The splash screen spells out OX62 in falling code, in white and grey on black, s
 
 ### Sound, Wi-Fi and Bluetooth
 
-- **PipeWire** shares the sound out to the speaker, decoders, Bluetooth and web page. Its video part stays in, for the [Screen tab](#the-phone-page). PulseAudio is the fallback if PipeWire is too much for the processor.
+- **PipeWire** shares the sound out to the speaker, decoders, Bluetooth and web page. Its video part stays in, for the [Screen tab](#the-web-server). PulseAudio is the fallback if PipeWire is too much for the processor.
 - **Wi-Fi** brings across OpenX6X00's fix for channel 11, where the X6200's own clocks cause interference. You can join by pressing the WPS button on your router, or with a password. The kind of WPS where you type a number is left out, as it is easy to break into.
 - **Bluetooth** is off until you turn it on, then remembers your choice.
 
@@ -209,7 +209,7 @@ You land on the main screen exactly where you left it: same VFO, frequency, mode
 |---|---|
 | **You, at the radio** | Yes |
 | **A program on a computer, over the USB cable** | Yes, as on stock |
-| **The phone page** | Never |
+| **The web page** | Never |
 | **Claude** | Never |
 
 - **TX allowed** is a list with two choices. **Ham bands** is where it starts, and **Anywhere** is 0.1 to 55 MHz. It stays where you set it. FM radio and airband are always receive only.
@@ -217,7 +217,7 @@ You land on the main screen exactly where you left it: same VFO, frequency, mode
 - **A bad antenna match lowers the power** by itself, to protect the radio.
 - **OX62 doesn't ask about licences.** The ham band list is a worldwide one and is wider than some countries allow. Following your own licence is up to you.
 
-The phone page can't do anything that sends. That covers talking, MSG messages, Antenna check, tuning the ATU, and sending in Digital modes or Morse.
+The web page can't do anything that sends. That covers talking, MSG messages, Antenna check, tuning the ATU, and sending in Digital modes or Morse.
 
 ## 6. Knobs and buttons
 
@@ -447,9 +447,9 @@ Anything that already has its own button or knob isn't repeated here, apart from
 |  | Network › | The radio's name, for anyone with two, and its addresses | Radio name, Wi-Fi address, cable address, IP address, gateway, name server |
 | Devices | Bluetooth › | Headphones and keyboards | On, your devices, find new, headphone volume, mute the speaker, headset microphone, adapter |
 |  | GPS › | Where the radio gets its position | Use, position, set the clock, update grid square |
-| Ways in | Phone page › | The web page, and who you've let in | On, show the code, phones, remove all, video quality, sound quality |
+| Ways in | Web server › | Using the radio from a browser, and who you've let in | On, show the code, devices, remove all, video quality, sound quality |
 |  | MCP connections › | The keys you've approved. MCP can also be switched with the volume knob | MCP on, connections, what it did, remove all |
-|  | Away from home › | Sets up the Cloudflare Tunnel, and chooses what it can reach | On, web address, tunnel key, status, phone page, MCP |
+|  | Away from home › | Sets up the Cloudflare Tunnel, and chooses what it can reach | On, web address, tunnel key, status, web server, MCP |
 |  | SSH | For developers |  |
 | Public map | Report stations heard | Sends the stations you decode to PSK Reporter, a public map of who can hear who. It includes your callsign and grid square, so it starts off |  |
 
@@ -482,50 +482,55 @@ Anything that already has its own button or knob isn't repeated here, apart from
 | Voice recordings and preset messages | MSG |
 | Modem, FT8 and SWR scan | The Digital modes, Morse and Antenna check apps |
 
-## 9. The phone page and other ways in
+## 9. The web server and other ways in
 
 These are the only ways in from outside:
 
 | Way in | Who for | Works away from home? |
 |---|---|---|
-| **Phone page** | You, on a phone or computer | Yes, if you set it up |
+| **Web server** | You, in the browser on any phone, tablet, laptop or desktop | Yes, if you set it up |
 | **MCP** | Claude | Yes, if you set it up |
 | **USB cable** | Programs on a computer | No |
 | **SSH** | Developers | No |
 
 There is no open door for other apps.
 
-### The phone page
+### The web server
 
-![The phone page's three tabs](docs/images/phone-page.png)
+The radio has its own web page, which opens in any browser on your network. There is nothing to install. It is one page for everything, and it lays itself out to fit whatever screen it's on.
+
+![The web page on a laptop and on a phone](docs/images/web-page.png)
+
+It has the same three tabs on every device. On a small screen they look like this:
+
+![The web page's three tabs on a small screen](docs/images/web-page-phone.png)
 
 | Tab | What it's for | Away from home? |
 |---|---|---|
 | **Radio** | Tune, change band, mode and filter, and listen | Yes |
-| **Apps** | The same 12 apps, laid out for a phone | Yes |
+| **Apps** | The same 12 apps, laid out to fit your screen | Yes |
 | **Screen** | Live video of the radio's own screen, with its six front buttons | No, and it isn't shown |
 
-- At home the address is `x6200.local`. The radio also shows its number address, as some older phones can't open names like that.
-- It is one page for everything. On a computer it spreads out to fill the screen.
+- At home the address is `x6200.local`. The radio also shows its number address, as some older devices can't open names like that.
 - Video only runs while the Screen tab is open, because making it is hard work for the radio.
 - Sound is only sent while you've pressed Listen.
 
 ### Who gets in
 
-- **Nobody, without the six-digit code shown on the radio.** You type it in once, and that phone is remembered.
+- **Nobody, without the six-digit code shown on the radio.** You type it in once, and that device is remembered.
 - Three wrong tries cancel the code, and the wait for a new one gets longer each time.
-- Settings lists every phone and computer you've let in, and you can remove any of them.
+- Settings lists every device you've let in, and you can remove any of them.
 - One person is in control at a time. Others can watch, and touching the radio always takes control back.
 
 ### Away from home
 
 - This uses a Cloudflare Tunnel with your own account and your own web address. It is off until you set it up, and no address is built into OX62.
-- Your address opens the same phone page. You enter the code once for that address too, so do it while you're next to the radio.
+- Your address opens the same web page. You enter the code once for that address too, so do it while you're next to the radio.
 - The Screen tab is home only, because Cloudflare's terms ask for a paid service to send video. The radio's own hotspot counts as home.
 
 ### With no Wi-Fi around
 
-- The radio can make its own Wi-Fi. You turn it on in Settings, point your phone at a square code to join, and open `x6200.local`. It goes off again when you restart.
+- The radio can make its own Wi-Fi. You turn it on in Settings, then join it with the password or by pointing a phone at a square code, and open `x6200.local`. It goes off again when you restart.
 - The radio can also join your phone's hotspot, like any other Wi-Fi. That gives it internet too.
 
 ### A computer on the USB cable
@@ -551,7 +556,7 @@ MCP is the standard way for an AI assistant like Claude to use other systems. Th
 | Save a new Memory, if you ask it to | |
 
 - **You approve each connection at the radio.** On the web page, press **New connection** and name it. The radio shows a six-digit code, and typing it in gives you a key for that one connection. You can remove it in Settings.
-- **Claude's key and your phone's code are separate.** Claude can only reach the MCP, and your phone can only reach the page.
+- **Claude's key and the web page's code are separate.** Claude can only reach the MCP, and a browser can only reach the web page.
 - **It uses VFO B**, puts the radio back when it's done, and stops as soon as you touch a control.
 - **MCP is off on a new radio.** You turn it on and off by holding the volume knob, or from the row under the apps. The radio remembers your choice after a restart. Turning it off stops whatever Claude is doing.
 - **The MCP icon** is hidden when it's off, dim when it's on, and lit when something is connected.
@@ -584,7 +589,7 @@ Every step after the first can be skipped, and everything can be changed later i
 
 FT8 and some other digital modes need the clock to be right to about a second.
 
-- **It sets itself** from the internet, then a GPS plugged into the radio, then your phone when the page is open.
+- **It sets itself** from the internet, then a GPS plugged into the radio, then your phone or computer when the web page is open.
 - **Set from radio** is a button in Settings. The radio listens for a time station, such as RWM in Moscow or WWV in Colorado, then goes back to where you were. It is a button because it interrupts what you're hearing.
 - You can also set it by hand.
 - The main screen shows your local time, worked out from your grid square. The Logbook uses world time (UTC), which is the standard for contacts.
@@ -603,7 +608,7 @@ It can be updated from Settings, next to the OX62 update. The two are always sep
 ### When something goes wrong
 
 - The part that crashed restarts by itself, and a small message tells you.
-- A fault report is saved on the radio. You can download it from the phone page.
+- A fault report is saved on the radio. You can download it from the web page.
 - Nothing is ever sent by itself.
 - Passwords, keys, your callsign and your grid square are left out.
 - Old reports are deleted, so they never fill the card.
@@ -649,9 +654,9 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 | FT2, JTTY, Feld Hell and ALE | Other modes do the same job, or are too specialised |
 | RADE digital voice | Xiegu's firmware won't let the radio's own speaker play it |
 | Internet voice apps, such as Zello, EchoLink and DMR | They don't use the radio |
-| Internet radio | A phone does it better |
+| Internet radio | A phone or computer does it better |
 | Winlink mail | No clear need |
 | Setting the clock from FT8 stations | The other ways cover it |
 | Stock's remote control over Wi-Fi (WFSERVER), and others like it | The USB cable does this job, and only the web page and Claude can get in over a network |
 | An open door (API) for other apps | The web page is the only one that needs it |
-| Transmitting from a phone | Only the radio, or a cable plugged into it, can transmit |
+| Transmitting from the web page | Only the radio, or a cable plugged into it, can transmit |
