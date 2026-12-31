@@ -168,7 +168,7 @@
   {
    "id": "this-radio",
    "title": "This radio's buttons",
-   "tip": "Held: KEY set-up, volume MCP, power off. PTT: talk. Double knob: Playback",
+   "tip": "Held: KEY, MSG, DFN, DFL set-up, volume MCP, power off. Knob: Playback",
    "columns": 3,
    "rows": [
     ["On top"],
