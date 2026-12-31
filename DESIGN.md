@@ -302,13 +302,21 @@ Filter shift is dimmed in Morse, AM and FM, because the filter has to stay centr
 
 ![The main screen with the 2D waterfall](docs/images/main-screen.png)
 
-- **The look** comes from a theme, and there are three. **Matrix** is the one it starts with: green on black, in the style of the Matrix theme in OpenX6X00. **Xiegu** looks as close to the stock radio as we can make it, in its colours and, where possible, in the style of its panels, buttons and text. **1-bit** is black on off-white with nothing in between, like an old LCD, in the style of the 1bit theme in OpenX6X00. Every button and knob does the same job in all of them.
+- **The look** comes from a theme, and there are three. **Matrix** is the one it starts with: green on black, in the style of the Matrix theme in OpenX6X00. **Xiegu** looks as close to the stock radio as we can make it, in its colours and, where possible, in the style of its panels, buttons and text. **1-bit** is black on off-white with nothing in between, like an old LCD, in the style of the 1bit theme in OpenX6X00. Every button and knob does the same job in all of them, as set out under [The look](#the-look).
 - **Top left** has the VFO you're on, mode, AGC, PRE, ATT and ATU, with small icons underneath. Each is dim when it's off. The other VFO isn't shown.
 - **The signal meter** marks the strongest recent signal with a bright block, which stays for a second and a half.
 - **Top right** has the battery, the time left and the clock.
 - **The bar below** has the name of what you're tuned to, the frequency, the mode, then **your callsign to the left of your grid square**. A red RX only tag and the MCP icon appear here when they're on.
 - **The middle** is one third spectrum and two thirds waterfall. A red line 3 pixels wide shows where you're tuned, with a red shade for the filter. The waterfall background is dark teal.
 - **The coloured strip** shows the parts of the band: CW, digital and voice. The red line goes underneath it. The small grey part is for beacons, which are test transmitters. It isn't red, because red is only for where you're tuned and for warnings.
+
+### The look
+
+- **There is one design, not three.** Every screen has the same layout, sizes, wording and parts in all three themes. A theme only changes the colours, the lettering, the style of the edges and how signals are drawn.
+- **Matrix uses OpenX6X00's own colours and font** (Share Tech Mono), exactly, on every screen and on the web page.
+- **Inside the apps, OpenX6X00's layouts are the pattern**, refined where we can make them clearer. The main screen, the apps menu and Settings have OX62's own layouts.
+- **Things on one line share one centre.** That goes for the frequency, its mode, the name on the left and your callsign on the right.
+- **Every screen is checked in all three themes** before a release.
 
 ### The 3D waterfall
 
@@ -372,6 +380,18 @@ There are 12 apps on one screen, in this order:
 **Heard and Contacts are separate lists**, so a station you only heard never ends up in your contacts or your exported logbook.
 
 **The birdie search is in Settings, on the Radio page**, away from Antenna check. It needs the antenna unplugged, and Antenna check needs it plugged in. Birdies found are marked on the waterfall, and Scanner and Claude skip them.
+
+### Inside Broadcasts
+
+It follows the Broadcasts app in OpenX6X00 closely:
+
+![Broadcasts: its four lists and what's inside them](docs/images/broadcasts.png)
+
+- There are four lists. **Local** has FM and AM stations near your grid square, **Global** has shortwave from around the world, **Special** has number stations, time signals and the like, and **Aircraft** has the frequencies aircraft use on HF.
+- A green dot means it's on air now, and a grey one means it isn't. Local stations have bars for how strong they should be with you.
+- The outer ring chooses and a press tunes there. If a station is on several frequencies at once, a press opens them first.
+- Global can be grouped by country. Special shows what's on now and next, or can be grouped by kind.
+- **Memory** saves the station to your Memories.
 
 ### What's in Settings
 
