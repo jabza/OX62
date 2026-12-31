@@ -834,6 +834,8 @@ MCP is the standard way for an AI assistant like Claude to use other systems. Th
 | Listen and decode everything OX62 can | Change your Logbook |
 | Wait for something, like a callsign or a country, for hours | Change settings that aren't about receiving |
 | Record sound and give you a link | Change or delete a Memory |
+| Take a screenshot, or a recording of the screen of up to a minute | See a screen with a password or a code: it comes out blank |
+| Read the fault reports, and have a new one made with the latest log | Repair anything, or change the system |
 | Search all the station lists, and say what's on and when | |
 | Read your Logbook, Heard list, Memories, Activity and Weather | |
 | Save a new Memory, if you ask it to | |
@@ -891,7 +893,8 @@ It can be updated from Settings, next to the OX62 update. The two are always sep
 ### When something goes wrong
 
 - The part that crashed restarts by itself, and a small message tells you.
-- A fault report is saved on the radio. You can download it from the web page.
+- A fault report is saved on the radio. You can download it from the web page, or let Claude read it through MCP.
+- **For what isn't a crash,** like no sound, **Save a report** under Settings › About makes one with the latest log.
 - Nothing is ever sent by itself.
 - Passwords, keys, your callsign and your grid square are left out.
 - Old reports are deleted, so they never fill the card.
@@ -947,7 +950,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 | A walkie-talkie screen, with the radio held upright | Not needed |
 | Tailscale and WireGuard | A Cloudflare Tunnel does the same job, away from home |
 | Listening to other people's receivers over the internet | A phone or computer does it better |
-| Recording video of the screen | Not in version 1.0. It keeps the processor busy and fills the card, and a screenshot is usually enough |
+| Recording video of the screen from a button | Not in version 1.0. It keeps the processor busy and fills the card, and a screenshot is usually enough. Claude can make a short one, to help find a fault |
 | Setting the clock from FT8 stations | The other ways cover it |
 | Stock's remote control over Wi-Fi (WFSERVER), and others like it | The USB cable does this job, and only the web page and Claude can get in over a network |
 | An open door (API) for other apps | The web page is the only one that needs it |
