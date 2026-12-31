@@ -302,7 +302,7 @@ Filter shift is dimmed in Morse, AM and FM, because the filter has to stay centr
 
 ![The main screen with the 2D waterfall](docs/images/main-screen.png)
 
-- **The look** comes from a theme, and there are three. **Matrix** is the one it starts with: green on black, in the style of the Matrix theme in OpenX6X00. **Xiegu** looks as close to the stock radio as we can make it, in its colours and, where possible, in the style of its panels, buttons and text. The third is still to be chosen. Every button and knob does the same job in all of them.
+- **The look** comes from a theme, and there are three. **Matrix** is the one it starts with: green on black, in the style of the Matrix theme in OpenX6X00. **Xiegu** looks as close to the stock radio as we can make it, in its colours and, where possible, in the style of its panels, buttons and text. **1-bit** is black on off-white with nothing in between, like an old LCD, in the style of the 1bit theme in OpenX6X00. Every button and knob does the same job in all of them.
 - **Top left** has the VFO you're on, mode, AGC, PRE, ATT and ATU, with small icons underneath. Each is dim when it's off. The other VFO isn't shown.
 - **The signal meter** marks the strongest recent signal with a bright block, which stays for a second and a half.
 - **Top right** has the battery, the time left and the clock.
@@ -427,7 +427,7 @@ Anything that already has its own button or knob isn't repeated here, apart from
 |  | Spectrum › | Size, smoothing, level, line width, peak hold and grid lines |
 |  | Sound view › | A picture of the sound beside the waterfall, with its own smoothing and level |
 |  | Red line › | On or off, and how wide |
-| Look | Theme › | Matrix, Xiegu or the third one. You can also change the waterfall colours, or pick your own for the spectrum, filter shade and text |
+| Look | Theme › | Matrix, Xiegu or 1-bit. You can also change the waterfall colours, or pick your own for the spectrum, filter shade and text |
 |  | Marks › | Which names and marks show: Memories, Spots, stations, birdies and the strip showing the parts of the band |
 |  | Status bar › | S units or dBm on the signal meter, and percentage or volts for the battery |
 | Lights | Button lights | On, off, or only when you touch something |
@@ -627,8 +627,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 ## 15. Still to decide
 
 1. **Languages.** Which ones come with the first version.
-2. **The third theme**, next to Matrix and Xiegu.
-3. **Inside each app.** The 12 apps are agreed, but not yet what each of their screens looks like.
+2. **Inside each app.** The 12 apps are agreed, but not yet what each of their screens looks like.
 
 ## 16. Considered and left out
 
