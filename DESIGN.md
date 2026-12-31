@@ -377,6 +377,10 @@ There are 12 apps on one screen, in this order:
 
 There are 42 settings, where stock has more than 80. Everything that changes how the radio works or sounds is here, unless it already has its own button or knob.
 
+- There are five pages, and the five buttons along the bottom choose between them. Each page fits on one screen, so there's nothing to scroll.
+- The outer ring chooses a setting and the inner ring changes it, the same as everywhere else.
+- Changes happen straight away, so there's no Save button. Factory reset asks you first.
+
 **Radio**
 
 | Setting | Why it's there |
