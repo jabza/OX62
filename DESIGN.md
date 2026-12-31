@@ -431,7 +431,7 @@ There are 12 apps on one screen, in this order:
 
 **Antenna check** transmits at about 1 watt, and only when you press Start. It is good at finding the best spot, but isn't an exact measurement.
 
-**Bands** works out its forecast on the radio, from where you are, so it also works with no internet. The tables it needs, of how the upper atmosphere behaves each month, are part of OX62: they're about half a megabyte and don't change. Only the sun's activity is fetched when you're online.
+**Bands** works out its forecast on the radio, from where you are, so it also works with no internet. The tables it needs, of how the upper atmosphere behaves each month, are part of OX62: they're about half a megabyte and don't change. The sun's activity is fetched once a day when you're online and kept on the card, together with what's expected of it for the next few years. A radio that has never been online starts with the figures that came with OX62.
 
 **Weather** shows how old the forecast is, only updates while it's open, and sends the weather service a rounded position.
 
