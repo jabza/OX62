@@ -296,9 +296,11 @@ Each front button shows its own five actions along the bottom of the screen. The
 | Waterfall | Switches between 2D and 3D |
 | Memory | Saves the VFO to Memories |
 
-**APP** opens the 12 apps. The row underneath is four quick switches, then Go to frequency: Wi-Fi, Bluetooth, MCP, RX only, Go to frequency.
+**APP** opens the apps, 12 on a page. The row underneath is Page, three quick switches, then Go to frequency: Page, Wi-Fi, Bluetooth, MCP, Go to frequency.
 
-**Go to frequency** opens a number pad. Without it, only the hand microphone could type a frequency. Settings isn't in this row, because it's already one of the 12 apps just above.
+**Page** steps through the pages of apps and says which one you're on. Turning the outer ring past the last app on a page does the same. The menu opens on the page with the app you used last.
+
+**Go to frequency** opens a number pad. Without it, only the hand microphone could type a frequency. Settings isn't in this row, because it's already one of the apps just above.
 
 ![The number pad for typing a frequency](docs/images/number-pad.png)
 
@@ -405,7 +407,7 @@ After 5 minutes the screen shows falling green code, and you still hear everythi
 
 ## 8. The apps
 
-There are 12 apps on one screen, in this order:
+There are 12 apps on the first page, in this order. What goes on the second page is still being decided.
 
 ![The apps menu](docs/images/apps-menu.png)
 
@@ -503,7 +505,7 @@ There are five pages with up to ten settings on each: Radio, Transmit, Display, 
 - In a submenu, the first button along the bottom is **Back**, and the last is **Default**, which puts that submenu back to how it started. Where a submenu has two parts, like 2D and 3D, the buttons between them switch over.
 - Changes happen straight away, so there's no Save button. Factory reset asks you first.
 
-Anything that already has its own button or knob isn't repeated here, apart from RX only, Wi-Fi, Bluetooth, MCP and brightness, because people look for them here too.
+Anything that already has its own button or knob isn't repeated here, apart from Wi-Fi, Bluetooth, MCP and brightness, because people look for them here too.
 
 **Radio**
 
@@ -524,7 +526,7 @@ Anything that already has its own button or knob isn't repeated here, apart from
 
 | Group | Setting | What it's for | Inside |
 |---|---|---|---|
-| Limits | RX only | The master switch that stops all transmitting. It's also in the row under the apps |  |
+| Limits | RX only | The master switch that stops all transmitting |  |
 |  | TX allowed | Ham bands, or Anywhere |  |
 |  | Power limits › | The most power for each job. Long transmissions heat the radio | Everything, digital modes, tuner power, tuner time |
 | Frequency | Split | Listens on VFO A and transmits on VFO B, to reach busy faraway stations. A tag shows on the main screen when it's on |  |
