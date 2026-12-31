@@ -246,7 +246,7 @@ You can talk using your phone's or computer's microphone, send MSG messages and 
 
 | Button | Press | Hold |
 |---|---|---|
-| AM/FM | Switches between AM and FM | SAM on or off |
+| AM/FM | Steps through AM, FM and SAM. In the FM radio band also WFM, the wide FM that music stations use | |
 | CW | Morse. Again: CW-R, the other side | |
 | SSB | LSB or USB | Digital on or off: LSB-D or USB-D |
 | A/B | Swaps between VFO A and B | Makes both the same |
@@ -374,8 +374,8 @@ Filter shift is dimmed in Morse, AM and FM, because the filter has to stay centr
 - **The signal meter** comes in two styles, **Bars** and **Needle**, and you choose in Settings. Bars is where it starts. Both mark the strongest recent signal for a second and a half, and show your power and antenna match while you transmit.
 - **Top right** has the battery, the time left and the clock.
 - **The bar below** has the name of what you're tuned to, the frequency, the mode, then **your callsign to the left of your grid square**. Above those are NR, NB and DNF for noise reduction, noise blanker and notch, dim when off and lit when on. The red RX tag for RX only appears next to them while it's on, and so do split, RIT and XIT. A red dot means it's recording. It's the same row as in OpenX6X00, with every tag the same distance from the next.
-- **The middle** is one third spectrum and two thirds waterfall. A red line 3 pixels wide shows where you're tuned, with a red shade for the filter. Nothing is ever drawn over that line. The waterfall background is dark teal.
-- **The coloured strip** shows the parts of the band: CW, digital and voice. The red line goes underneath it. Its width is in Settings, under Freq. line. The small grey part is for beacons, which are test transmitters. It isn't red, because red is kept for where you're tuned, very strong signals and warnings. The thin lines of station names start right at the strip.
+- **The middle** is one third spectrum and two thirds waterfall. A red line 3 pixels wide shows where you're tuned, with a red shade for the filter. Nothing is ever drawn over that line. The waterfall background is dark teal. **In Matrix the spectrum is coloured by strength too**, close to the waterfall's colours: dark green at the bottom, then bright green, yellow, and orange for the strongest.
+- **The coloured strip** shows the parts of the band: CW, digital and voice. The red line goes underneath it. Its width is in Settings, under Freq. line. The small grey part is for beacons, which are test transmitters. It isn't red, because red is kept for where you're tuned, very strong signals and warnings. The thin lines of station names start right at the strip. A name that doesn't fit isn't shown, and neither is its line.
 
 ### The signal meter
 
