@@ -209,7 +209,7 @@ You land on the main screen exactly where you left it: same VFO, frequency, mode
 |---|---|
 | **You, at the radio** | Yes |
 | **A program on a computer, over the USB cable** | Yes, as on stock |
-| **The web page** | Never |
+| **You, from the web page** | Yes, once you turn it on |
 | **Claude** | Never |
 
 - **TX allowed** is a list with two choices. **Ham bands** is where it starts, and **Anywhere** is 0.1 to 55 MHz. It stays where you set it. FM radio and airband are always receive only.
@@ -217,7 +217,16 @@ You land on the main screen exactly where you left it: same VFO, frequency, mode
 - **A bad antenna match lowers the power** by itself, to protect the radio.
 - **OX62 doesn't ask about licences.** The ham band list is a worldwide one and is wider than some countries allow. Following your own licence is up to you.
 
-The web page can't do anything that sends. That covers talking, MSG messages, Antenna check, tuning the ATU, and sending in Digital modes or Morse.
+### From the web page
+
+You can talk using your phone's or computer's microphone, send MSG messages and Morse, make contacts in Digital modes, run Antenna check and tune the ATU.
+
+- **Transmit** is a setting for the web server: **Off**, **At home**, or **Home and away**. It starts off, so you choose whether the radio can be keyed when nobody is next to it.
+- RX only, TX allowed, your power limits and the antenna protection all apply, just as they do at the radio.
+- **You hold a button to talk.** If the connection drops, the radio stops sending within a second. It also stops after three minutes, in case a button gets stuck.
+- Only the person in control can send. Touching the radio stops it and takes control back.
+- The radio's screen shows that it's sending, and which device is doing it.
+- Browsers only allow the microphone on a secure page. Your own web address already is one. At home, your browser shows a warning the first time, because the radio makes its own certificate.
 
 ## 6. Knobs and buttons
 
@@ -467,7 +476,7 @@ Anything that already has its own button or knob isn't repeated here, apart from
 |  | Network › | The radio's name, for anyone with two, and its addresses | Radio name, Wi-Fi address, cable address, IP address, gateway, name server |
 | Devices | Bluetooth › | Headphones and keyboards | On, your devices, find new, headphone volume, mute the speaker, headset microphone, adapter |
 |  | GPS › | Where the radio gets its position | Use, position, set the clock, update grid square |
-| Ways in | Web server › | Using the radio from a browser, and who you've let in | On, show the code, devices, remove all, video quality, sound quality |
+| Ways in | Web server › | Using the radio from a browser, and who you've let in | On, transmit, show the code, devices, remove all, video quality, sound quality |
 |  | MCP connections › | The keys you've approved. MCP can also be switched with the volume knob | MCP on, connections, what it did, remove all |
 |  | Away from home › | Sets up the Cloudflare Tunnel, and chooses what it can reach | On, web address, tunnel key, status, web server, MCP |
 |  | SSH | For developers |  |
@@ -526,13 +535,14 @@ It has the same three tabs on every device. On a small screen they look like thi
 
 | Tab | What it's for | Away from home? |
 |---|---|---|
-| **Radio** | Tune, change band, mode and filter, and listen | Yes |
+| **Radio** | Tune, change band, mode and filter, listen, and talk | Yes |
 | **Apps** | The same 12 apps, laid out to fit your screen | Yes |
 | **Screen** | Live video of the radio's own screen, with its six front buttons | No, and it isn't shown |
 
 - At home the address is `x6200.local`. The radio also shows its number address, as some older devices can't open names like that.
 - Video only runs while the Screen tab is open, because making it is hard work for the radio.
 - Sound is only sent while you've pressed Listen.
+- **Hold to talk** only appears once you've turned on [transmitting from the web page](#from-the-web-page).
 
 ### Who gets in
 
@@ -651,6 +661,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 | PipeWire is light enough | Use PulseAudio |
 | RX only really stops the microphone's talk button and the Morse key | Set the power to zero. OpenX6X00 still measured a tiny signal that way, so say so clearly |
 | Live video is smooth enough | Send fewer pictures a second |
+| Talking from a browser sounds clear, and stops at once when the connection drops | Only allow messages, Morse and digital modes from the web page |
 | The WPS button works on this Wi-Fi chip | Password only |
 | A Bluetooth headset's microphone works | Listening only |
 
@@ -667,7 +678,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 | A separate boot partition | Linux lives inside each system copy |
 | A third rescue system | Taking the card out gives you Xiegu's original |
 | A display server, or layers | Only one program draws the screen |
-| A band-edge check, and a time limit on transmitting | Left to the operator |
+| A band-edge check, and a time limit on transmitting at the radio | Left to the operator |
 | A 60 metre stop on the BAND buttons | Stock doesn't have one, and the big knob gets you there |
 | An 80% charging limit | Not needed |
 | FT2, JTTY, Feld Hell and ALE | Other modes do the same job, or are too specialised |
@@ -678,4 +689,3 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 | Setting the clock from FT8 stations | The other ways cover it |
 | Stock's remote control over Wi-Fi (WFSERVER), and others like it | The USB cable does this job, and only the web page and Claude can get in over a network |
 | An open door (API) for other apps | The web page is the only one that needs it |
-| Transmitting from the web page | Only the radio, or a cable plugged into it, can transmit |
