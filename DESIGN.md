@@ -262,6 +262,8 @@ Each front button shows its own five actions along the bottom of the screen. The
 | Waterfall | Switches between 2D and 3D |
 | Memory | Saves the VFO to Memories |
 
+**Holding GEN opens a number pad**, so you can type a frequency without the hand microphone. A held button takes no space on the screen, and stock doesn't use this one for anything.
+
 **APP** opens the 12 apps. The row underneath is four quick switches, with Settings always last: Wi-Fi, Bluetooth, MCP, RX only, Settings.
 
 **KEY** is for sending Morse: Speed, Key type, Tone, Tone volume and Break-in. Iambic mode and the dot/dash ratio are in Settings.
@@ -448,7 +450,7 @@ One step at a time, and it only appears once:
 2. **Wi-Fi.** Press the WPS button on your router, or pick a network and type the password.
 3. **Your callsign.** For your messages, your Logbook and the main screen.
 4. **Your grid square.** Type it, or type your town to find it. This also sets your country, time zone and local stations.
-5. **Ready.** Shows what you've set.
+5. **Ready.** Shows what you've set, and tells you about holding GEN to type a frequency.
 
 Every step after the first can be skipped, and everything can be changed later in Settings. The list of towns is on the radio, so it works with no internet.
 
@@ -514,7 +516,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 
 ## 15. Still to decide
 
-1. **Typing a frequency.** At the moment only the hand microphone's number keys can do it, as on stock. Without that microphone, there is no way to type one in on the radio.
+1. **The number pad.** Holding GEN opens it, but not yet how it looks or what its five actions are.
 2. **Stock's other settings.** Each one needs a yes or no. The main ones are listening on one VFO while transmitting on the other (split), moving only where you transmit (XIT), speech compression, the tone controls, the microphone choice, and the hand microphone's F1 to F3 buttons.
 3. **Languages.** Which ones come with the first version.
 4. **Inside each app.** The 12 apps are agreed, but not yet what each of their screens looks like.
