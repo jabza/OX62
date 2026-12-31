@@ -296,11 +296,11 @@ Each front button shows its own five actions along the bottom of the screen. The
 | Waterfall | Switches between 2D and 3D |
 | Memory | Saves the VFO to Memories |
 
-**APP** opens the apps, 12 on a page. The row underneath is Page, three quick switches, then Go to frequency: Page, Wi-Fi, Bluetooth, MCP, Go to frequency.
+**APP** opens the apps, up to 12 on a page. The row underneath is **Apps**, then four quick switches: Wi-Fi, Bluetooth, MCP and RX only.
 
-**Page** steps through the pages of apps and says which one you're on. Turning the outer ring past the last app on a page does the same. The menu opens on the page with the app you used last.
+**Apps** steps through the pages of apps and says which one you're on. Turning the outer ring past the last app on a page does the same. The menu opens on the page with the app you used last.
 
-**Go to frequency** opens a number pad. Without it, only the hand microphone could type a frequency. Settings isn't in this row, because it's already one of the apps just above.
+**Go to**, in the Memories app, opens a number pad for typing a frequency. F-INP on the hand microphone opens it from anywhere.
 
 ![The number pad for typing a frequency](docs/images/number-pad.png)
 
@@ -407,9 +407,9 @@ After 5 minutes the screen shows falling green code, and you still hear everythi
 
 ## 8. The apps
 
-There are 12 apps on the first page, in this order. What goes on the second page is still being decided.
+There are 17 apps on two pages, in this order. The first page has the ones you'd use most.
 
-![The apps menu](docs/images/apps-menu.png)
+![The first page of apps](docs/images/apps-menu.png)
 
 | App | What it does | Its reason to be there |
 |---|---|---|
@@ -422,9 +422,19 @@ There are 12 apps on the first page, in this order. What goes on the second page
 | **Broadcasts** | Local, worldwide and special stations, plus aircraft frequencies on HF | Finds stations by name |
 | **Flights** | The aircraft around you, over the internet | See the planes while you listen to airband |
 | **Weather** | A forecast from the internet, plus weather charts (WeFax), ship warnings (NavTex) and Volmet off the air | Works with no internet when you're out |
-| **Memories** | Your saved frequencies | Gets you back to them quickly |
+| **Memories** | Your saved frequencies, and **Go to**, for typing one in | Gets you to a frequency quickly |
 | **Logbook** | **Contacts**, with an optional hill or park reference, and **Heard**, each as a list or a map, and what you've saved: **Recordings** and **Pictures**. It sends your contacts to online logbooks too | Keeps a record on the radio, even with no signal |
 | **Settings** | Everything else, including GPS and the clock | One place for all of it |
+
+![The second page of apps](docs/images/apps-menu-2.png)
+
+| App | What it does | Its reason to be there |
+|---|---|---|
+| **Field guide** | An introduction to radio: a guide, the words people use, and cheat sheets | Someone new can learn from the radio itself, with no internet |
+| **Explore** | Suggests about ten things worth hearing right now, from where you are | You don't need to know any frequencies |
+| **Watch** | Listens to a few frequencies for hours, then shows what came on, with recordings | Scanner needs you there, and this doesn't |
+| **Noise finder** | Shows how noisy each band is and what the noise might be, and helps you walk to where it comes from | Noise from things at home spoils more listening than anything else |
+| **Birdies** | Finds the false signals the radio makes itself | You, Scanner and Claude don't mistake them for stations |
 
 **Morse** has two halves:
 
@@ -441,7 +451,24 @@ There are 12 apps on the first page, in this order. What goes on the second page
 
 **Everything you save is in Logbook.** Its List button steps through Contacts, Heard, Recordings and Pictures. Pictures holds your screenshots, and the SSTV pictures and weather charts you've received, which also stay in the apps that made them. There is one copy of each, so deleting it in one place deletes it in both. Passwords, keys and the six-digit code are blanked out in a screenshot.
 
-**The birdie search is in Settings, on the Radio page**, away from Antenna check. It needs the antenna unplugged, and Antenna check needs it plugged in. Birdies found are marked on the waterfall, and Scanner and Claude skip them.
+### Inside Field guide
+
+![Field guide: the guide, a chapter, a page, the words and two cheat sheets](docs/images/field-guide.png)
+
+- **Guide** has seven chapters: Start here, Things to hear, The bands, Signals, Antennas, Ham radio and Problems. **Carry on** goes back to where you stopped reading.
+- **A page can do things.** Example plays a short recording, so you know what to listen for. Hear it tunes to the real thing, and Open goes to the app that reads it.
+- **Words** explains about 140 terms, from A to Z.
+- **Cheat sheets** are one screen each, to glance at while you're on the air: the alphabet with its Morse, what to say in a first contact, Q codes, signal reports, short forms, numbers in Morse, this radio's buttons, and wire lengths.
+- It's all built in, so it needs no internet. It's written for listeners first, and for any country. Where rules differ, it says so.
+
+### Inside Explore, Watch, Noise finder and Birdies
+
+![Explore, Watch, Noise finder and Birdies](docs/images/page-two.png)
+
+- **Explore** puts together what's on air now, the band forecast for where you are, and what your radio has really heard. The bars show your chance of hearing each one. It mixes different kinds, and **More ideas** gives you the next twelve. It works with no internet.
+- **Watch** takes turns between your frequencies, as there's only one receiver. It can miss a short call if you choose more than one. The next morning, each frequency has a line showing when something was on, and you can play each recording. **Save** keeps one in Logbook. The battery won't last a whole night, so it tells you when to plug in.
+- **Noise finder** measures every band, then again after you've switched something off, so you can see what made the difference. **Hunt** is for walking around with the radio: the line rises as you get closer, and you can mark places. What it says about the cause is a guess, and it tells you how sure it is.
+- **Birdies** needs the antenna unplugged, while Antenna check needs it plugged in, so they're separate apps. The birdies it finds are marked on the waterfall, and Scanner and Claude skip them.
 
 ### Inside Broadcasts
 
@@ -505,7 +532,7 @@ There are five pages with up to ten settings on each: Radio, Transmit, Display, 
 - In a submenu, the first button along the bottom is **Back**, and the last is **Default**, which puts that submenu back to how it started. Where a submenu has two parts, like 2D and 3D, the buttons between them switch over.
 - Changes happen straight away, so there's no Save button. Factory reset asks you first.
 
-Anything that already has its own button or knob isn't repeated here, apart from Wi-Fi, Bluetooth, MCP and brightness, because people look for them here too.
+Anything that already has its own button or knob isn't repeated here, apart from RX only, Wi-Fi, Bluetooth, MCP and brightness, because people look for them here too.
 
 **Radio**
 
@@ -519,14 +546,13 @@ Anything that already has its own button or knob isn't repeated here, apart from
 | Receiving | Filters › | Both edges of every preset, for the mode you're in | Default from, default to, DX from, DX to, crowded from, crowded to |
 |  | AGC fine-tune › | How quickly AGC reacts and how strongly, and which speed Auto picks for each mode | Hang time, knee, slope, auto for voice, auto for Morse, auto for digital, auto for AM and FM |
 |  | Noise and notch › | The parts of DFN that have no button | Blanker width, notch, notch frequency, notch width |
-|  | Birdie search › | Finds the radio's own false signals | Search now, what it found, clear the list |
 | Sound | Tone and levels › | Stock's sliders for what you hear, and every level that has no knob | **Tone:** on, and a slider each for 300, 700, 1200, 1800 and 2300 Hz. **FM tone:** the same for FM radio, at 50, 300, 1500, 5000 and 12000 Hz. **Levels:** hear yourself, your recordings, USB cable in, USB cable out, button beeps, beep volume, start-up sound, speaker |
 
 **Transmit**
 
 | Group | Setting | What it's for | Inside |
 |---|---|---|---|
-| Limits | RX only | The master switch that stops all transmitting |  |
+| Limits | RX only | The master switch that stops all transmitting. It's also in the row under the apps |  |
 |  | TX allowed | Ham bands, or Anywhere |  |
 |  | Power limits › | The most power for each job. Long transmissions heat the radio | Everything, digital modes, tuner power, tuner time |
 | Frequency | Split | Listens on VFO A and transmits on VFO B, to reach busy faraway stations. A tag shows on the main screen when it's on |  |
@@ -622,7 +648,7 @@ It has the same three tabs on every device. On a small screen they look like thi
 | Tab | What it's for | Away from home? |
 |---|---|---|
 | **Radio** | Tune, change band, mode and filter, listen, and talk | Yes |
-| **Apps** | The same 12 apps, laid out to fit your screen | Yes |
+| **Apps** | The same 17 apps, laid out to fit your screen | Yes |
 | **Screen** | Live video of the radio's own screen, with its six front buttons | No, and it isn't shown |
 
 - At home the address is `x6200.local`. The radio also shows its number address, as some older devices can't open names like that.
@@ -755,7 +781,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 
 ## 15. Still to decide
 
-1. **Inside each app.** The 12 apps are agreed, but not yet what each of their screens looks like.
+1. **Inside each app.** The 17 apps are agreed, but the screens of some are still to be drawn.
 
 ## 16. Considered and left out
 
