@@ -700,6 +700,12 @@
    "see": ["word:dB", "ham-radio/low-power"]
   },
   {
+   "word": "SAM",
+   "short": "AM for signals that swell and fade",
+   "long": "An AM station sends a steady signal, the carrier, along with the voice. When it fades, the sound gets rough. In SAM the radio makes its own steady copy of it, so the voice stays clearer. Press AM/FM until it says SAM.",
+   "see": ["word:AM", "word:Carrier"]
+  },
+  {
    "word": "SELCAL",
    "short": "Two short chords that call one aircraft",
    "long": "Pilots far out over the sea don't have to listen to the noise all day. The ground sends four notes, two at a time, and a bell rings in the right aircraft.",

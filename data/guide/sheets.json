@@ -168,12 +168,12 @@
   {
    "id": "this-radio",
    "title": "This radio's buttons",
-   "tip": "Hold volume: MCP. Hold power: off. PTT: talk. Press double knob: Playback",
+   "tip": "Held: KEY set-up, volume MCP, power off. PTT: talk. Double knob: Playback",
    "columns": 3,
    "rows": [
     ["On top"],
-    ["AM/FM", "AM or FM"],
-    ["CW", "Morse"],
+    ["AM/FM", "AM, FM or SAM"],
+    ["CW", "CW or CW-R"],
     ["SSB", "LSB or USB"],
     ["A/B", "VFO A or VFO B"],
     ["ATU", "Antenna tuner on"],
@@ -186,12 +186,12 @@
     ["DFN", "Cleans the sound"],
     ["DFL", "The filter"],
     ["Held down"],
+    ["SSB", "Digital on, off"],
     ["A/B", "Both the same"],
     ["ATU", "Tunes the antenna"],
     ["FST", "Locks the buttons"],
     ["GEN", "Screenshot"],
-    ["APP", "The app that suits"],
-    ["KEY", "Key settings"]
+    ["APP", "The app that suits"]
    ]
   },
   {
