@@ -448,7 +448,7 @@ There are 19 apps on two pages, in this order. The first page has the ones you'd
 | **Morse** | Reads, answers and teaches Morse, described below | One place for one skill |
 | **Scanner** | Steps through frequencies and stops when something is on air | Listens while you do something else |
 | **Antenna check** | Sends a weak signal across the band and shows where your antenna works best | Helps you set up an antenna and find faults |
-| **Bands** | Which bands are working: what others hear, what you hear, a forecast and a world map | Tells you which band to use now |
+| **Bands** | Which bands are working: what others hear, what you hear, a forecast, a world map, and 18 beacons | Tells you which band to use now |
 | **Activity** | Who has been reported on air, including from hills and parks | Pick someone and the radio tunes to them |
 | **Broadcasts** | Local, worldwide and special stations, plus aircraft frequencies on HF | Finds stations by name |
 | **Flights** | The aircraft around you, over the internet | See the planes while you listen to airband |
@@ -510,7 +510,7 @@ Every screen of the app, first Chat, then practice:
 - **Auto** makes contacts by itself. It answers people who call you, and CQs from anyone you haven't contacted yet on that band, new countries first. It has its own button, and starts off each time you open the app. **Stop** ends the contact and turns Auto off, and so does leaving the radio untouched for 30 minutes.
 - **Contacts made by Auto may not count for awards.** The ARRL's DXCC award and contests don't accept automated contacts.
 
-**Show: Map** has a live map in place of the list:
+**View: Map** has a live map in place of the list:
 
 ![FT8 on the map: choosing somebody, the next person, a contact, and zoomed in](docs/images/ft8-map.png)
 
@@ -570,15 +570,15 @@ It follows the Broadcasts app in OpenX6X00 closely:
 
 ### Inside Bands
 
-![Bands: the list, the map, checking the bands, and a band you can't hear](docs/images/bands.png)
+![Bands and Beacons, each as a list and as a map](docs/images/bands.png)
 
 - **It answers one question: which band should I use now?** Each band shows how many stations people in Europe (or wherever you are) can hear, how many **you** can hear, and the forecast by day and by night.
 - **Check bands** finds out what you can hear. The radio listens for FT8 on each band for half a minute, 6 minutes in all, and then goes back to where it was. It only receives.
 - **The You column also fills in by itself** as you use the radio, from everything it has read in the last hour.
 - **If others hear a band and you don't,** it says so, because the reason may be your antenna.
-- **Show: Map** shows how far the chosen band reaches. A filled dot is a station you hear, and a ring is one that others hear. The part of the world in daylight is a little lighter.
+- **View: Map** shows how far the chosen band reaches. A filled dot is a station you hear, and a ring is one that others hear. The part of the world in daylight is a little lighter.
 - **With no internet,** you still have what you hear and the forecast.
-- **There's no page for the beacons,** the 18 transmitters around the world that send at fixed times. Listening for FT8 tells you the same thing sooner, on every band. You can still hear them from Broadcasts, under Special.
+- **Show: Beacons** has 18 transmitters around the world that send at fixed times. **Hear beacons** listens for each of them in turn, on five bands, and shows how strong each one is. It takes 15 minutes to try them all. **Listen to** goes with the one you've chosen from band to band.
 
 ### Inside Activity
 
@@ -604,7 +604,7 @@ It follows the Broadcasts app in OpenX6X00 closely:
 
 ![Logbook: contacts, a new contact, the sites, what you've heard, recordings and pictures](docs/images/logbook.png)
 
-- **Contacts and Heard can each be a list or a map**, with you in the middle of the map. The second button, **Show**, switches between them on both pages. Recordings and Pictures have no places to show, so they're only lists.
+- **Contacts and Heard can each be a list or a map**, with you in the middle of the map. The second button, **View**, switches between them on both pages. Recordings and Pictures have no places to show, so they're only lists.
 - **Contacts** has the newest first. The last column says how each one stands online: Waiting, Sent, Confirmed or Refused. On its map, a filled dot is confirmed and a ring isn't yet.
 - **New contact** needs only a callsign. The time, frequency, mode and power come from the radio, and the name and place are filled in from HamQTH when you're online. HamQTH is a free callsign list, and it needs an account.
 - **Heard** has every station the decoders have read, and what you added yourself. On its map, a filled dot was heard in the last hour and a ring was earlier.
