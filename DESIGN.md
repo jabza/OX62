@@ -348,7 +348,7 @@ The menu has up to 12 apps on a page. The row underneath is **Apps**, then four 
 - **CQ, Answer, Report and 73** cover a contact from start to finish. **My own** is for anything else, and starts empty.
 - **On voice** they are recordings of you, so they start empty. **On Morse** they are text, ready to use with your callsign filled in.
 - A press sends, and another press stops it. Holding lets you record, type or rename. An empty one never transmits.
-- **On Morse, the other station's callsign fills itself in** from what they send. The button shows it, so you see who you're answering before you press. If the radio read it only once, it has a question mark, and a press lets you check it first. If nobody has been read yet, you type it.
+- **On Morse, the other station's callsign fills itself in** from what they send. The button shows it, so you see who you're answering before you press. The radio only takes a callsign it's sure of. If it read it only once, it has a question mark, and a press lets you check it first. If nobody has been read yet, you type it.
 - **Holding MSG shows all five in one list**, for voice and for Morse, without sending anything.
 - A message can repeat by itself, but only if you turn that on for it. You set the wait between repeats there too.
 - Recording what you hear isn't here, because MSG is for sending. It's in [Playback](#playback).
