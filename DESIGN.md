@@ -551,11 +551,12 @@ It follows the Broadcasts app in OpenX6X00 closely:
 Every other site, including the ones for parks (POTA) and hills (SOTA), takes an ADIF file. You can save one for a single activation, or for the whole log.
 
 - **Every site is off until you turn it on.** They're all set up in one place, behind the **Sites** button in Logbook, or on the web page.
-- **All sites work the same way.** A contact goes a few seconds after you save it. With no Wi-Fi it waits on the card, and goes when there is some.
+- **All sites work the same way.** With no Wi-Fi a contact waits on the card, and goes when there is some.
 - **Older contacts only go if you ask for them.**
 - **A contact is never sent twice on purpose.** If the answer gets lost, OX62 asks the site before trying again, and where a site can't be asked, it tells you.
 - **A refused contact** says why, and goes again once you've corrected it.
-- **A contact waits an hour before it's sent,** so there's time to put a mistake right. Send now doesn't wait.
+- **A contact waits an hour before it's sent,** so there's time to put a mistake right. **Sync now**, behind the Sites button, doesn't wait.
+- **You can turn Auto sync off** in Settings, under Connect. Then nothing is sent or fetched until you press Sync now.
 - **You can edit a contact until it's been sent.** Once it's on any site it's locked on the radio, so the two can't say different things. If you find a mistake later, add the contact again with New. LoTW, for one, never lets anybody change or delete what was sent.
 - **The radio's copy is always the main one.** Nothing a site sends back changes a contact, apart from marking it confirmed.
 
@@ -636,13 +637,13 @@ Anything that already has its own button or knob isn't repeated here, apart from
 |  | MCP connections › | The keys you've approved. MCP can also be switched with the volume knob | MCP on, connections, what it did, remove all |
 |  | Away from home › | Sets up the Cloudflare Tunnel, and chooses what it can reach | On, web address, tunnel key, status, web server, MCP |
 |  | SSH › | For developers | On, root access, show the password |
-| Public map | Report stations heard | Sends the stations you decode to PSK Reporter, a public map of who can hear who. It includes your callsign and grid square, so it starts off |  |
+| Sharing | Logbook › | What goes online from your Logbook. Report stations heard sends the stations you decode to PSK Reporter, a public map of who can hear who. It includes your callsign and grid square, so it starts off | Auto sync, report stations heard |
 
 **System**
 
 | Group | Setting | What it's for | Inside |
 |---|---|---|---|
-| General | Language › | For every word on the radio | Language, units, keyboard layout |
+| General | Units and keyboard › | Kilometres or miles, and how a plugged-in keyboard is laid out. The language joins them when there's a second one | Units, keyboard layout |
 |  | Clock › | It sets itself, but you can also do it from a time station or by hand | Set itself, set from radio, date, time, time zone, hours, time server |
 |  | Sleep timer | Switches the radio off by itself, after 15 minutes to 2 hours. Starts off, and goes back to off each time. It warns you a minute before, and any button keeps the radio on. It never switches off while you're sending |  |
 | Power | Charging | On or off when it's plugged in |  |
@@ -757,15 +758,14 @@ One step at a time, and it only appears once:
 
 ![The first switch-on, step by step](docs/images/first-switch-on.png)
 
-1. **Language.** Each is written in its own words, and the screen changes to it straight away. Version 1.0 comes in English only, so this step is hidden until there's a second one.
-2. **Wi-Fi.** Press the WPS button on your router, or pick a network and type the password.
-3. **Your callsign.** For your messages, your Logbook and the main screen.
-4. **Your grid square.** Type it, or type your town to find it. This also sets your country, time zone and local stations.
-5. **Ready.** Shows what you've set.
+1. **Wi-Fi.** Press the WPS button on your router, or pick a network and type the password.
+2. **Your callsign.** For your messages, your Logbook and the main screen.
+3. **Your grid square.** Type it, or type your town to find it. This also sets your country, time zone and local stations.
+4. **Ready.** Shows what you've set.
 
-Every step after the first can be skipped, and everything can be changed later in Settings. The list of towns is on the radio, so it works with no internet.
+Every step can be skipped, and everything can be changed later in Settings. The list of towns is on the radio, so it works with no internet.
 
-**Every word on the radio can be translated from day one.** Anything not translated yet shows in English. The languages in the picture are only examples.
+**Every word on the radio can be translated from day one.** Anything not translated yet shows in English. Version 1.0 comes in English only. Once there's a second language, choosing it becomes the first step.
 
 ## 12. Everyday care
 
