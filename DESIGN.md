@@ -246,9 +246,9 @@ You can talk using your phone's or computer's microphone, send MSG messages and 
 
 | Button | Press | Hold |
 |---|---|---|
-| AM/FM | Switches between AM and FM | |
-| CW | Morse | |
-| SSB | LSB or USB | |
+| AM/FM | Switches between AM and FM | SAM on or off |
+| CW | Morse. Again: CW-R, the other side | |
+| SSB | LSB or USB | Digital on or off: LSB-D or USB-D |
 | A/B | Swaps between VFO A and B | Makes both the same |
 | ATU | Turns the antenna tuner on | Tunes the antenna |
 | FST | Changes the tuning step | Locks the buttons and knobs |
@@ -290,7 +290,7 @@ The radio always keeps the last minute in memory: the sound, the spectrum, the w
 - **The inner ring** moves back or forward too, a second at a time, or five when you turn it quickly.
 - **The spectrum, waterfall and signal meter all move with the sound**, in 2D and in 3D. The clock and the frequency bar stay live.
 - **Tuning, transmitting or reaching the end** takes you back to live as well.
-- **A recording carries on while you tune, press a front button or open an app.** REC shows in the frequency bar. Pressing the double knob on the main screen always stops and saves it.
+- **A recording carries on while you tune, press a front button or open an app.** A red dot shows in the frequency bar. Pressing the double knob on the main screen always stops and saves it.
 - **On the radio's speaker or wired headphones, you miss what's said while you listen back.** Xiegu's firmware either plays the receiver or plays a recording, and it sends Linux no live sound while it plays one. The spectrum and waterfall come in separately and are still saved, so you can go back and see what you missed, but not hear it.
 - **On Bluetooth and the web page nothing is missed.** You stay behind live for as long as you like.
 
@@ -373,9 +373,9 @@ Filter shift is dimmed in Morse, AM and FM, because the filter has to stay centr
 - **Top left** has the VFO you're on, mode, AGC, PRE, ATT and ATU. The small icons underneath are Wi-Fi, Bluetooth, music, keyboard, a satellite dish for GPS and a robot head for MCP. Each is dim when it's off. The robot lights up while something is connected to MCP. The other VFO isn't shown.
 - **The signal meter** comes in two styles, **Bars** and **Needle**, and you choose in Settings. Bars is where it starts. Both mark the strongest recent signal for a second and a half, and show your power and antenna match while you transmit.
 - **Top right** has the battery, the time left and the clock.
-- **The bar below** has the name of what you're tuned to, the frequency, the mode, then **your callsign to the left of your grid square**. Above those are NR, NB and DNF for noise reduction, noise blanker and notch, dim when off and lit when on. The red RX tag for RX only appears next to them while it's on, and so do split, RIT and XIT. It's the same row as in OpenX6X00.
-- **The middle** is one third spectrum and two thirds waterfall. A red line 3 pixels wide shows where you're tuned, with a red shade for the filter. The waterfall background is dark teal.
-- **The coloured strip** shows the parts of the band: CW, digital and voice. The red line goes underneath it. Its width is in Settings, under Freq. line. The small grey part is for beacons, which are test transmitters. It isn't red, because red is kept for where you're tuned, very strong signals and warnings.
+- **The bar below** has the name of what you're tuned to, the frequency, the mode, then **your callsign to the left of your grid square**. Above those are NR, NB and DNF for noise reduction, noise blanker and notch, dim when off and lit when on. The red RX tag for RX only appears next to them while it's on, and so do split, RIT and XIT. A red dot means it's recording. It's the same row as in OpenX6X00, with every tag the same distance from the next.
+- **The middle** is one third spectrum and two thirds waterfall. A red line 3 pixels wide shows where you're tuned, with a red shade for the filter. Nothing is ever drawn over that line. The waterfall background is dark teal.
+- **The coloured strip** shows the parts of the band: CW, digital and voice. The red line goes underneath it. Its width is in Settings, under Freq. line. The small grey part is for beacons, which are test transmitters. It isn't red, because red is kept for where you're tuned, very strong signals and warnings. The thin lines of station names start right at the strip.
 
 ### The signal meter
 
@@ -391,6 +391,7 @@ The needle uses the same scale, so it always agrees with the bars. The small tri
 - **Inside the apps, OpenX6X00's layouts are the pattern**, refined where we can make them clearer. The main screen, the apps menu and Settings have OX62's own layouts.
 - **Nothing is said twice on one screen.** The frequency bar stays the same in every app, with the band or the station's name at its left. The app's own name is only in the line below.
 - **Things on one line share one centre.** In the frequency bar that's the frequency, its mode and a name that stands alone. Where a side has two lines, like NR, NB and DNF above your callsign, the pair sits around that same centre.
+- **Neat to the pixel.** The same space on both sides, the same gaps between the same things, and what stands in the middle is exactly in the middle. A test measures it in all three themes.
 - **Every screen is checked in all three themes** before a release.
 
 ![The main screen, Broadcasts and Settings in all three themes](docs/images/three-themes.png)
