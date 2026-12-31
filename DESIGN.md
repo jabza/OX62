@@ -465,6 +465,10 @@ There are 19 apps on two pages, in this order. The first page has the ones you'd
 
 **Morse on the main screen.** When you tune into the Morse part of a band, the radio goes to CW by itself. Stop on somebody who's sending, and a box of three lines shows their words, scrolling as more comes in. How fast they send is in the bar at the top, between the band and the frequency. The little bars beside it show whether you're lined up with them: the lit one is in the middle when you are, and otherwise on the side to turn to. With only noise there's no box at all. It goes when you tune on.
 
+**With a keyboard plugged in, just start typing.** In the Morse part of a band, Chat opens with your words in its box. Nothing goes out until you press Send or Enter.
+
+![Chat, opened by typing on a keyboard](docs/images/morse-type.png)
+
 ![Morse on the main screen, in Scanner and in its app](docs/images/morse.png)
 
 Every screen of the app, first Chat, then practice:
