@@ -631,11 +631,11 @@ Anything that already has its own button or knob isn't repeated here, apart from
 | Networks | Wi-Fi › | Joining a network, or using a plugged-in Wi-Fi adapter | On, networks, router button (WPS), hidden network, adapter, country |
 |  | Hotspot › | The radio makes its own Wi-Fi. It goes off again when you restart | On, name, password, square code |
 |  | Network › | The radio's name, for anyone with two, and its addresses | Radio name, Wi-Fi address, cable address, IP address, gateway, name server |
-| Devices | Bluetooth › | Headphones and keyboards | On, your devices, find new, headphone volume, mute the speaker, headset microphone, adapter |
-|  | GPS › | Where the radio gets its position | Use, position, set the clock, update grid square |
+| Devices | Bluetooth › | Headphones and keyboards | On, devices, find new, headphone volume, mute the speaker, headset microphone, adapter |
+|  | GPS › | Where the radio gets its position | On, position, set the clock, update grid square |
 | Ways in | Web server › | Using the radio from a browser, and who you've let in | On, transmit, show the code, devices, remove all, video quality, sound quality |
-|  | MCP connections › | The keys you've approved. MCP can also be switched with the volume knob | MCP on, connections, what it did, remove all |
-|  | Away from home › | Sets up the Cloudflare Tunnel, and chooses what it can reach | On, web address, tunnel key, status, web server, MCP |
+|  | MCP server › | Lets Claude and others use the radio, and shows who you've approved. The volume knob switches it too | On, connections, what it did, remove all |
+|  | Away from home › | Sets up the Cloudflare Tunnel, and chooses what it can reach | On, web address, tunnel key, status, web server, MCP server |
 |  | SSH › | For developers | On, root access, show the password |
 | Sharing | Logbook › | What goes online from your Logbook. Report stations heard sends the stations you decode to PSK Reporter, a public map of who can hear who. It includes your callsign and grid square, so it starts off | Auto sync, report stations heard |
 
