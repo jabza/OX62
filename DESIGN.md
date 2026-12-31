@@ -33,7 +33,7 @@ The callsign, grid square and signals in the pictures are made up.
 
 ## 1. The rules we design by
 
-- **Everything needs a reason to be there.** If we can't give a good one, it doesn't go in. That includes every app and every setting, because too many choices are overwhelming.
+- **Everything needs a reason to be there.** If we can't give a good one, it doesn't go in. That includes every app and every setting. We keep whatever changes how the radio works or sounds, and leave out settings that only fine-tune how the screen looks, because too many choices are overwhelming.
 - **Use what the industry has proven.** The test is what the Steam Deck and Android do, as both are built on Linux.
 - **The X6200 comes first.** It isn't ham radio first. Shortwave, FM radio and airband matter as much as the ham bands.
 - **Copy what stock does, where possible.** We start from how Xiegu's own system behaves, and only change something for a reason.
@@ -273,7 +273,7 @@ Each front button shows its own five actions along the bottom of the screen. The
 - **Go** tunes there, picks the usual mode and takes you to the main screen.
 - The frequency button on the hand microphone opens the same pad.
 
-**KEY** is for sending Morse: Speed, Key type, Tone, Tone volume and Break-in. Iambic mode is in Settings.
+**KEY** is for sending Morse: Speed, Key type, Tone, Tone volume and Break-in. Iambic mode and the dot/dash ratio are in Settings.
 
 **MSG** has the same four messages on voice and on Morse, plus Record.
 
@@ -283,7 +283,7 @@ Each front button shows its own five actions along the bottom of the screen. The
 - A message can repeat by itself, but only if you turn that on for it.
 - **Record** saves what you're hearing. A press starts it, another stops it, and holding shows your recordings.
 
-**DFN** cleans up the sound: Noise reduction, NR strength, Noise blanker, NB strength and Notch. The strengths have their own buttons so you can change them without switching anything off. The notch finds the whistle by itself. Choosing it by hand is in Settings.
+**DFN** cleans up the sound: Noise reduction, NR strength, Noise blanker, NB strength and Notch. The strengths have their own buttons so you can change them without switching anything off. The notch finds the whistle by itself. Choosing it by hand, and the blanker width, are in Settings.
 
 **DFL** sets the filter. Every mode has three presets, with Default always first, then Filter width and Filter shift.
 
@@ -375,42 +375,48 @@ There are 12 apps on one screen, in this order:
 
 ### What's in Settings
 
-There are 31 settings, where stock has more than 80. Each one has a reason to be there. Volume, brightness, filters and anything else with its own button or knob isn't repeated here.
-
-**You**
-
-| Setting | Why it's there |
-|---|---|
-| Callsign | For your messages, your Logbook and the main screen |
-| Grid square | Sets your country, time zone and local stations |
-| Language | For every word on the radio |
-| Clock | Sets itself. This is where you set it from the radio or by hand |
-| GPS | Shows whether one is plugged in and working |
+There are 42 settings, where stock has more than 80. Everything that changes how the radio works or sounds is here, unless it already has its own button or knob.
 
 **Radio**
 
 | Setting | Why it's there |
 |---|---|
+| Band buttons | Stock's HAM BAND / ALL BAND |
+| Sound tone | Stock's sliders for what you hear, with separate ones for FM radio |
+| Notch | Finds the whistle by itself, or lets you do it by hand |
+| Noise blanker width | Different kinds of crackle need a different width |
+| Side socket | Headphones or speaker, to protect your ears |
+| Message volume | How loud you hear your own recordings as they're sent |
+| Computer sound | The level going in and out over the USB cable |
+| Mic buttons | The job of F1, F2 and F3 on the hand microphone. They start as PRE, noise reduction and filter |
+| Charging | On or off when it's plugged in |
+
+**Transmit**
+
+| Setting | Why it's there |
+|---|---|
 | TX allowed | Ham bands, or Anywhere |
 | Split | Listens on VFO A and transmits on VFO B, to reach busy faraway stations. A tag shows on the main screen when it's on |
-| Band buttons | Stock's HAM BAND / ALL BAND |
-| Microphone gain | Voices and microphones differ |
-| Microphone tone | Normal, more bass or more treble |
+| XIT | Moves only where you transmit |
+| Press to talk | Hold to talk, or press once to start and again to stop. It starts on hold |
+| Microphone | Automatic, built-in or hand microphone |
+| Microphone gain | Voices and microphones differ. Each microphone remembers its own |
+| Microphone tone | Stock's sliders for your voice |
 | Speech compression | Makes your voice carry further on low power |
-| Sound tone | Normal, more bass or more treble, for what you hear |
-| Notch | Finds the whistle by itself, or lets you do it by hand |
 | Iambic mode | A or B. Morse operators learn one and can't easily use the other |
-| Side socket | Headphones or speaker, to protect your ears |
+| Dot/dash ratio | For your own style of sending. It starts at the standard 3 to 1 |
 
 **Screen**
 
 | Setting | Why it's there |
 |---|---|
 | Waterfall contrast | Adjusts itself, or lets you do it by hand |
+| Peak hold | Leaves a mark on the spectrum where signals have been |
+| Sound view | Shows a picture of the sound beside the waterfall |
 | Matrix rain | How long before it starts, or off |
 | Screen off | How long before the screen goes dark. It starts on never |
 
-**Connections**
+**Connect**
 
 | Setting | Why it's there |
 |---|---|
@@ -420,12 +426,17 @@ There are 31 settings, where stock has more than 80. Each one has a reason to be
 | Phones | The phones and computers you've let in, and removing them |
 | MCP connections | The keys you've approved, and removing them |
 | Away from home | Sets up the Cloudflare Tunnel |
+| GPS | Shows whether one is plugged in and working |
 | SSH | For developers |
 
 **System**
 
 | Setting | Why it's there |
 |---|---|
+| Callsign | For your messages, your Logbook and the main screen |
+| Grid square | Sets your country, time zone and local stations |
+| Language | For every word on the radio |
+| Clock | Sets itself. This is where you set it from the radio or by hand |
 | OX62 update | Check, install, or go back |
 | Radio firmware | Update Xiegu's firmware |
 | Station lists | Update them all |
@@ -433,26 +444,16 @@ There are 31 settings, where stock has more than 80. Each one has a reason to be
 | Fault reports | What went wrong, if anything did |
 | Factory reset | Puts every setting back to how it started. It asks you first |
 
-**Settings we left out**
+**Stock settings we left out**
+
+Nothing is lost with the first three, because the radio does them in another way. The rest only fine-tune how the screen looks.
 
 | Left out | What happens instead |
 |---|---|
-| XIT | Split does the same job |
-| Microphone choice | The radio uses the hand microphone when it's plugged in, and the built-in one when it isn't |
-| Jobs for the hand microphone's F1 to F3 | They do what they do on stock to start with: PRE, noise reduction and filter |
-| Press once to talk | You hold to talk, so the radio can't be left transmitting by mistake |
-| Tuning steps for each mode | Each mode remembers the step you last used |
-| Computer sound levels | The computer has its own volume controls for both |
-| Message volume | It follows the volume knob |
-| Charging on or off | It always charges when it's plugged in |
-| 15 tone sliders | Two simple choices, Microphone tone and Sound tone |
-| Dot/dash ratio | Always 3 to 1, the standard |
-| Noise blanker width | NB strength does the job |
-| Spectrum smoothing, levels and grid lines | Set well once, for everyone |
-| Peak hold | The waterfall already shows what was there |
+| Tuning steps for each mode | FST changes the step, and each mode remembers the one you last used |
 | Morse zoom | Zoom is on the double knob |
 | Waterfall moves as you tune | It always does |
-| Sound view | The waterfall already shows the signal |
+| Spectrum smoothing, levels and grid lines | Set well once, for everyone |
 | Colours | The theme sets them |
 | Hiding the red line, and changing the spectrum and waterfall sizes | The main screen's layout sets them |
 
@@ -550,7 +551,7 @@ Every step after the first can be skipped, and everything can be changed later i
 
 ### Battery
 
-- It always charges to full, as stock does.
+- It charges to full when it's plugged in, as stock does. You can turn charging off in Settings.
 - At 5% it tells you to connect power.
 - When it's nearly empty it gives a 30 second warning, saves everything and switches off properly.
 
