@@ -558,6 +558,15 @@ It follows the Broadcasts app in OpenX6X00 closely:
 
 ![Search in Broadcasts](docs/images/broadcasts-search.png)
 
+### Inside Memories
+
+![Memories, and changing one](docs/images/memories.png)
+
+- **Listen to** plays the memory you've chosen, and the app stays open.
+- **Go to** opens the number pad, for typing in a frequency.
+- **Edit** lets you rename a memory, or move it up and down the list.
+- **Memory Save** keeps the frequency you're on. There's room for 100.
+
 ### Inside Logbook
 
 ![Logbook: contacts, a new contact, the sites, what you've heard, recordings and pictures](docs/images/logbook.png)
