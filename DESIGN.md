@@ -33,7 +33,7 @@ The callsign, grid square and signals in the pictures are made up.
 
 ## 1. The rules we design by
 
-- **Everything needs a reason to be there.** If we can't give a good one, it doesn't go in. That includes every app and every setting. We keep whatever changes how the radio works or sounds, and leave out settings that only fine-tune how the screen looks, because too many choices are overwhelming.
+- **Everything needs a reason to be there.** If we can't give a good one, it doesn't go in. That includes every app and every setting. We give plenty of choice, but nothing that repeats something else.
 - **Use what the industry has proven.** The test is what the Steam Deck and Android do, as both are built on Linux.
 - **The X6200 comes first.** It isn't ham radio first. Shortwave, FM radio and airband matter as much as the ham bands.
 - **Copy what stock does, where possible.** We start from how Xiegu's own system behaves, and only change something for a reason.
@@ -280,7 +280,7 @@ Each front button shows its own five actions along the bottom of the screen. The
 - **CQ, Answer, Report and 73** cover a contact from start to finish.
 - **On voice** they are recordings of you, so they start empty. **On Morse** they are text, ready to use with your callsign filled in.
 - A press sends, and another press stops it. Holding lets you record, type or rename. An empty one never transmits.
-- A message can repeat by itself, but only if you turn that on for it.
+- A message can repeat by itself, but only if you turn that on for it. You set the wait between repeats there too.
 - **Record** saves what you're hearing. A press starts it, another stops it, and holding shows your recordings.
 
 **DFN** cleans up the sound: Noise reduction, NR strength, Noise blanker, NB strength and Notch. The strengths have their own buttons so you can change them without switching anything off. The notch finds the whistle by itself. Choosing it by hand, and the blanker width, are in Settings.
@@ -302,7 +302,7 @@ Filter shift is dimmed in Morse, AM and FM, because the filter has to stay centr
 
 ![The main screen with the 2D waterfall](docs/images/main-screen.png)
 
-- **The look** is green on black, in the style of the Matrix theme in OpenX6X00. It's the only theme to begin with. Colours are kept separate from the layout, so more can be added later.
+- **The look** comes from a theme, and there are three. **Matrix** is the one it starts with: green on black, in the style of the Matrix theme in OpenX6X00. **Xiegu** looks as close to the stock radio as we can make it, in its colours and, where possible, in the style of its panels, buttons and text. The third is still to be chosen. Every button and knob does the same job in all of them.
 - **Top left** has the VFO you're on, mode, AGC, PRE, ATT and ATU, with small icons underneath. Each is dim when it's off. The other VFO isn't shown.
 - **The signal meter** marks the strongest recent signal with a bright block, which stays for a second and a half.
 - **Top right** has the battery, the time left and the clock.
@@ -337,7 +337,7 @@ The main screen, Broadcasts, Memories, Spots, the web page and Claude all ask th
 
 ### When you leave the radio alone
 
-After 5 minutes the screen shows falling green code, and you still hear everything. You can change the time or turn it off. The first touch only brings the screen back, so nothing changes by accident. Transmitting or a low battery warning stops it at once. The screen doesn't go dark by itself unless you set a time for it.
+After 5 minutes the screen shows falling green code, and you still hear everything. You can change the time or turn it off in Settings. The first touch only brings the screen back, so nothing changes by accident. Transmitting or a low battery warning stops it at once. The screen doesn't go dark by itself unless you set a time for it.
 
 ## 8. The apps
 
@@ -375,92 +375,106 @@ There are 12 apps on one screen, in this order:
 
 ### What's in Settings
 
-There are 43 settings, where stock has more than 80. Everything that changes how the radio works or sounds is here, unless it already has its own button or knob.
+![The five Settings pages, and the Waterfall submenu](docs/images/settings.png)
 
-- There are five pages: Radio, Transmit, Display, Connect and System. The five buttons along the bottom choose between them. Each page fits on one screen, so there's nothing to scroll.
+There are five pages with ten settings on each: Radio, Transmit, Display, Connect and System. Together they cover everything in stock's settings, plus the best of OpenX6X00's. The one exception is stock's remote control over Wi-Fi, covered in [Considered and left out](#16-considered-and-left-out).
+
+- The five buttons along the bottom choose the page. Ten fit comfortably on one screen, so there's nothing to scroll.
+- Settings that belong together sit in a group with a heading. The outer ring goes down the left side, then down the right.
 - The outer ring chooses a setting and the inner ring changes it, the same as everywhere else.
+- A setting with an arrow (›) opens a submenu. That keeps the detail there for anyone who wants it, and out of the way for everyone else.
+- In a submenu, the first button along the bottom is **Back**, and the last is **Default**, which puts that submenu back to how it started.
 - Changes happen straight away, so there's no Save button. Factory reset asks you first.
+
+Anything that already has its own button or knob isn't repeated here, apart from RX only, Wi-Fi and Bluetooth.
 
 **Radio**
 
-| Setting | Why it's there |
-|---|---|
-| Band buttons | Stock's HAM BAND / ALL BAND |
-| Sound tone | Stock's sliders for what you hear, with separate ones for FM radio |
-| Notch | Finds the whistle by itself, or lets you do it by hand |
-| Noise blanker width | Different kinds of crackle need a different width |
-| Side socket | Headphones or speaker, to protect your ears |
-| Message volume | How loud you hear your own recordings as they're sent |
-| Computer sound | The level going in and out over the USB cable |
-| Mic buttons | The job of F1, F2 and F3 on the hand microphone. They start as PRE, noise reduction and filter |
-| Charging | On or off when it's plugged in |
+| Group | Setting | What it's for |
+|---|---|---|
+| Tuning | Band buttons | Stock's HAM BAND / ALL BAND |
+|  | Tuning knob › | The steps for each mode, and going further when you turn the big knob faster |
+|  | Transverter › | For a box that moves the radio to another band. The screen then shows the real frequency |
+| Plugged in | Side socket | Headphones or speaker, to protect your ears |
+|  | Mic buttons › | The jobs of F1, F2, F3, up and down on the hand microphone |
+| Receiving | Filters › | Sets both edges of every preset by hand, or puts them back to default |
+|  | AGC fine-tune › | How quickly AGC reacts and how strongly |
+|  | Noise and notch › | Noise blanker width, and the notch by itself or by hand |
+| Sound | Sound tone › | Stock's sliders for what you hear, with separate ones for FM radio |
+|  | Sound levels › | How loud you hear yourself and your recordings while transmitting, the sound in and out over the USB cable, and beeps for buttons and start-up |
 
 **Transmit**
 
-| Setting | Why it's there |
-|---|---|
-| RX only | The master switch that stops all transmitting. It's also in the row under the apps |
-| TX allowed | Ham bands, or Anywhere |
-| Split | Listens on VFO A and transmits on VFO B, to reach busy faraway stations. A tag shows on the main screen when it's on |
-| XIT | Moves only where you transmit |
-| Press to talk | Hold to talk, or press once to start and again to stop. It starts on hold |
-| Microphone | Automatic, built-in or hand microphone |
-| Microphone gain | Voices and microphones differ. Each microphone remembers its own |
-| Microphone tone | Stock's sliders for your voice |
-| Speech compression | Makes your voice carry further on low power |
-| Iambic mode | A or B. Morse operators learn one and can't easily use the other |
-| Dot/dash ratio | For your own style of sending. It starts at the standard 3 to 1 |
+| Group | Setting | What it's for |
+|---|---|---|
+| Limits | RX only | The master switch that stops all transmitting. It's also in the row under the apps |
+|  | TX allowed | Ham bands, or Anywhere |
+|  | Power limits › | The most power for FT8 and other digital modes, as long transmissions heat the radio, and the power used to tune an external antenna tuner |
+| Frequency | Split | Listens on VFO A and transmits on VFO B, to reach busy faraway stations. A tag shows on the main screen when it's on |
+|  | XIT | Moves only where you transmit |
+| Voice | Press to talk | Hold to talk, or press once to start and again to stop. It starts on hold |
+|  | VOX › | Transmits when you speak, with no button to press. It starts off |
+|  | Microphone › | Automatic, built-in or hand, the gain for each one, and stock's tone sliders for your voice |
+|  | Speech compression | Makes your voice carry further on low power |
+| Morse | Morse key › | Iambic mode A or B, the dot/dash ratio, and stock's trainer, which lets you send without transmitting |
 
 **Display**
 
-| Setting | Why it's there |
-|---|---|
-| Waterfall contrast | Adjusts itself, or lets you do it by hand |
-| Peak hold | Leaves a mark on the spectrum where signals have been |
-| Sound view | Shows a picture of the sound beside the waterfall |
-| Matrix rain | How long before it starts, or off |
-| Screen off | How long before the screen goes dark. It starts on never |
+| Group | Setting | What it's for |
+|---|---|---|
+| Signals | Waterfall › | Contrast, brightness, speed, moving as you tune, and zooming in on Morse. The first two adjust themselves unless you change them |
+|  | 3D waterfall › | Depth, tilt and height |
+|  | Spectrum › | Size, smoothing, level, line width, peak hold and grid lines |
+|  | Sound view › | A picture of the sound beside the waterfall, with its own smoothing and level |
+|  | Red line › | On or off, and how wide |
+| Look | Theme › | Matrix, Xiegu or the third one. You can also change the waterfall colours, or pick your own for the spectrum, filter shade and text |
+|  | Marks › | Which names and marks show: Memories, Spots, stations, birdies and the strip showing the parts of the band |
+|  | Status bar › | S units or dBm on the signal meter, and percentage or volts for the battery |
+| Lights | Button lights | On, off, or only when you touch something |
+|  | When left alone › | How long before the Matrix rain, how fast it falls, and when the screen dims or goes dark. The last two start on never |
 
 **Connect**
 
-| Setting | Why it's there |
-|---|---|
-| Wi-Fi | Pick a network |
-| Bluetooth | Connect headphones or a keyboard |
-| Hotspot | The radio makes its own Wi-Fi |
-| Phones | The phones and computers you've let in, and removing them |
-| MCP connections | The keys you've approved, and removing them |
-| Away from home | Sets up the Cloudflare Tunnel |
-| GPS | Shows whether one is plugged in and working |
-| SSH | For developers |
+| Group | Setting | What it's for |
+|---|---|---|
+| Networks | Wi-Fi › | Pick a network, or use a plugged-in Wi-Fi adapter |
+|  | Hotspot › | The radio makes its own Wi-Fi |
+|  | Network › | Changes the name `x6200.local`, for anyone with two radios. Also fixed addresses, and a wired network adapter on USB |
+| Devices | Bluetooth › | Connect headphones or a keyboard, and set the headphone volume |
+|  | GPS › | Shows whether one is plugged in and working, or uses your phone's position |
+| Ways in | Phone page › | On or off, the video quality, and the phones and computers you've let in |
+|  | MCP connections › | The keys you've approved, and removing them |
+|  | Away from home › | Sets up the Cloudflare Tunnel |
+|  | SSH | For developers |
+| Sharing | Share what you hear | Sends the stations you decode to PSK Reporter, a public map. It includes your callsign and grid square, so it starts off |
 
 **System**
 
-| Setting | Why it's there |
+| Group | Setting | What it's for |
+|---|---|---|
+| General | Language › | For every word on the radio. Also metric or US units, and a plugged-in keyboard's layout |
+|  | Clock › | Sets itself. This is where you set it from the radio or by hand, change the time server, and choose 12 or 24 hours |
+|  | Charging | On or off when it's plugged in |
+| You | Callsign › | For your messages, your Logbook and the main screen |
+|  | Grid square › | Sets your country, time zone and local stations |
+| Upkeep | Updates › | OX62, Xiegu's radio firmware and the station lists. This is also where you go back to the last version of OX62 |
+|  | Birdie search › | Finds the radio's own false signals |
+|  | Backup › | Save your settings and Memories to a file, and bring them back |
+|  | Factory reset › | Puts everything back to how it started, or just runs the first set-up again |
+|  | About › | Versions, and any fault reports |
+
+**Where stock's other settings are**
+
+| Stock setting | Where it is in OX62 |
 |---|---|
-| Callsign | For your messages, your Logbook and the main screen |
-| Grid square | Sets your country, time zone and local stations |
-| Language | For every word on the radio |
-| Clock | Sets itself. This is where you set it from the radio or by hand |
-| OX62 update | Check, install, or go back |
-| Radio firmware | Update Xiegu's firmware |
-| Station lists | Update them all |
-| Birdie search | Finds the radio's own false signals |
-| Fault reports | What went wrong, if anything did |
-| Factory reset | Puts every setting back to how it started. It asks you first |
-
-**Stock settings we left out**
-
-Nothing is lost with the first three, because the radio does them in another way. The rest only fine-tune how the screen looks.
-
-| Left out | What happens instead |
-|---|---|
-| Tuning steps for each mode | FST changes the step, and each mode remembers the one you last used |
-| Morse zoom | Zoom is on the double knob |
-| Waterfall moves as you tune | It always does |
-| Spectrum smoothing, levels and grid lines | Set well once, for everyone |
-| Colours | The theme sets them |
-| Hiding the red line, and changing the spectrum and waterfall sizes | The main screen's layout sets them |
+| PRE, ATT and AGC | GEN |
+| TX power, RIT, backlight and spectrum span | The double knob, where span is called Zoom |
+| Key type, speed, tone, tone level and QSK time | KEY, where QSK time is called Break-in |
+| Noise reduction, noise blanker and notch | DFN |
+| Filters 1 to 3 | DFL |
+| Memory channels | The Memories app |
+| Voice recordings and preset messages | MSG |
+| Modem, FT8 and SWR scan | The Digital modes, Morse and Antenna check apps |
 
 ## 9. The phone page and other ways in
 
@@ -613,7 +627,8 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 ## 15. Still to decide
 
 1. **Languages.** Which ones come with the first version.
-2. **Inside each app.** The 12 apps are agreed, but not yet what each of their screens looks like.
+2. **The third theme**, next to Matrix and Xiegu.
+3. **Inside each app.** The 12 apps are agreed, but not yet what each of their screens looks like.
 
 ## 16. Considered and left out
 
@@ -632,6 +647,6 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 | Internet radio | A phone does it better |
 | Winlink mail | No clear need |
 | Setting the clock from FT8 stations | The other ways cover it |
-| Control from other programs over Wi-Fi | The USB cable does this job |
+| Stock's remote control over Wi-Fi (WFSERVER), and others like it | The USB cable does this job, and only the web page and Claude can get in over a network |
 | An open door (API) for other apps | The web page is the only one that needs it |
 | Transmitting from a phone | Only the radio, or a cable plugged into it, can transmit |
