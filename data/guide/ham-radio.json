@@ -1,0 +1,186 @@
+{
+ "id": "ham-radio",
+ "title": "Ham radio",
+ "line": "Getting a licence, and your first contact",
+ "pages": [
+  {
+   "id": "ham-radio/what-it-is",
+   "title": "What ham radio is",
+   "line": "A hobby in almost every country",
+   "text": [
+    "Tune to 14.200 MHz by day, or to 7.150 MHz in the evening, and turn slowly from there: these are hams. Hear it, below, takes you to them.",
+    "They sound like ducks? Read I can't understand them, under Problems.",
+    "Ham radio, or amateur radio, is a hobby. People talk to each other and experiment by radio, never for money. Ham is just a nickname for them.",
+    "Parts of the radio are kept for them: the ham bands. Hams talk there, send Morse, or let the radio swap short messages.",
+    "Everybody does it in their own way. Some chat with friends every Sunday, some collect countries, and some climb a hill with a radio in a backpack. After a disaster, when phones don't work, hams can help to pass messages. Most astronauts have a ham licence too.",
+    "Listening is open to nearly everybody. In most countries you need no licence for it, but a few have their own rules. To send you need a licence, and the next page is about that.",
+    "With Wi-Fi, the Activity app shows who has been heard just now."
+   ],
+   "facts": [
+    {"name": "By day", "value": "14.200 MHz, USB"},
+    {"name": "Evening", "value": "7.150 MHz, LSB"},
+    {"name": "Morse", "value": "from 14.000, 7.000 MHz"}
+   ],
+   "hear": [
+    {"hz": 14200000, "mode": "usb", "note": "20m, by day and in the early evening"},
+    {"hz": 7150000, "mode": "lsb", "note": "40m, best in the evening and at night"},
+    {"hz": 14030000, "mode": "cw", "note": "Morse on 20m"}
+   ],
+   "open": "activity",
+   "see": ["ham-radio/licence", "problems/not-clear", "ham-radio/hills-and-parks", "word:Ham", "word:Band"]
+  },
+  {
+   "id": "ham-radio/licence",
+   "title": "Getting a licence",
+   "line": "Who to ask, and what to expect",
+   "text": [
+    "You've heard hams talk, and you want to answer? For that you need a licence from your own country. You learn a little about radio, antennas, the rules and good manners, and then you take an exam. After that you get your own callsign, your name on the air.",
+    "Where to ask: nearly every country has a national society for hams. IARU, the union of these societies, lists them on iaru.org under Member Societies. They know the courses and the clubs near you.",
+    "In most countries there are two or three levels. The first is the easiest, and gives you fewer bands or less power. Rules, prices and ages differ.",
+    "Four examples, looked up in December 2026:",
+    "United Kingdom: Foundation, Intermediate and Full. The first exam has 26 questions, and there is no lowest age.",
+    "USA: Technician, General and Extra. The first exam has 35 questions, and you need 26 right.",
+    "Germany: N, E and A. Class N is the first, and allows 10m and two bands above this radio's range.",
+    "Japan: four classes, for any age. For all but the highest you can take a course instead of the state exam.",
+    "A licence counts in its own country. For a trip abroad there are often agreements, so ask before you travel."
+   ],
+   "see": ["ham-radio/callsigns", "ham-radio/first-contact", "word:Licence", "word:IARU"]
+  },
+  {
+   "id": "ham-radio/callsigns",
+   "title": "Callsigns",
+   "line": "One name for each station in the world",
+   "text": [
+    "Listen to hams, and you hear it again and again: a few letters and a number, spelled out. That's a callsign, a station's name on the air. No two hams have the same one.",
+    "The start shows the country. Then comes a number, and then letters of their own. JA is Japan, VE is Canada, DL is Germany and VK is Australia. G is England, and K, N and W are the USA. Most countries have several.",
+    "In this guide, N0CALL stands for your own callsign. Nobody really has it.",
+    "They spell with alphabet words, because B, D and E sound alike in noise. N0CALL is November Zero Charlie Alfa Lima Lima. The cheat sheet Alphabet has them all.",
+    "Something may follow after a slash. /P is portable: away from home, perhaps on a hill. /M is in a car, /MM on a ship at sea, and /AM in an aircraft. Something in front is a visitor: EA/N0CALL is N0CALL in Spain.",
+    "Who is it? In Logbook, type a callsign in a new contact. With Wi-Fi and a free HamQTH account, the name and the place appear by themselves.",
+    "You enter your own under Settings, System, Callsign."
+   ],
+   "picture": "ham-callsign.png",
+   "caption": "N0CALL, portable",
+   "facts": [
+    {"name": "/P", "value": "away from home"},
+    {"name": "/M", "value": "in a car"},
+    {"name": "/MM", "value": "on a ship at sea"}
+   ],
+   "open": "logbook",
+   "see": ["ham-radio/first-contact", "word:Callsign", "word:Prefix", "word:Phonetic"]
+  },
+  {
+   "id": "ham-radio/first-contact",
+   "title": "Your first contact",
+   "line": "Step by step, on this radio",
+   "text": [
+    "This page is for people with a licence. If you only listen, it tells you what you're hearing.",
+    "The easiest start is to answer somebody. Listen for CQ, on a part of the band that your licence covers. It means: anybody may answer me.",
+    "1. If you use the tuner, first go to a free spot close by. Press ATU, and then hold it: that sends a short signal. Go back, and turn the big knob until the voice sounds natural.",
+    "2. When they stop and listen, hold the talk button on the microphone. Say their callsign once, then your own with the alphabet words, then \"over\". Let go.",
+    "3. They say your callsign and a report. \"Five nine\" means: I hear you clearly, and you're strong.",
+    "4. Say their callsign and yours. Give them a report, your name and your town. End with \"over\".",
+    "5. To finish, say thank you and 73, which means best wishes. Then type their callsign under New in Logbook.",
+    "Nothing goes out? Press APP and see if RX only is on.",
+    "To call CQ yourself, find a quiet spot and listen. Ask twice \"Is this frequency in use?\", and then call. The cheat sheet Your first contact has every line, with your callsign filled in."
+   ],
+   "hear": [
+    {"hz": 14200000, "mode": "usb", "note": "20m, by day and in the early evening"},
+    {"hz": 7150000, "mode": "lsb", "note": "40m, best in the evening and at night"}
+   ],
+   "open": "logbook",
+   "see": ["problems/nobody-answers", "ham-radio/manners", "ham-radio/logging", "word:CQ", "word:73", "word:Report"]
+  },
+  {
+   "id": "ham-radio/manners",
+   "title": "Good manners on the air",
+   "line": "How hams take turns. Useful to listeners too",
+   "text": [
+    "This page is for people with a licence. If you only listen, it tells you what you're hearing.",
+    "Hams listen before they send. You may hear only one half of a talk. So they ask twice whether the frequency is in use, and leave time for an answer.",
+    "They say their callsign often: at the start, at the end, and about every 5 to 10 minutes in between.",
+    "Short turns are best, with a moment of silence between two of them. Somebody else may want to join, and that's the only gap they have.",
+    "Many people are calling one station? Wait until it's free. Say your own callsign once, and listen. If it answers somebody else, stay quiet.",
+    "Hams mostly talk about radio, the weather and their day. Politics and religion are left out. Selling, advertising and music are against the rules in many countries.",
+    "English is used most, but every language is fine. People speak slowly, in short sentences. In Morse, they send no faster than the other person does.",
+    "If somebody disturbs them, most hams stay calm and move a little. The other one often doesn't know it.",
+    "Everybody was new once. Mistakes are fine."
+   ],
+   "see": ["ham-radio/first-contact", "word:Pile-up", "word:QRL", "word:Over"]
+  },
+  {
+   "id": "ham-radio/low-power",
+   "title": "Low power",
+   "line": "What 8 watts can do",
+   "text": [
+    "Listen on 14.060 or 7.030 MHz, in the evening or at a weekend. Hams with low power meet there. It's quiet much of the time, so come back.",
+    "Many home stations send with 100 watts. This radio sends with up to 8, or 5 on its battery. That sounds like very little, but it isn't. On the other person's meter, 100 watts is only about 2 S units more.",
+    "An S unit is one step on the signal meter. For each step you need four times the power.",
+    "Sending with about 5 watts or less is called QRP, and many hams do it for fun. The American society ARRL has an award for reaching 100 countries that way.",
+    "What helps most is a good antenna, in the open and up high. A better antenna also hears better, and more power doesn't.",
+    "The moment counts too: a band that is open, and a strong station to answer. If you hear them well, they may hear you well.",
+    "Morse and FT8 still get through when a voice is lost in the noise. For a voice, Speech compression, under Settings, Transmit, makes it carry further.",
+    "To send, with any power, you need a licence."
+   ],
+   "picture": "ham-power.png",
+   "caption": "12 times the power, 2 steps more",
+   "facts": [
+    {"name": "Power", "value": "8 W, 5 W on battery"},
+    {"name": "Morse", "value": "14.060, 7.030 MHz"},
+    {"name": "Voice", "value": "14.285, 7.09 or 7.285"}
+   ],
+   "hear": [
+    {"hz": 14060000, "mode": "cw", "note": "Low power in Morse, 20m"},
+    {"hz": 7030000, "mode": "cw", "note": "Low power in Morse, 40m"},
+    {"hz": 14285000, "mode": "usb", "note": "Low power by voice, 20m"},
+    {"hz": 7090000, "mode": "lsb", "regions": [1, 3], "note": "Low power by voice, 40m"},
+    {"hz": 7285000, "mode": "lsb", "regions": [2], "note": "Low power by voice, 40m"}
+   ],
+   "see": ["antennas/height", "antennas/small", "word:QRP", "word:S unit"]
+  },
+  {
+   "id": "ham-radio/hills-and-parks",
+   "title": "Hills and parks",
+   "line": "Take the radio for a walk",
+   "text": [
+    "Open Activity on a Saturday morning, and set Show to Hills and parks. A press tunes to somebody who is out there now. It needs Wi-Fi.",
+    "Some hams carry a radio up a hill or into a park, and see who hears them. Others stay at home and look for them. The one outside is the activator, and the one at home is the hunter.",
+    "Several groups keep count. SOTA, Summits on the Air, is for hilltops. POTA, Parks on the Air, is for parks. WWFF is for nature areas. Others are for castles, lighthouses or mills.",
+    "To count, the activator needs a number of contacts: 4 for points in SOTA, 10 in one day for POTA, and 44 for WWFF, where you may come back for the rest. The day is a day in UTC, one time for the whole world. WWFF has a certificate for listeners too.",
+    "When you go yourself, enter your place in Logbook under Your hill or park. It stays there until midnight UTC. Afterwards you save the contacts as an ADIF file, and give that to the group's website.",
+    "Ask first whether you may put up an antenna there. Take your rubbish home, keep wires away from paths, and go down when you hear thunder."
+   ],
+   "picture": "ham-hills.png",
+   "caption": "One goes out, the other searches",
+   "facts": [
+    {"name": "SOTA", "value": "4 contacts"},
+    {"name": "POTA", "value": "10, in one UTC day"},
+    {"name": "WWFF", "value": "44, in several visits"}
+   ],
+   "open": "activity",
+   "see": ["ham-radio/logging", "antennas/safe", "antennas/small", "word:SOTA", "word:POTA", "word:WWFF"]
+  },
+  {
+   "id": "ham-radio/logging",
+   "title": "Logging and confirming",
+   "line": "Who you talked to, and how to prove it",
+   "text": [
+    "Look in Logbook after an evening with Digital modes: under Heard is every station that the radio has read. That part is for listeners too.",
+    "Contacts is the other part: whom you talked to, when, on which frequency and how well. Press New and type the callsign. The radio fills in the rest. Digital modes saves its contacts by itself.",
+    "The times are in UTC, one time for the whole world. Some countries have rules about keeping a log.",
+    "When both sides confirm a contact, it can count for an award. Hams call that a QSL. The old way is a paper card. It's nice to have, but slow.",
+    "Websites are quicker. LoTW is run by ARRL, the American society. It counts for their DXCC award, for 100 countries. eQSL swaps pictures of cards. QRZ is a callsign list with a logbook. Club Log shows which countries you have reached.",
+    "Logbook can send to all four. Each one is off until you turn it on, under Sites. For QRZ you need a paid subscription.",
+    "Some broadcast stations still send a card to listeners who write what they heard, and when."
+   ],
+   "picture": "ham-card.png",
+   "caption": "A card says: yes, we talked",
+   "facts": [
+    {"name": "Times", "value": "always in UTC"},
+    {"name": "DXCC", "value": "100 countries"}
+   ],
+   "open": "logbook",
+   "see": ["ham-radio/hills-and-parks", "word:QSL", "word:LoTW", "word:ADIF", "word:UTC"]
+  }
+ ]
+}

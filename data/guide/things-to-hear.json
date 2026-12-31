@@ -1,0 +1,353 @@
+{
+ "id": "things-to-hear",
+ "title": "Things to hear",
+ "line": "Aircraft, ships, music, time signals, mysteries",
+ "pages": [
+  {
+   "id": "things-to-hear/shortwave-stations",
+   "title": "Shortwave stations",
+   "line": "News and music from far-away countries",
+   "text": [
+    "Radio stations on shortwave reach other countries, and even other continents. You need no internet for them, only an antenna.",
+    "Try first: an hour after dark, in AM. Turn slowly from 5.9 to 6.2 MHz, then try 7.2 to 7.45 and 9.4 to 9.9 MHz. By day, 11.6 to 12.1 and 15.1 to 15.8 MHz are better.",
+    "A bright upright line in the waterfall, with something alive on both sides of it, is a station. Stop in the middle of the line.",
+    "Do you jump over the line? Then make the steps smaller. Press FST, on top, until the short line under the frequency is at the fourth digit from the right.",
+    "The sound swells and sinks again. That's called fading, and it's normal: these waves come to you by way of the sky.",
+    "You don't know the language? Wait for the full hour. Most stations say their name then, and many play the same short tune every time.",
+    "Stations change their frequencies twice a year, at the end of March and of October. The Broadcasts app knows who is on now, in which language and from which country."
+   ],
+   "picture": "hear-shortwave.png",
+   "caption": "Each bright line is a station",
+   "facts": [
+    {"name": "Evening", "value": "5.9 to 9.9 MHz"},
+    {"name": "Daytime", "value": "11.6 to 17.9 MHz"},
+    {"name": "Mode", "value": "AM"}
+   ],
+   "hear": [
+    {"hz": 6070000, "mode": "am", "regions": [1], "note": "Channel 292, Germany, day and night: music and small programmes"},
+    {"hz": 5930000, "mode": "am", "regions": [1], "note": "World Music Radio, Denmark, day and night"},
+    {"hz": 9395000, "mode": "am", "regions": [2], "note": "WRMI, Florida, day and night"},
+    {"hz": 4840000, "mode": "am", "regions": [2], "note": "WWCR, Tennessee, in the evening and at night"},
+    {"hz": 17675000, "mode": "am", "regions": [3], "note": "RNZ Pacific, New Zealand, during the day there"},
+    {"hz": 4835000, "mode": "am", "regions": [3], "note": "Shortwave Australia, day and night"}
+   ],
+   "open": "broadcasts",
+   "see": ["the-bands/shortwave", "things-to-hear/am-at-night", "things-to-hear/pirates"]
+  },
+  {
+   "id": "things-to-hear/am-at-night",
+   "title": "AM radio at night",
+   "line": "Stations from 1000 km away, after dark",
+   "text": [
+    "By day, AM radio, also called medium wave, brings you the stations of your own area. After dark, others fade in from 1000 km away and more, on frequencies that were empty in the afternoon.",
+    "Try first: an hour or two after sunset, best in winter. Start at 530 kHz in AM, and go up slowly to 1700 kHz.",
+    "Why at night? By day, sunlight makes a layer in the sky that swallows these waves. After dark it's gone. The waves come back down from a higher layer, far from where they started.",
+    "Two stations often share one frequency. Wait a minute: one sinks, and the other comes up.",
+    "Stay for the full hour, when most stations say their name. Write down the name, the frequency and the time. Many people collect far-away stations like that.",
+    "In Europe a lot of the big stations have closed. The Americas and Asia still have many."
+   ],
+   "picture": "hear-am-night.png",
+   "caption": "By night the sky sends them back",
+   "facts": [
+    {"name": "Where", "value": "530 to 1700 kHz"},
+    {"name": "When", "value": "after dark, in winter"},
+    {"name": "Mode", "value": "AM"}
+   ],
+   "hear": [
+    {"hz": 909000, "mode": "am", "regions": [1], "note": "BBC Radio 5 Live, from several places in Britain"},
+    {"hz": 700000, "mode": "am", "regions": [2], "note": "WLW, Cincinnati, Ohio, with 50,000 watts"},
+    {"hz": 594000, "mode": "am", "regions": [3], "note": "NHK, Tokyo, with 300,000 watts"},
+    {"hz": 774000, "mode": "am", "regions": [3], "note": "ABC, Melbourne, with 50,000 watts"}
+   ],
+   "open": "broadcasts",
+   "see": ["the-bands/medium-wave", "the-bands/sun-and-sky"]
+  },
+  {
+   "id": "things-to-hear/ocean-flights",
+   "title": "Ocean flights",
+   "line": "Pilots over the sea, on shortwave",
+   "text": [
+    "Far out over an ocean, the usual aircraft radio reaches nobody. So pilots use shortwave too, to talk to a ground station thousands of kilometres away. They speak in USB, one of the two ways to send a voice. Hear it, below, sets that for you.",
+    "Some countries, such as the United Kingdom, don't allow listening to aircraft. Look up the rules where you are.",
+    "Try first: over the North Atlantic, most flights go west from about 11:30 to 19:00 UTC, and east from about 01:00 to 08:00. UTC is one time for the whole world.",
+    "A flight gives its number, its place, its height, and when it will reach the next point. The ground station reads it all back.",
+    "You may hear two short chords, one after the other. The ground station is ringing one aircraft, as you ring a phone. It's called SELCAL, for selective calling. The crew can turn the hiss down and wait for their own chords.",
+    "Be patient. Many reports go as text by satellite now, so minutes can pass between two calls.",
+    "In Scanner, the list HF aircraft goes round these frequencies for you."
+   ],
+   "picture": "hear-selcal.png",
+   "caption": "Two chords, a second each",
+   "facts": [
+    {"name": "Mode", "value": "USB"},
+    {"name": "Daytime", "value": "8 to 13 MHz"},
+    {"name": "Night", "value": "3 to 6 MHz"}
+   ],
+   "hear": [
+    {"hz": 8906000, "mode": "usb", "regions": [1, 2], "note": "North Atlantic, by day"},
+    {"hz": 5598000, "mode": "usb", "regions": [1, 2], "note": "North Atlantic, best when it's dark there"},
+    {"hz": 8867000, "mode": "usb", "regions": [3], "note": "South Pacific"},
+    {"hz": 11384000, "mode": "usb", "regions": [3], "note": "Western Pacific, by day"}
+   ],
+   "open": "scanner",
+   "example": "hear-selcal.flac",
+   "see": ["things-to-hear/nearby-aircraft", "things-to-hear/pilot-weather", "word:SELCAL"]
+  },
+  {
+   "id": "things-to-hear/nearby-aircraft",
+   "title": "Nearby aircraft",
+   "line": "Pilots and towers around you",
+   "text": [
+    "Pilots and towers near you speak in AM, from 118 to 137 MHz. They are quick, but the same few phrases come again and again, so you soon follow them.",
+    "Some countries, such as the United Kingdom, don't allow listening to aircraft. Look up the rules where you are.",
+    "Try first: the Scanner app. Choose the list Airband, and press Start. It stops wherever somebody speaks. Every airport has its own frequencies, and you don't need to know them.",
+    "Often you hear only the pilot, and never the answer. These waves go straight, as light does. An aircraft high up can reach you from 300 to 400 km away. A tower on the ground only reaches you from nearby.",
+    "Close to a bigger airport, look for a voice that never stops. It gives the wind, the clouds and the runway in use. It's called ATIS, and it's good for trying out an antenna.",
+    "With internet, the Flights app shows the aircraft around you while you listen."
+   ],
+   "picture": "hear-line-of-sight.png",
+   "caption": "High up is heard, a tower isn't",
+   "facts": [
+    {"name": "Where", "value": "118 to 137 MHz"},
+    {"name": "Mode", "value": "AM"},
+    {"name": "How far", "value": "300 to 400 km"}
+   ],
+   "hear": [
+    {"hz": 121500000, "mode": "am", "note": "The emergency frequency. It's silent nearly all the time"}
+   ],
+   "open": "scanner",
+   "see": ["the-bands/airband", "things-to-hear/ocean-flights", "word:ATIS"]
+  },
+  {
+   "id": "things-to-hear/pilot-weather",
+   "title": "Weather for pilots",
+   "line": "Airport weather, read out day and night",
+   "text": [
+    "A calm voice, often a computer's, reads the weather of one airport after another, in English: wind, how far you can see, clouds, temperature and air pressure. Pilots call it Volmet.",
+    "Try first in Europe: Shannon in Ireland, 5.505 MHz after dark and 8.957 MHz by day, in USB. It never stops. Every five minutes it goes on to other airports, and each full hour it starts again.",
+    "Asia and the Pacific: 6.679, 8.828 and 13.282 MHz. Three stations take turns there, five minutes each: Tokyo from 10 and 40 minutes past the hour, Hong Kong from 15 and 45, and Auckland from 20 and 50.",
+    "The Americas: Trenton, a Canadian air base, 6.754 MHz at night and 15.034 MHz by day. It pauses, so come back a few minutes later.",
+    "You always know where the voice is and when it's there. So it's a good test: of a new antenna, or of how a band changes from noon to midnight.",
+    "Wind comes as a direction in degrees and a speed in knots. Ten knots is about 19 km/h.",
+    "The list of all of them is in the Weather app, under Volmet."
+   ],
+   "facts": [
+    {"name": "Evening", "value": "5 to 7 MHz"},
+    {"name": "Daytime", "value": "8 to 15 MHz"},
+    {"name": "Mode", "value": "USB"}
+   ],
+   "hear": [
+    {"hz": 5505000, "mode": "usb", "regions": [1], "note": "Shannon, Ireland, after dark"},
+    {"hz": 8957000, "mode": "usb", "regions": [1], "note": "Shannon, Ireland, by day"},
+    {"hz": 6754000, "mode": "usb", "regions": [2], "note": "Trenton, Canada, at night"},
+    {"hz": 15034000, "mode": "usb", "regions": [2], "note": "Trenton, Canada, by day"},
+    {"hz": 6679000, "mode": "usb", "regions": [3], "note": "Hong Kong, Tokyo and Auckland in turn, after dark"},
+    {"hz": 8828000, "mode": "usb", "regions": [3], "note": "Hong Kong, Tokyo and Auckland in turn, by day"}
+   ],
+   "open": "weather",
+   "see": ["things-to-hear/ocean-flights", "things-to-hear/ships"]
+  },
+  {
+   "id": "things-to-hear/ships",
+   "title": "Ships and coasts",
+   "line": "Storm warnings and weather for sailors",
+   "text": [
+    "Ships near land talk around 156 MHz, which this radio can't receive. But it does hear what is sent to ships further out: weather and warnings, read aloud in USB at fixed times.",
+    "Tune in a minute early, and wait a few minutes. The times are in UTC, one time for the whole world. Only the British ones are in British time.",
+    "Britain: 1.925 MHz for the North Sea, at 07:50 and 19:50 British time. In summer that's an hour earlier in UTC.",
+    "The Americas: the US Coast Guard, 8.764 MHz, a computer's voice. Try 03:30, 09:30, 15:30 and 21:30.",
+    "Australia: 8.176 MHz, day and night, with warnings every hour.",
+    "New Zealand: 6.224 MHz, at 09:03 and 21:03.",
+    "Two more kinds are sent as data, and the Weather app reads them for you. NavTex is warnings as plain text, on 518 kHz: each station has its turn every 4 hours. WeFax is weather maps, drawn line by line."
+   ],
+   "facts": [
+    {"name": "Mode", "value": "USB"},
+    {"name": "Clock", "value": "UTC, but Britain local"},
+    {"name": "NavTex", "value": "518 kHz"}
+   ],
+   "hear": [
+    {"hz": 1925000, "mode": "usb", "regions": [1], "note": "Humber Coastguard, England, 07:50 and 19:50 British time"},
+    {"hz": 8764000, "mode": "usb", "regions": [2], "note": "US Coast Guard, 03:30, 09:30, 15:30 and 21:30 UTC"},
+    {"hz": 8176000, "mode": "usb", "regions": [3], "note": "Weather for ships, Australia, every hour"},
+    {"hz": 6224000, "mode": "usb", "regions": [3], "note": "Taupo Maritime Radio, New Zealand, 09:03 and 21:03 UTC"}
+   ],
+   "open": "weather",
+   "see": ["things-to-hear/pilot-weather", "things-to-hear/time-signals", "word:NavTex", "word:WeFax"]
+  },
+  {
+   "id": "things-to-hear/time-signals",
+   "title": "Time signals",
+   "line": "Radio clocks, day and night",
+   "text": [
+    "A few stations do nothing but tell the time. You hear a tick every second.",
+    "Try first in the Americas and around the Pacific: WWV in Colorado, in AM on 10 MHz. If you hear nothing, try 5 MHz at night and 15 MHz by day. Just before each full minute, a man says the time. If a woman speaks before him, that's WWVH, in Hawaii.",
+    "In Europe and Asia: RWM in Moscow, 9.996 MHz, or 4.996 at night and 14.996 by day. Nobody speaks. For part of each hour there's one beep a second.",
+    "China's BPM is on 5 and 10 MHz too, so you may hear two clocks at once.",
+    "They give UTC, one time for the whole world. Your own time is some hours before or after it.",
+    "They also show which band is open. When 15 MHz is stronger than 5, waves are travelling far on the higher bands.",
+    "The radio can set its own clock from RWM or WWV: Settings, System, Clock, Set from radio.",
+    "The example starts just before a full minute: ticks, a long beep, then a tone with the ticks on top."
+   ],
+   "picture": "hear-time.png",
+   "caption": "Ticks, a long beep, then a tone",
+   "facts": [
+    {"name": "WWV", "value": "5, 10, 15 MHz, AM"},
+    {"name": "RWM", "value": "4.996, 9.996, 14.996"},
+    {"name": "Time", "value": "UTC"}
+   ],
+   "hear": [
+    {"hz": 10000000, "mode": "am", "regions": [2, 3], "note": "WWV, Colorado, and WWVH, Hawaii"},
+    {"hz": 5000000, "mode": "am", "regions": [2, 3], "note": "The same clocks, after dark"},
+    {"hz": 15000000, "mode": "am", "regions": [2, 3], "note": "The same clocks, by day"},
+    {"hz": 9996000, "mode": "cw", "regions": [1, 3], "note": "RWM, Moscow"},
+    {"hz": 4996000, "mode": "cw", "regions": [1], "note": "RWM, Moscow, after dark"},
+    {"hz": 14996000, "mode": "cw", "regions": [1], "note": "RWM, Moscow, by day"}
+   ],
+   "open": "settings",
+   "example": "hear-time.flac",
+   "see": ["things-to-hear/beacons", "the-bands/sun-and-sky", "word:UTC"]
+  },
+  {
+   "id": "things-to-hear/number-stations",
+   "title": "Number stations",
+   "line": "A voice reads numbers, and never says why",
+   "text": [
+    "A voice reads numbers in groups of four or five. There's no name and no explanation. After some minutes it's gone, until the same time another day.",
+    "They are messages for spies. Governments seldom speak about them, but court cases have shown it. Everybody can hear the numbers. Only someone with the right secret list can turn them into words.",
+    "In 2001 the FBI arrested Ana Montes. She worked for American military intelligence, and spied for Cuba. Cuba had sent her orders as numbers, and she heard them on a shortwave radio.",
+    "Try first in Asia and the Pacific: Taiwan's New Star on 13.974 MHz, in USB, most days at 12:00 UTC, and again at 12:30. UTC is one time for the whole world. You hear some music, then a lady reads numbers in Chinese.",
+    "Everywhere else, open Broadcasts and choose the list Special. It shows who is on now and who is next. Most of them change their frequency from day to day.",
+    "The app Watch can wait on a frequency for you, and record what comes."
+   ],
+   "picture": "hear-numbers.png",
+   "caption": "A listener's notes, made up",
+   "facts": [
+    {"name": "Voice", "value": "USB, some AM"},
+    {"name": "Lasts", "value": "5 to 60 minutes"},
+    {"name": "Times", "value": "in UTC"}
+   ],
+   "hear": [
+    {"hz": 13974000, "mode": "usb", "regions": [3], "note": "New Star, Taiwan, most days at 12:00 and 12:30 UTC"}
+   ],
+   "open": "broadcasts",
+   "see": ["things-to-hear/the-buzzer", "things-to-hear/pirates"]
+  },
+  {
+   "id": "things-to-hear/the-buzzer",
+   "title": "The Buzzer",
+   "line": "A mystery on 4625 kHz, day and night",
+   "text": [
+    "About 25 times a minute, day and night, somebody in Russia sends a short buzz. It has gone on since around 1980.",
+    "Try first: 4.625 MHz, after dark. Hear it, below, takes you there. In Europe it's easy to hear. Further away, winter nights are best.",
+    "Sometimes the buzz stops, and a voice reads a few Russian words and numbers. Listeners write them down. It belongs to the Russian army. The buzz seems to keep the frequency busy, so that nobody else moves in.",
+    "It has a relative, The Pip: short beeps on 5.448 MHz by day and 3.756 MHz at night.",
+    "And there are single letters in Morse, sent again and again: C, D, P, S and others, on 7.039 MHz, 10.872 and 13.528 MHz. Each letter is a place, such as Moscow or Kaliningrad. When you hear one, the way from there to you is open.",
+    "The list Special in Broadcasts has all of these."
+   ],
+   "picture": "hear-buzzer.png",
+   "caption": "A buzz, a pause, a buzz",
+   "facts": [
+    {"name": "Where", "value": "4.625 MHz, USB"},
+    {"name": "When", "value": "after dark"},
+    {"name": "From", "value": "Russia"}
+   ],
+   "hear": [
+    {"hz": 4625000, "mode": "usb", "note": "The Buzzer"},
+    {"hz": 5448000, "mode": "usb", "regions": [1], "note": "The Pip, by day in Russia"},
+    {"hz": 3756000, "mode": "usb", "regions": [1], "note": "The Pip, at night in Russia"},
+    {"hz": 7038700, "mode": "cw", "regions": [1, 3], "note": "Single letters in Morse, each from another place"}
+   ],
+   "open": "broadcasts",
+   "example": "hear-buzzer.flac",
+   "see": ["things-to-hear/number-stations", "things-to-hear/beacons"]
+  },
+  {
+   "id": "things-to-hear/ham-talk",
+   "title": "Ham conversations",
+   "line": "People chat, by voice, Morse and computer",
+   "text": [
+    "Hams are people who talk by radio for the fun of it. They speak with strangers all over the world. Nothing they say is secret: everybody can hear it.",
+    "Try first in the evening: 40m, from 7.1 MHz up. By day: 20m, from 14.15 MHz up. At the weekend it's busiest. On 40m voices are in LSB and on 20m in USB, the two ways to send a voice. The radio picks the right one by itself.",
+    "Do they sound like ducks? Press FST, on top, until the short line under the frequency is at the second digit from the right. Then turn the big knob slowly until the voices sound natural.",
+    "CQ means: anybody, please answer. Then comes a callsign, the station's name in letters and numbers. The first letters tell you the country. A report like 59 means loud and clear.",
+    "Morse is at the low end of each band. The Morse app writes it down for you.",
+    "Next to it are humming and warbling sounds: computers calling each other. The Digital modes app shows who calls whom.",
+    "With internet, the Activity app shows who is on now. A press takes you there."
+   ],
+   "picture": "hear-ham-band.png",
+   "caption": "Most ham bands look like this",
+   "facts": [
+    {"name": "Evening", "value": "40m and 80m, LSB"},
+    {"name": "Daytime", "value": "20m, USB"},
+    {"name": "Busiest", "value": "at weekends"}
+   ],
+   "hear": [
+    {"hz": 7130000, "mode": "lsb", "regions": [1, 3], "note": "Voices on 40m, afternoon to morning"},
+    {"hz": 7200000, "mode": "lsb", "regions": [2], "note": "Voices on 40m, afternoon to morning"},
+    {"hz": 14200000, "mode": "usb", "note": "Voices on 20m, by day"},
+    {"hz": 14074000, "mode": "usb-d", "note": "Digital signals (FT8), nearly always there"},
+    {"hz": 7030000, "mode": "cw", "note": "Morse on 40m"}
+   ],
+   "open": "activity",
+   "see": ["the-bands/40m", "the-bands/20m", "signals/voice", "word:CQ", "word:Callsign"]
+  },
+  {
+   "id": "things-to-hear/beacons",
+   "title": "Beacons",
+   "line": "They show which way the waves go",
+   "text": [
+    "A beacon is a small sender that never talks to anybody. It says its name in Morse, so that you can tell: the way from there to here is open.",
+    "Hams have 18 of them around the world, in one chain. All use the same frequency, one after the other, ten seconds each. In three minutes you've been round the world.",
+    "Try first: 14.100 MHz in CW, the setting for Morse, in the middle of the day.",
+    "Each sends its callsign, then four long tones. The first has 100 watts, the next 10, then 1, and the last a tenth of a watt. Count the tones you can still hear.",
+    "In the example you hear three of them. The fourth is lost in the noise.",
+    "The same chain also runs on 18.110, 21.150, 24.930 and 28.200 MHz. If you hear it there too, the higher bands are open.",
+    "You don't need Morse for it. In the Bands app, Beacons listens for you and names each one. A few of the 18 are off the air at times."
+   ],
+   "picture": "hear-beacon.png",
+   "caption": "Its name, then four tones",
+   "facts": [
+    {"name": "Where", "value": "14.100 MHz, CW"},
+    {"name": "When", "value": "by day"},
+    {"name": "Number", "value": "18, in 3 minutes"}
+   ],
+   "hear": [
+    {"hz": 14100000, "mode": "cw", "note": "The beacon chain on 20m"},
+    {"hz": 18110000, "mode": "cw", "note": "The same chain on 17m"},
+    {"hz": 21150000, "mode": "cw", "note": "The same chain on 15m"},
+    {"hz": 24930000, "mode": "cw", "note": "The same chain on 12m"},
+    {"hz": 28200000, "mode": "cw", "note": "The same chain on 10m"}
+   ],
+   "open": "bands",
+   "example": "hear-beacon.flac",
+   "see": ["the-bands/20m", "the-bands/sun-and-sky", "things-to-hear/time-signals"]
+  },
+  {
+   "id": "things-to-hear/pirates",
+   "title": "Pirates",
+   "line": "Small stations, run for the fun of it",
+   "text": [
+    "Some people build a small station and play their own music. Those who send with no licence are called pirates. That's against the law nearly everywhere. Others do have a licence, and are just small.",
+    "Try first in Europe: at the weekend, from 6.2 to 6.34 MHz in AM. Most evenings, Dutch pirates are just above the AM radio band, between 1.611 and 1.638 MHz.",
+    "In North America: any evening, and most at the weekend, around 6.925 MHz, in AM or USB.",
+    "They come and go. If one frequency is empty, turn slowly to both sides, and come back in an hour.",
+    "Small stations with a licence are easier to find: World Music Radio in Denmark on 5.930 MHz, day and night. Scandinavian Weekend Radio in Finland is on 6.170 and 11.690 MHz, mostly on the first Saturday of a month, with a break in winter.",
+    "Many tell you how to write to them. Say when you heard them, on which frequency and how well, and some answer with a card."
+   ],
+   "picture": "hear-pirates.png",
+   "caption": "Just above the big stations",
+   "facts": [
+    {"name": "Europe", "value": "6.2 to 6.34 MHz"},
+    {"name": "America", "value": "around 6.925 MHz"},
+    {"name": "When", "value": "most at the weekend"}
+   ],
+   "hear": [
+    {"hz": 6290000, "mode": "am", "regions": [1], "note": "Pirates of Europe, at the weekend"},
+    {"hz": 5930000, "mode": "am", "regions": [1], "note": "World Music Radio, Denmark, with a licence"},
+    {"hz": 1629000, "mode": "am", "regions": [1], "note": "Dutch pirates, in the evening"},
+    {"hz": 6925000, "mode": "am", "regions": [2], "note": "Pirates of North America, most at the weekend"}
+   ],
+   "open": "broadcasts",
+   "see": ["things-to-hear/shortwave-stations", "things-to-hear/am-at-night", "word:QSL"]
+  }
+ ]
+}

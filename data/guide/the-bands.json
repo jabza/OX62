@@ -1,0 +1,468 @@
+{
+ "id": "the-bands",
+ "title": "The bands",
+ "line": "What each one is good for, and when",
+ "columns": ["Band", "What it's good for", "Hear it on"],
+ "pages": [
+  {
+   "id": "the-bands/sun-and-sky",
+   "title": "Sun and sky",
+   "line": "Why the bands change with the hour",
+   "text": [
+    "High above us, sunlight makes layers in the sky that bend radio waves back to the ground. That's how a small station is heard thousands of kilometres away.",
+    "By day, the lowest layer swallows the lower frequencies. Try above 10 MHz.",
+    "At night that layer is gone. Below 10 MHz, stations now reach far. The highest bands go quiet: their waves pass through the sky and out into space.",
+    "Winter nights are long, so the lower bands are best then. In summer, lightning far away makes them crackle.",
+    "Dark spots on the sun come and go in about 11 years. With many spots, the bands above 20 MHz open to the whole world. The last peak was in October 2024. At the end of 2026 there are about half as many, and fewer each year until about 2030.",
+    "On the pages about the ham bands, the picture shows how far you hear, from midnight to midnight. Solid: voices should come through. Stripes: only Morse and digital signals. Empty: nothing. It's worked out for ham stations with 100 watts. Stronger ones reach further."
+   ],
+   "picture": "band-sky.png",
+   "caption": "Low and high, by day and night",
+   "facts": [
+    {"name": "Day", "value": "try above 10 MHz"},
+    {"name": "Night", "value": "try below 10 MHz"},
+    {"name": "Sun", "value": "peak October 2024"}
+   ],
+   "open": "bands",
+   "see": ["the-bands/40m", "the-bands/10m", "things-to-hear/beacons", "word:Ionosphere", "word:Sunspots"]
+  },
+  {
+   "id": "the-bands/medium-wave",
+   "title": "Medium wave",
+   "line": "AM radio: near by day, far at night",
+   "text": [
+    "This is the old AM radio band: 531 to 1602 kHz in most of the world, 530 to 1700 kHz in the Americas.",
+    "By day the waves follow the ground. You hear stations up to about 100 km away, and further across the sea.",
+    "After dark, others fade in from 1000 km away and more. Winter nights are best. In summer, lightning crackles even when the storm is far off.",
+    "Stations stand in even steps: every 10 kHz in the Americas, every 9 kHz elsewhere. So in Europe, 900, 909 and 918 are places to look, and 912 is not. The button FST, on top, changes the step of the big knob.",
+    "Homes are noisy here. If you hear a buzz on every frequency, something in the house makes it. The app Noise finder helps you to find it.",
+    "Below it, from 153 to 279 kHz, is long wave. Only a few stations are left there, in Poland, Romania, Algeria and Mongolia."
+   ],
+   "picture": "band-medium.png",
+   "caption": "Stations stand in even steps",
+   "facts": [
+    {"name": "Where", "value": "0.53 to 1.7 MHz"},
+    {"name": "Best", "value": "after dark, in winter"},
+    {"name": "Mode", "value": "AM"}
+   ],
+   "hear": [
+    {"hz": 909000, "mode": "am", "regions": [1], "note": "BBC Radio 5 Live, Britain"},
+    {"hz": 700000, "mode": "am", "regions": [2], "note": "WLW, Cincinnati, Ohio"},
+    {"hz": 594000, "mode": "am", "regions": [3], "note": "NHK, Tokyo"}
+   ],
+   "open": "broadcasts",
+   "see": ["things-to-hear/am-at-night", "word:Long wave"]
+  },
+  {
+   "id": "the-bands/shortwave",
+   "title": "Shortwave",
+   "line": "Stations from other countries, day and night",
+   "text": [
+    "Radio stations share about ten narrow bands between 5.9 and 26 MHz. Between them are ships, aircraft, hams and data.",
+    "After dark, look below 10 MHz: 5.9 to 6.2, 7.2 to 7.45 and 9.4 to 9.9 MHz.",
+    "By day, look higher: 11.6 to 12.1, 13.57 to 13.87, 15.1 to 15.8 and 17.48 to 17.9 MHz. In summer these stay good until late in the evening.",
+    "In years with many sunspots, 21.45 to 21.85 MHz comes alive as well.",
+    "Stations stand every 5 kHz, and send in AM. How to find them is on the page Shortwave stations, under Things to hear.",
+    "Countries near the equator also use lower bands, such as 4.75 to 5.06 MHz. That's why these are called the tropical bands. Listen after dark for Latin America, China and the Pacific.",
+    "In the Americas, 7.2 to 7.3 MHz belongs to hams. You still hear stations from other continents there at night."
+   ],
+   "picture": "band-shortwave.png",
+   "caption": "Where the stations are, in MHz",
+   "facts": [
+    {"name": "Evening", "value": "5.9 to 9.9 MHz"},
+    {"name": "Daytime", "value": "11.6 to 17.9 MHz"},
+    {"name": "Step", "value": "5 kHz"}
+   ],
+   "hear": [
+    {"hz": 6070000, "mode": "am", "regions": [1], "note": "Channel 292, Germany, day and night"},
+    {"hz": 9395000, "mode": "am", "regions": [2], "note": "WRMI, Florida, day and night"},
+    {"hz": 17675000, "mode": "am", "regions": [3], "note": "RNZ Pacific, New Zealand, by day"},
+    {"hz": 4835000, "mode": "am", "regions": [3], "note": "Shortwave Australia, in a tropical band"}
+   ],
+   "open": "broadcasts",
+   "see": ["things-to-hear/shortwave-stations", "the-bands/sun-and-sky"]
+  },
+  {
+   "id": "the-bands/160m",
+   "title": "160m",
+   "line": "A band for winter nights",
+   "text": [
+    "This is the lowest ham band, the first stop of the two BAND arrows. By day you hear only stations nearby, or nobody at all.",
+    "After dark in winter it wakes up. Voices come from 1000 km away and more, and Morse from other continents. The picture shows, hour by hour, how far you hear people.",
+    "The best minutes are around sunrise and sunset. Stations from far away sometimes rise out of the noise then, and sink again.",
+    "In summer the nights are short, and lightning crackles all the time.",
+    "Years with few sunspots suit this band, so the years up to about 2030 look good.",
+    "It wants a long wire. A full size antenna for this band is about 80 m long, so nearly everybody makes do with less. For listening, 10 or 20 m of wire already helps.",
+    "Voices are in LSB, one of the two ways to send a voice. The radio picks it by itself.",
+    "In the Americas, Asia and the Pacific, hams have 1.8 to 2.0 MHz. In Europe and Africa it's from 1.81 to 1.85 MHz, or up to 2.0 MHz where a country allows it."
+   ],
+   "picture": "band-160m.png",
+   "caption": "Solid: voice. Stripes: Morse",
+   "facts": [
+    {"name": "Where", "value": "1.8 to 2.0 MHz"},
+    {"name": "Best", "value": "winter nights"},
+    {"name": "How far", "value": "300 to 1500 km"}
+   ],
+   "hear": [
+    {"hz": 1850000, "mode": "lsb", "note": "Voices, from here up"},
+    {"hz": 1840000, "mode": "usb-d", "note": "Digital signals (FT8), after dark"},
+    {"hz": 1825000, "mode": "cw", "note": "Morse, after dark"}
+   ],
+   "open": "bands",
+   "see": ["the-bands/80m", "the-bands/sun-and-sky"]
+  },
+  {
+   "id": "the-bands/80m",
+   "title": "80m",
+   "line": "Evening talk around your country",
+   "text": [
+    "This is where hams of one country meet in the evening, often the same friends at the same hour.",
+    "By day you hear stations up to a few hundred kilometres away. In winter that lasts nearly all day. In summer it's weak from morning to evening.",
+    "After dark it reaches 1500 km. On winter nights other continents come through, best around sunrise and sunset. The picture shows, hour by hour, how far you hear people.",
+    "In summer, lightning crackles. Around homes, chargers and lamps add their own noise.",
+    "Years with few sunspots are good for it.",
+    "Voices are in LSB, one of the two ways to send a voice. The radio picks it by itself. Morse is at the low end, digital signals around 3.573 MHz, voices from about 3.6 MHz up.",
+    "It starts at 3.5 MHz everywhere, but it ends at 3.8 MHz in Europe and Africa, at 3.9 MHz in Asia and the Pacific, and at 4.0 MHz in the Americas. Some countries allow less."
+   ],
+   "picture": "band-80m.png",
+   "caption": "Solid: voice. Stripes: Morse",
+   "facts": [
+    {"name": "Where", "value": "from 3.5 MHz up"},
+    {"name": "Best", "value": "evening and night"},
+    {"name": "How far", "value": "100 to 1500 km"}
+   ],
+   "hear": [
+    {"hz": 3700000, "mode": "lsb", "regions": [1, 3], "note": "Voices, in the evening"},
+    {"hz": 3850000, "mode": "lsb", "regions": [2], "note": "Voices, in the evening"},
+    {"hz": 3573000, "mode": "usb-d", "note": "Digital signals (FT8), after dark"},
+    {"hz": 3530000, "mode": "cw", "note": "Morse, after dark"}
+   ],
+   "open": "bands",
+   "see": ["the-bands/40m", "the-bands/160m"]
+  },
+  {
+   "id": "the-bands/60m",
+   "title": "60m",
+   "line": "A few narrow channels, day and night",
+   "text": [
+    "This band lies between 80m and 40m, and has a little of both: a few hundred kilometres all day, 1500 km after dark. The picture shows, hour by hour, how far you hear people.",
+    "It's small, and quieter than its neighbours. Hams are guests here: other services come first.",
+    "The BAND arrows skip this band. Press Hear it below, or type 5.357 with Go to, in the Memories app.",
+    "Voices are in USB, although every other low ham band uses LSB. Those are the two ways to send a voice. If a voice makes no sense, press SSB to change over.",
+    "The rules differ more here than on any other band. A narrow piece, 5.3515 to 5.3665 MHz, was agreed on for the whole world. Some countries give hams more, or single channels: the United States has four of those. Others give nothing at all. Low power is the rule nearly everywhere."
+   ],
+   "picture": "band-60m.png",
+   "caption": "Solid: voice. Stripes: Morse",
+   "facts": [
+    {"name": "Where", "value": "about 5.33 to 5.41 MHz"},
+    {"name": "Best", "value": "day and night"},
+    {"name": "How far", "value": "300 to 1500 km"}
+   ],
+   "hear": [
+    {"hz": 5357000, "mode": "usb-d", "note": "Digital signals (FT8)"},
+    {"hz": 5354000, "mode": "usb", "regions": [1, 3], "note": "Voices, now and then"},
+    {"hz": 5403500, "mode": "usb", "regions": [2], "note": "One of the American channels"}
+   ],
+   "open": "bands",
+   "see": ["the-bands/80m", "the-bands/40m"]
+  },
+  {
+   "id": "the-bands/40m",
+   "title": "40m",
+   "line": "Somebody is always there",
+   "text": [
+    "If you try only one ham band, try this one. You hear somebody at every hour, in every season.",
+    "By day you hear stations up to about 500 km away. From late afternoon on it reaches further: 1500 km, and then other continents all night long. The picture shows, hour by hour, how far you hear people.",
+    "Late at night, near stations may vanish while far ones stay. Their waves come down too far away to reach you.",
+    "Voices are in LSB, one of the two ways to send a voice. The radio picks it by itself.",
+    "On many weekends contests fill the whole band. In a contest everybody calls everybody, in a hurry.",
+    "It's good in years with many sunspots, and in years with few.",
+    "Hams have 7.0 to 7.2 MHz everywhere, and up to 7.3 MHz in the Americas. In the rest of the world, radio stations send above 7.2 MHz, some of them very loud.",
+    "Morse is at the low end, digital signals around 7.074 MHz."
+   ],
+   "picture": "band-40m.png",
+   "caption": "Solid: voice. Stripes: Morse",
+   "facts": [
+    {"name": "Where", "value": "7.0 to 7.2 or 7.3 MHz"},
+    {"name": "Best", "value": "late afternoon on"},
+    {"name": "How far", "value": "300 km to the world"}
+   ],
+   "hear": [
+    {"hz": 7130000, "mode": "lsb", "regions": [1, 3], "note": "Voices"},
+    {"hz": 7200000, "mode": "lsb", "regions": [2], "note": "Voices"},
+    {"hz": 7074000, "mode": "usb-d", "note": "Digital signals (FT8), day and night"},
+    {"hz": 7030000, "mode": "cw", "note": "Morse"}
+   ],
+   "open": "bands",
+   "see": ["things-to-hear/ham-talk", "the-bands/20m", "the-bands/80m"]
+  },
+  {
+   "id": "the-bands/30m",
+   "title": "30m",
+   "line": "Morse and digital, nearly all day",
+   "text": [
+    "There are hardly any voices here. The band is so narrow that hams keep it for Morse and digital signals. A few countries in Asia and the Pacific do allow voices.",
+    "There are no contests either, when everybody calls everybody in a hurry. So it's a calm place.",
+    "It's the band that is nearly always open to somewhere: 1500 km for most of the day, and other continents in the morning and evening. In summer it goes on all night. The picture shows, hour by hour, how far you hear people.",
+    "Low power goes a long way. Some of the signals you hear come from a sender with only a few watts.",
+    "It does well in years with many sunspots, and nearly as well with few.",
+    "Hams share it with other services, which come first. It's the same 10.1 to 10.15 MHz all over the world.",
+    "The Digital modes app reads FT8 at 10.136 MHz."
+   ],
+   "picture": "band-30m.png",
+   "caption": "Solid: voice. Stripes: Morse",
+   "facts": [
+    {"name": "Where", "value": "10.1 to 10.15 MHz"},
+    {"name": "Best", "value": "day and evening"},
+    {"name": "How far", "value": "500 km to the world"}
+   ],
+   "hear": [
+    {"hz": 10136000, "mode": "usb-d", "note": "Digital signals (FT8), nearly always"},
+    {"hz": 10115000, "mode": "cw", "note": "Morse"}
+   ],
+   "open": "digital-modes",
+   "see": ["the-bands/40m", "the-bands/20m"]
+  },
+  {
+   "id": "the-bands/20m",
+   "title": "20m",
+   "line": "The world, while the sun is up",
+   "text": [
+    "This is the band for far away. By day you hear other continents, in good years and bad.",
+    "It opens after sunrise. In winter it closes some hours after dark, and then there's only hiss. That's normal. In summer it often stays open until midnight, or all night. The picture shows, hour by hour, how far you hear people.",
+    "Stations less than about 500 km away are often missing. Their waves pass over your head and come down further on.",
+    "Voices are in USB, one of the two ways to send a voice. The radio picks it by itself.",
+    "Around 14.195 MHz you may find a crowd calling one station. It's somebody in a rare place, such as a small island.",
+    "In years with few sunspots this is the best of the daytime bands, and it closes earlier.",
+    "It's the same 14.0 to 14.35 MHz all over the world. Morse is at the low end, digital signals around 14.074 MHz, beacons at 14.100 MHz, voices above that."
+   ],
+   "picture": "band-20m.png",
+   "caption": "Solid: voice. Stripes: Morse",
+   "facts": [
+    {"name": "Where", "value": "14.0 to 14.35 MHz"},
+    {"name": "Best", "value": "daytime"},
+    {"name": "How far", "value": "1000 km to the world"}
+   ],
+   "hear": [
+    {"hz": 14200000, "mode": "usb", "note": "Voices, by day"},
+    {"hz": 14074000, "mode": "usb-d", "note": "Digital signals (FT8), by day"},
+    {"hz": 14030000, "mode": "cw", "note": "Morse, by day"},
+    {"hz": 14230000, "mode": "usb", "note": "Hams send pictures here (SSTV)"}
+   ],
+   "open": "bands",
+   "see": ["things-to-hear/ham-talk", "things-to-hear/beacons", "the-bands/17m", "word:Skip"]
+  },
+  {
+   "id": "the-bands/17m",
+   "title": "17m",
+   "line": "Far away, and calmer than 20m",
+   "text": [
+    "A small neighbour of 20m, with fewer people and more time to talk. There are no contests here, when everybody calls everybody in a hurry. So it's a place to go when 20m is full.",
+    "It opens some hours after sunrise and closes around sunset. In summer it stays open longer, into the evening. The picture shows, hour by hour, how far you hear people.",
+    "You hear stations from 1000 km up to other continents, and hardly a voice from close by.",
+    "It wants some sunspots. In 2026 it's still good on most days. In the quiet years around 2030, expect weaker signals and fewer open hours.",
+    "Voices are in USB, one of the two ways to send a voice. The radio picks it by itself. They are from 18.111 MHz up. Digital signals are around 18.100 MHz, Morse below that.",
+    "It's the same 18.068 to 18.168 MHz all over the world."
+   ],
+   "picture": "band-17m.png",
+   "caption": "Solid: voice. Stripes: Morse",
+   "facts": [
+    {"name": "Where", "value": "18.068 to 18.168 MHz"},
+    {"name": "Best", "value": "daytime"},
+    {"name": "How far", "value": "1000 km to the world"}
+   ],
+   "hear": [
+    {"hz": 18130000, "mode": "usb", "note": "Voices, by day"},
+    {"hz": 18100000, "mode": "usb-d", "note": "Digital signals (FT8), by day"},
+    {"hz": 18080000, "mode": "cw", "note": "Morse, by day"}
+   ],
+   "open": "bands",
+   "see": ["the-bands/20m", "the-bands/15m"]
+  },
+  {
+   "id": "the-bands/15m",
+   "title": "15m",
+   "line": "The other side of the world, by day",
+   "text": [
+    "When the sun has many spots, this band carries clear voices from the other side of the world, with little noise. When it has few, there's often only hiss.",
+    "At the end of 2026 it's in between. Look around the middle of the day, best in autumn, winter and spring. It closes around sunset.",
+    "In summer, signals are weaker, but the band may stay open into the evening.",
+    "Voices from closer than about 1000 km are nearly always missing.",
+    "The picture shows, hour by hour, how far you hear people. Both halves are winter days: on the left in a year with few sunspots, on the right in a year with many.",
+    "Voices are in USB, one of the two ways to send a voice. The radio picks it by itself. They are from 21.151 MHz up. Morse is at the low end, digital signals around 21.074 MHz.",
+    "It's the same 21.0 to 21.45 MHz all over the world."
+   ],
+   "picture": "band-15m.png",
+   "caption": "Solid: voice. Stripes: Morse",
+   "facts": [
+    {"name": "Where", "value": "21.0 to 21.45 MHz"},
+    {"name": "Best", "value": "around noon"},
+    {"name": "How far", "value": "1500 km to the world"}
+   ],
+   "hear": [
+    {"hz": 21300000, "mode": "usb", "note": "Voices, around noon"},
+    {"hz": 21074000, "mode": "usb-d", "note": "Digital signals (FT8), by day"},
+    {"hz": 21030000, "mode": "cw", "note": "Morse, by day"}
+   ],
+   "open": "bands",
+   "see": ["the-bands/10m", "the-bands/sun-and-sky"]
+  },
+  {
+   "id": "the-bands/12m",
+   "title": "12m",
+   "line": "Few people, best in years of many sunspots",
+   "text": [
+    "A narrow band with few people. For weeks you may hear nothing, and then a friendly voice from another continent.",
+    "It follows the sun. In years with many spots it opens on most days, for some hours around noon. In quiet years it's silent most of the time.",
+    "At the end of 2026, look around noon, best from autumn to spring.",
+    "In summer it opens in another way too. Thin, dense patches form lower in the sky, about 100 km up, and suddenly stations 1000 to 2000 km away are loud. It may last a few minutes, or an afternoon.",
+    "The picture shows, hour by hour, how far you hear people. Both halves are winter days: few sunspots on the left, many on the right.",
+    "There are no contests here, when everybody calls everybody in a hurry. Voices are in USB, one of the two ways to send a voice. The radio picks it by itself. They are from 24.931 MHz up.",
+    "It's the same 24.89 to 24.99 MHz all over the world."
+   ],
+   "picture": "band-12m.png",
+   "caption": "Solid: voice. Stripes: Morse",
+   "facts": [
+    {"name": "Where", "value": "24.89 to 24.99 MHz"},
+    {"name": "Best", "value": "around noon"},
+    {"name": "How far", "value": "1500 km to the world"}
+   ],
+   "hear": [
+    {"hz": 24950000, "mode": "usb", "note": "Voices, around noon"},
+    {"hz": 24915000, "mode": "usb-d", "note": "Digital signals (FT8), by day"},
+    {"hz": 24900000, "mode": "cw", "note": "Morse, by day"}
+   ],
+   "open": "bands",
+   "see": ["the-bands/10m", "things-to-hear/beacons"]
+  },
+  {
+   "id": "the-bands/cb",
+   "title": "CB",
+   "line": "Short chats by channel number",
+   "text": [
+    "CB is short for citizens' band: radio for everybody, with channels instead of frequencies. Most countries have channels 1 to 40, from 26.965 to 27.405 MHz.",
+    "Try first: channel 19, which truck drivers use in many countries. Channel 9 is kept for emergencies in many places. In Australia, try 8 for the road, and 11 for calling.",
+    "The CB channels app does the counting: one click of the big knob is one channel. It also shows where somebody is talking.",
+    "In Europe most people use FM, in the Americas AM: two ways to send a voice. If a voice sounds broken up, press AM/FM to try the other one.",
+    "It reaches 5 to 30 km. But at times, in summer or in years with many sunspots, voices come in from 1000 km away and more.",
+    "Some countries have extra channels: Germany has 80, and Britain has 40 of its own as well.",
+    "In most countries, sending on CB needs a set that is approved for it. This radio isn't one, and a ham licence doesn't change that."
+   ],
+   "picture": "band-cb.png",
+   "caption": "Tall bars: people are talking",
+   "facts": [
+    {"name": "Where", "value": "26.965 to 27.405 MHz"},
+    {"name": "Best", "value": "near busy roads"},
+    {"name": "How far", "value": "about 5 to 30 km"}
+   ],
+   "hear": [
+    {"hz": 27185000, "mode": "fm", "regions": [1], "note": "Channel 19, the road"},
+    {"hz": 27185000, "mode": "am", "regions": [2], "note": "Channel 19, the road"},
+    {"hz": 27085000, "mode": "am", "regions": [3], "note": "Channel 11, the calling channel in Australia"}
+   ],
+   "open": "cb-channels",
+   "see": ["the-bands/10m"]
+  },
+  {
+   "id": "the-bands/10m",
+   "title": "10m",
+   "line": "Silent for days, then the whole world",
+   "text": [
+    "No other band changes so much. In years with many sunspots, a few watts cross an ocean here around noon. In quiet years you may hear nothing for weeks.",
+    "The last peak was in October 2024. At the end of 2026 it still opens on some days, best around noon in autumn, winter and spring.",
+    "Summer brings something else: from May to August, and in the southern half of the world from November to February, stations 1000 to 2000 km away are suddenly loud. Thin patches about 100 km up send the waves back. It lasts minutes or hours, in any year.",
+    "So don't judge it by one try. Look at the beacons around 28.2 MHz first: if you hear one, turn slowly upwards.",
+    "Voices are in USB, one of the two ways to send a voice. The radio picks it by itself. They are from 28.3 MHz up, and in FM at 29.6 MHz. Digital signals are around 28.074 MHz. It's the same 28.0 to 29.7 MHz all over the world."
+   ],
+   "picture": "band-10m.png",
+   "caption": "Sunspots. Dashes: the forecast",
+   "facts": [
+    {"name": "Where", "value": "28.0 to 29.7 MHz"},
+    {"name": "Best", "value": "around noon"},
+    {"name": "How far", "value": "1000 km to the world"}
+   ],
+   "hear": [
+    {"hz": 28500000, "mode": "usb", "note": "Voices, around noon"},
+    {"hz": 28074000, "mode": "usb-d", "note": "Digital signals (FT8), by day"},
+    {"hz": 28200000, "mode": "cw", "note": "Beacons: is the band open?"},
+    {"hz": 29600000, "mode": "fm", "note": "Voices in FM, when the band is open"}
+   ],
+   "open": "bands",
+   "see": ["the-bands/sun-and-sky", "things-to-hear/beacons", "the-bands/6m"]
+  },
+  {
+   "id": "the-bands/6m",
+   "title": "6m",
+   "line": "Mostly quiet, then full of surprises",
+   "text": [
+    "Hams call it the magic band. On most days you hear only people near you, or nobody. Then, within minutes, it fills with stations from 1000 to 2000 km away.",
+    "That happens mostly in summer: from May to August in the northern half of the world, from November to February in the southern half. Try by day and in the early evening.",
+    "The reason is thin, dense patches about 100 km up. Nobody can say exactly when they come. They hardly care about sunspots.",
+    "Only in the very best years of the sun does this band also reach other continents around noon.",
+    "Try 50.313 MHz first: digital signals get through long before voices do.",
+    "Hams have 50 to 54 MHz in the Americas, the Pacific, much of Asia and many countries of Africa and Arabia. In Europe it's 50 to 52 MHz or less."
+   ],
+   "picture": "band-6m.png",
+   "caption": "A thin patch sends waves back",
+   "facts": [
+    {"name": "Where", "value": "50 to 54 MHz"},
+    {"name": "Best", "value": "summer"},
+    {"name": "How far", "value": "1000 to 2000 km"}
+   ],
+   "hear": [
+    {"hz": 50313000, "mode": "usb-d", "note": "Digital signals (FT8)"},
+    {"hz": 50150000, "mode": "usb", "note": "Voices, when the band is open"},
+    {"hz": 50090000, "mode": "cw", "note": "Morse, when the band is open"}
+   ],
+   "open": "digital-modes",
+   "see": ["the-bands/10m"]
+  },
+  {
+   "id": "the-bands/fm-radio",
+   "title": "FM radio",
+   "line": "Music and news from nearby",
+   "text": [
+    "The radio most people know: clear sound, close to home. It goes from 87.5 to 108 MHz. The mode is WFM, for wide FM.",
+    "The waves go nearly straight, as light does. You hear stations up to about 60 km away, and further from a hill or from a mast on a mountain.",
+    "Day and night make no difference, nor do the sun's good and bad years. The weather does. In calm, warm weather with fog in the morning, stations 200 km away and more may come in for some hours. On a few summer days, one from 1500 km away is there for some minutes.",
+    "In the Americas, stations are on frequencies ending in an odd number: 88.1, 88.3 and so on. In most of the world they come every 0.1 MHz. Japan also uses 76 to 87.5 MHz, below what this radio receives.",
+    "The Broadcasts app has the names of the stations near you, in the list Local."
+   ],
+   "picture": "band-fm.png",
+   "caption": "The ground hides far stations",
+   "facts": [
+    {"name": "Where", "value": "87.5 to 108 MHz"},
+    {"name": "Best", "value": "always"},
+    {"name": "Mode", "value": "WFM"}
+   ],
+   "open": "broadcasts",
+   "see": ["the-bands/medium-wave", "the-bands/airband"]
+  },
+  {
+   "id": "the-bands/airband",
+   "title": "Airband",
+   "line": "Pilots and towers, in AM",
+   "text": [
+    "This is where aircraft speak: from 118 to 137 MHz, in AM. Below that, from 108 to 118 MHz, are beacons that guide aircraft. You hear Morse or a tone there, no conversations.",
+    "Some countries, such as the United Kingdom, don't allow listening to aircraft. Look up the rules where you are.",
+    "Voices are short and rare on each channel, so let the Scanner app go round them.",
+    "It isn't the season that counts, nor the hour. It's how high the aircraft is and how free your antenna stands. At 10 km up, you hear it from 300 to 400 km away.",
+    "By day there's more to hear, simply because more people fly.",
+    "It's AM because two pilots who speak at once can both be noticed. In FM, the louder one hides the other.",
+    "The steps between channels are 25 kHz. In Europe many channels are closer together. The number that pilots say, such as 118.010, can be a little beside the real frequency. You still hear it."
+   ],
+   "picture": "band-air.png",
+   "caption": "Two parts: beacons, then voices",
+   "facts": [
+    {"name": "Where", "value": "118 to 137 MHz"},
+    {"name": "Best", "value": "daytime"},
+    {"name": "Mode", "value": "AM"}
+   ],
+   "hear": [
+    {"hz": 121500000, "mode": "am", "note": "The emergency frequency. It's silent nearly all the time"}
+   ],
+   "open": "scanner",
+   "see": ["things-to-hear/nearby-aircraft", "things-to-hear/ocean-flights"]
+  }
+ ]
+}

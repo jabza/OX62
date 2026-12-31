@@ -1,0 +1,449 @@
+{
+ "id": "signals",
+ "title": "Signals",
+ "line": "What they look and sound like",
+ "columns": ["Signal", "What it sounds like", "Hear it on"],
+ "pages": [
+  {
+   "id": "signals/ft8",
+   "title": "FT8",
+   "line": "Musical tones, every 15 seconds",
+   "text": [
+    "Short musical tones that all start together, every 15 seconds. It's the busiest signal on most ham bands, day and night.",
+    "Two people swap callsigns, how well they hear each other and where they are. It takes about a minute and a half, and gets through when a voice can't.",
+    "The picture is 45 seconds of a busy band. Each bright stripe is one person sending.",
+    "Your ear can't read it, but the radio can. Open Digital modes, choose FT8 and wait. After each turn the callsigns appear: the names that hams use on the air. The first letters tell you the country.",
+    "Nothing appears? The radio's clock must be right to about a second. With Wi-Fi it sets itself.",
+    "FT4 is a faster sister, made for contests, when everybody calls everybody. It sounds nearly the same, but a new turn starts every 7.5 seconds. Look for it at 14.080 and 7.0475 MHz.",
+    "The example is one turn of FT8, with ten stations at once. Their callsigns are made up."
+   ],
+   "picture": "ft8.png",
+   "caption": "45 seconds, the newest on top",
+   "facts": [
+    {"name": "Where", "value": "14.074 MHz, 7.074 MHz"},
+    {"name": "Mode", "value": "USB, digital"},
+    {"name": "Width", "value": "50 Hz"}
+   ],
+   "hear": [
+    {"hz": 14074000, "mode": "usb-d", "note": "By day, from all over the world"},
+    {"hz": 7074000, "mode": "usb-d", "note": "After dark, and by day from nearer by"},
+    {"hz": 3573000, "mode": "usb-d", "note": "After dark"},
+    {"hz": 28074000, "mode": "usb-d", "note": "By day, when this band is open"}
+   ],
+   "open": "digital-modes",
+   "example": "ft8.flac",
+   "see": ["word:FT8", "word:CQ", "ham-radio/callsigns", "signals/js8-wspr"]
+  },
+  {
+   "id": "signals/morse",
+   "title": "Morse",
+   "line": "Short and long beeps",
+   "text": [
+    "Short and long beeps, all on one note. A short one is a dot, and a long one is a dash. Every letter has its own pattern.",
+    "Try 7.030 MHz first. By day try 14.100 MHz as well: beacons, stations that run by themselves, take turns there. Every 10 seconds the next one begins.",
+    "The picture is three seconds of Morse, seen from very near: the letters C and Q. Read it from the bottom up. C is long, short, long, short. Q is long, long, short, long.",
+    "CQ means: anybody, please answer. It's the call you'll hear most.",
+    "The big knob makes the note higher or lower. Turn it slowly until the beeps are loud and clear. The setting for Morse is called CW.",
+    "You don't have to know Morse. Stop on somebody who's sending, and a box on the main screen shows the words. The Morse app shows them too, under Chat. Under Learn the letters it teaches you to read them by ear.",
+    "In the example you hear CQ CQ DE N0CALL K. DE means from, N0CALL stands in for a callsign, and K means: go ahead."
+   ],
+   "picture": "morse.png",
+   "caption": "C and Q, read from the bottom up",
+   "facts": [
+    {"name": "Where", "value": "start of each ham band"},
+    {"name": "Mode", "value": "CW"},
+    {"name": "Width", "value": "about 100 Hz"}
+   ],
+   "hear": [
+    {"hz": 7030000, "mode": "cw", "note": "Hams. Best from the afternoon until morning"},
+    {"hz": 14100000, "mode": "cw", "note": "Beacons, one after another. Best by day"},
+    {"hz": 14030000, "mode": "cw", "note": "Hams, by day"},
+    {"hz": 3530000, "mode": "cw", "note": "Hams, after dark"}
+   ],
+   "open": "morse",
+   "example": "morse.flac",
+   "see": ["word:Morse", "word:CQ", "things-to-hear/beacons"]
+  },
+  {
+   "id": "signals/voice",
+   "title": "Voice",
+   "line": "A duck, until you tune it right",
+   "text": [
+    "A voice like a cartoon duck? You've found somebody, and you're just beside the right place.",
+    "Press FST, on top, until the short line under the frequency is at the second digit from the right. Now the steps are small. Turn the big knob slowly until it sounds like a person.",
+    "This way to send a voice is called SSB. It sends only half of the signal. So it goes far with little power, but you have to tune exactly.",
+    "The picture shows a voice in USB. There you tune to the left edge of the voice, and in LSB to the right edge.",
+    "Too squeaky? In USB, tune a little higher. In LSB, tune a little lower. Too deep? Turn the other way.",
+    "Hams use LSB below 10 MHz, except on 60m, and USB above it. Ships and aircraft on shortwave always use USB.",
+    "In the example a computer says \"Good evening from London.\" four times. First it's tuned right, then too squeaky, then too deep. The last one is the wrong half: turning doesn't help there. Press SSB to change over.",
+    "To practise, open the page Weather for pilots, under Things to hear, and press Hear it there. In Europe that voice never stops. Elsewhere it pauses, so come back a few minutes later."
+   ],
+   "picture": "voice.png",
+   "caption": "One sentence, said four times",
+   "facts": [
+    {"name": "Where", "value": "7.1 MHz, 14.2 MHz"},
+    {"name": "Mode", "value": "LSB or USB"},
+    {"name": "Width", "value": "up to 2.7 kHz"}
+   ],
+   "hear": [
+    {"hz": 7130000, "mode": "lsb", "regions": [1, 3], "note": "Hams, from the afternoon until morning"},
+    {"hz": 7200000, "mode": "lsb", "regions": [2], "note": "Hams, from the afternoon until morning"},
+    {"hz": 14200000, "mode": "usb", "note": "Hams, by day"}
+   ],
+   "open": "activity",
+   "example": "voice.flac",
+   "see": ["problems/not-clear", "things-to-hear/pilot-weather", "things-to-hear/ham-talk", "word:SSB"]
+  },
+  {
+   "id": "signals/am",
+   "title": "AM",
+   "line": "Radio stations: music, news and talk",
+   "text": [
+    "Radio stations on medium wave and shortwave send in AM. It's the easiest signal to tune: a little beside the right place, it still sounds good.",
+    "The picture shows how to know it. There's one bright line in the middle, called the carrier, and it never goes away. On both sides of it is the same sound, as in a mirror.",
+    "When nobody talks, the line stays. Then you hear silence where there was hiss before.",
+    "A whistle on top of the music? Then the radio is set to SSB, the way hams send voices. Press AM/FM.",
+    "On shortwave the sound swells and fades. The waves come back from the sky, and the sky is never still.",
+    "Aircraft near you use AM too, from 118 to 137 MHz. That's voices only, with silence in between.",
+    "The example is a made-up station: a small tune, and then a computer says \"This is a made up radio station.\""
+   ],
+   "picture": "am.png",
+   "caption": "A tune, then a voice",
+   "facts": [
+    {"name": "Medium", "value": "0.53 to 1.7 MHz"},
+    {"name": "Short", "value": "5.9 to 26 MHz"},
+    {"name": "Width", "value": "8 to 10 kHz"}
+   ],
+   "hear": [
+    {"hz": 6070000, "mode": "am", "regions": [1], "note": "Channel 292, Germany, day and night"},
+    {"hz": 9395000, "mode": "am", "regions": [2], "note": "WRMI, Florida, day and night"},
+    {"hz": 10000000, "mode": "am", "regions": [2], "note": "WWV, Colorado: a clock that speaks, day and night"},
+    {"hz": 4835000, "mode": "am", "regions": [3], "note": "Shortwave Australia, day and night"},
+    {"hz": 909000, "mode": "am", "regions": [1], "note": "BBC Radio 5 Live, after dark"},
+    {"hz": 594000, "mode": "am", "regions": [3], "note": "NHK, Tokyo, after dark"}
+   ],
+   "open": "broadcasts",
+   "example": "am.flac",
+   "see": ["things-to-hear/shortwave-stations", "the-bands/medium-wave", "word:Carrier"]
+  },
+  {
+   "id": "signals/fm",
+   "title": "FM",
+   "line": "No hiss while somebody talks",
+   "text": [
+    "Between two stations FM hisses loudly. Tune to a station and the hiss is gone. That's how you know it by ear.",
+    "Your local music stations use it, from 87.5 to 108 MHz. So do hams at 29.6 MHz, and CB radio in Europe.",
+    "The hiss comes back when a station gets weak. It doesn't fade slowly as in AM: soon after the first hiss it's gone.",
+    "Is the hiss tiring? Squelch keeps the radio silent until somebody talks. Press the volume knob until the screen says Squelch, and turn it up until the hiss just stops.",
+    "There are two kinds. Music stations take a lot of room, about 200 kHz. Hams and CB take about 10 kHz. The radio changes over by itself as you tune.",
+    "The picture is the narrow kind. The line begins, spreads out to both sides while the voice speaks, and ends.",
+    "In the example a computer says \"When I talk, the hiss goes away. When I stop, it comes back.\""
+   ],
+   "picture": "fm.png",
+   "caption": "Hiss, a voice, and hiss again",
+   "facts": [
+    {"name": "Music", "value": "87.5 to 108 MHz"},
+    {"name": "Hams", "value": "29.6 MHz"},
+    {"name": "Mode", "value": "FM or WFM"}
+   ],
+   "hear": [
+    {"hz": 100000000, "mode": "wfm", "note": "Music stations. Turn the knob to find those near you"},
+    {"hz": 29600000, "mode": "fm", "note": "Hams, by day. It's silent when the band is closed"},
+    {"hz": 27185000, "mode": "fm", "regions": [1], "note": "CB radio in Europe, channel 19"}
+   ],
+   "open": "broadcasts",
+   "example": "fm.flac",
+   "see": ["the-bands/fm-radio", "the-bands/cb", "word:Squelch"]
+  },
+  {
+   "id": "signals/rtty",
+   "title": "RTTY",
+   "line": "A fast warble between two notes",
+   "text": [
+    "A fast warble between two notes, with no pause. Each letter is its own short pattern of high and low.",
+    "Its name is radio teletype. This is how machines typed messages on paper, long before there were computers at home.",
+    "In the picture the two notes are two lines, side by side.",
+    "In Europe there's one that never stops. The German weather service sends the weather at sea at 10.1008 MHz, day and night: some of it in English, much of it in long rows of numbers.",
+    "Hams use RTTY mostly in contests, when everybody calls everybody, at the weekend. Then you hear dozens of them above 14.080 MHz. On other days there may be none.",
+    "In Digital modes choose RTTY. Ham is for hams, and Weather for the German station: its two notes are further apart, and a little faster.",
+    "The example says CQ CQ DE N0CALL N0CALL N0CALL K. In plain words: anybody, this is N0CALL, go ahead."
+   ],
+   "picture": "rtty.png",
+   "caption": "Two notes, two lines",
+   "facts": [
+    {"name": "Where", "value": "14.080 to 14.099 MHz"},
+    {"name": "Speed", "value": "60 words a minute"},
+    {"name": "Width", "value": "about 250 Hz"}
+   ],
+   "hear": [
+    {"hz": 10099300, "mode": "usb-d", "regions": [1], "note": "German weather service. Its own frequency is 10.1008 MHz"},
+    {"hz": 14083000, "mode": "usb-d", "note": "Hams, by day, mostly in contests"},
+    {"hz": 7045000, "mode": "usb-d", "regions": [1, 3], "note": "Hams, after dark, mostly in contests"},
+    {"hz": 7085000, "mode": "usb-d", "regions": [2], "note": "Hams, after dark, mostly in contests"}
+   ],
+   "open": "digital-modes",
+   "example": "rtty.flac",
+   "see": ["word:RTTY", "word:Contest", "signals/navtex"]
+  },
+  {
+   "id": "signals/psk31",
+   "title": "PSK31",
+   "line": "A thin whistle that shimmers",
+   "text": [
+    "A soft whistle that shimmers. It's very thin: more than twenty of them fit into the room that one voice takes.",
+    "Two people type to each other with it, about as fast as you can type. Each letter appears as it's sent.",
+    "In the picture there are three of them. Look at the bottom of each stripe: two thin lines, side by side. The sender is on, but nobody has typed a letter yet.",
+    "Try 14.070 MHz by day. If it's quiet there, come back at the weekend.",
+    "In Digital modes choose PSK31. Turn the big knob until the mark is on a whistle, and the words appear.",
+    "Peter Martinez, a ham in England, made it for people who like to chat live, letter by letter. He wrote about it in 1998.",
+    "In the example the loudest one sends CQ CQ de N0CALL N0CALL N0CALL pse k. The last part means: please go ahead."
+   ],
+   "picture": "psk31.png",
+   "caption": "Three people typing, 15 seconds",
+   "facts": [
+    {"name": "Where", "value": "14.070 MHz"},
+    {"name": "Speed", "value": "50 words a minute"},
+    {"name": "Width", "value": "60 Hz"}
+   ],
+   "hear": [
+    {"hz": 14070000, "mode": "usb-d", "note": "By day"},
+    {"hz": 7040000, "mode": "usb-d", "regions": [1], "note": "After dark"},
+    {"hz": 7070000, "mode": "usb-d", "regions": [2], "note": "After dark"},
+    {"hz": 7035000, "mode": "usb-d", "regions": [3], "note": "After dark"}
+   ],
+   "open": "digital-modes",
+   "example": "psk31.flac",
+   "see": ["word:PSK31", "signals/olivia"]
+  },
+  {
+   "id": "signals/sstv",
+   "title": "SSTV",
+   "line": "A picture sent as sound, line by line",
+   "text": [
+    "A picture, sent as sound. You hear a busy warble, with a short tick where each new line starts. High notes are bright, low notes are dark.",
+    "One picture takes from half a minute to two minutes. The radio draws it line by line while you listen.",
+    "Hams send photos, drawings and greetings. Most of them meet at 14.230 MHz, by day, in USB, one of the two ways to send a voice.",
+    "In Digital modes choose SSTV, and wait for the beginning of a picture. It starts with a whistle that tells the radio which kind of picture follows.",
+    "The name is short for slow scan television, but nothing in these pictures moves.",
+    "The space station sends pictures like this too, on some days of the year. That's near 145.8 MHz, which this radio can't receive.",
+    "The example is the start of a made-up picture. First come a few dark blue lines. Then the sound gets busier: that's a title in white letters. The end would come 100 seconds later."
+   ],
+   "picture": "sstv.png",
+   "caption": "The first 14 s of a picture",
+   "facts": [
+    {"name": "Where", "value": "14.230 MHz"},
+    {"name": "Mode", "value": "USB"},
+    {"name": "Time", "value": "36 s to 2 minutes"}
+   ],
+   "hear": [
+    {"hz": 14230000, "mode": "usb", "note": "By day. Often quiet for some minutes, so wait"},
+    {"hz": 7165000, "mode": "lsb", "regions": [1, 3], "note": "After dark"},
+    {"hz": 7171000, "mode": "lsb", "regions": [2], "note": "After dark"},
+    {"hz": 3735000, "mode": "lsb", "regions": [1, 3], "note": "In the evening"},
+    {"hz": 3845000, "mode": "lsb", "regions": [2], "note": "In the evening"}
+   ],
+   "open": "digital-modes",
+   "example": "sstv.flac",
+   "see": ["word:SSTV", "signals/weather-fax"]
+  },
+  {
+   "id": "signals/weather-fax",
+   "title": "Weather fax",
+   "line": "A steady scratching, twice a second",
+   "text": [
+    "A weather map for ships, sent as sound. You hear a steady scratching, twice a second. Each scratch is one line of the map.",
+    "In the picture, the bright stripe is white paper. Each thin line across is one line of the map. At the top they are thicker: there the map has writing.",
+    "Open Weather, choose Charts, and the radio draws the maps for you. One map takes ten minutes or more.",
+    "In Europe, listen to Northwood in England, 4.610 and 8.040 MHz, day and night. The German weather service has fixed hours, on 3.855, 7.880 and 13.8825 MHz.",
+    "Japan sends day and night on 3.6225, 7.795 and 13.9885 MHz.",
+    "In the Americas there are Boston, 9.110 MHz, and Point Reyes in California, 8.682 MHz, at fixed hours. In 2026 the American weather service asked sailors whether it should close these two stations. So one day they may be gone.",
+    "The radio tunes 1.5 kHz lower than these numbers, so that the sound is right.",
+    "The example is 14 seconds of a made-up map."
+   ],
+   "picture": "weather-fax.png",
+   "caption": "14 seconds: 28 lines of a map",
+   "facts": [
+    {"name": "Where", "value": "2 to 23 MHz"},
+    {"name": "Mode", "value": "USB"},
+    {"name": "Speed", "value": "120 lines a minute"}
+   ],
+   "hear": [
+    {"hz": 8038500, "mode": "usb-d", "regions": [1], "note": "Northwood, by day. Its own frequency is 8.040 MHz"},
+    {"hz": 4608500, "mode": "usb-d", "regions": [1], "note": "Northwood, after dark. Its own frequency is 4.610 MHz"},
+    {"hz": 7878500, "mode": "usb-d", "regions": [1], "note": "Germany, at fixed hours. Its own frequency is 7.880 MHz"},
+    {"hz": 9108500, "mode": "usb-d", "regions": [2], "note": "Boston, at fixed hours. Its own frequency is 9.110 MHz"},
+    {"hz": 8680500, "mode": "usb-d", "regions": [2], "note": "Point Reyes, at fixed hours. Its own frequency is 8.682 MHz"},
+    {"hz": 7793500, "mode": "usb-d", "regions": [3], "note": "Japan, day and night. Its own frequency is 7.795 MHz"}
+   ],
+   "open": "weather",
+   "example": "weather-fax.flac",
+   "see": ["things-to-hear/ships", "word:WeFax", "signals/navtex"]
+  },
+  {
+   "id": "signals/navtex",
+   "title": "NavTex",
+   "line": "Chirping, with news for ships",
+   "text": [
+    "Fast chirping, like RTTY but quicker. It's plain text for ships: storm warnings, things adrift in the sea, lights that have gone out.",
+    "Coasts all over the world use the same place, 518 kHz, and there it's in English. The radio tunes 1 kHz lower, so that the sound is right. They take turns. Each station has ten minutes, every four hours.",
+    "So if it's silent, come back a little later. After dark you hear more of them, from further away.",
+    "Open Weather and choose Ship warnings. The radio prints the text for you.",
+    "Each letter is sent twice, about a quarter of a second apart. If a crackle hits the first one, the second one is still good.",
+    "On 490 kHz some countries send the same kind of news in their own language.",
+    "The example is made up. It says: MADE UP MESSAGE FOR THE FIELD GUIDE, WIND WEST 5, SEA CALM, RAIN. Real ones also start with ZCZC and end with NNNN."
+   ],
+   "picture": "navtex.png",
+   "caption": "15 seconds of a message",
+   "facts": [
+    {"name": "Where", "value": "518 kHz, 490 kHz"},
+    {"name": "Mode", "value": "USB"},
+    {"name": "Turn", "value": "10 min every 4 hours"}
+   ],
+   "hear": [
+    {"hz": 517000, "mode": "usb-d", "note": "Best after dark. The stations' own frequency is 518 kHz"},
+    {"hz": 489000, "mode": "usb-d", "note": "In local languages. Their own frequency is 490 kHz"}
+   ],
+   "open": "weather",
+   "example": "navtex.flac",
+   "see": ["things-to-hear/ships", "word:NavTex", "signals/rtty"]
+  },
+  {
+   "id": "signals/js8-wspr",
+   "title": "JS8 and WSPR",
+   "line": "Quiet tones, for chats and for tests",
+   "text": [
+    "Two relatives of FT8. Both are made for signals so weak that you hardly hear them.",
+    "JS8 is for chatting. People write whole sentences, and these go out in pieces of 15 seconds. It sounds just like FT8, so go by the place: 14.078 MHz by day, 7.078 MHz after dark.",
+    "WSPR is for testing, and you say it like whisper. A small sender gives its callsign, its place and its power, and that takes nearly two minutes. Then it's silent for a while, and starts again.",
+    "Stations all over the world write down which ones they hear. So everybody can see how far the waves go today.",
+    "To the ear, WSPR is one faint, steady note. It moves between four notes, but they're so close together that you can't hear a step.",
+    "The picture shows it better: two minutes, with nine stations. Each one is a thin, wavy line.",
+    "Digital modes reads both. The example is 12 seconds of WSPR, from the picture."
+   ],
+   "picture": "wspr.png",
+   "caption": "Two minutes, nine stations",
+   "facts": [
+    {"name": "JS8", "value": "14.078, 7.078 MHz"},
+    {"name": "WSPR", "value": "14.0956, 7.0386 MHz"},
+    {"name": "Width", "value": "50 Hz and 6 Hz"}
+   ],
+   "hear": [
+    {"hz": 14095600, "mode": "usb-d", "note": "WSPR, by day"},
+    {"hz": 7038600, "mode": "usb-d", "note": "WSPR, after dark"},
+    {"hz": 14078000, "mode": "usb-d", "note": "JS8, by day"},
+    {"hz": 7078000, "mode": "usb-d", "note": "JS8, after dark"}
+   ],
+   "open": "digital-modes",
+   "example": "wspr.flac",
+   "see": ["word:JS8", "word:WSPR", "signals/ft8"]
+  },
+  {
+   "id": "signals/olivia",
+   "title": "Olivia",
+   "line": "Soft notes that bubble up and down",
+   "text": [
+    "Soft notes that bubble up and down without a pause, like water in a pipe. It's a typed chat, like PSK31, but slower and much tougher.",
+    "You can still read it when you hardly hear it. That works because three letters are spread over 64 notes, about two seconds long. If a crackle hides some notes, the rest are enough.",
+    "It has more than one kind. The numbers tell you which: 8/250 means eight notes that share 250 Hz. In the picture and the example it's this one.",
+    "In Digital modes choose Olivia. The numbers must be the same as those of the sender, or you get no text.",
+    "It isn't there every day. Try 14.0715 and 14.106 MHz when the sun is up.",
+    "Pawel Jalocha, a ham from Poland, made it and named it after his daughter.",
+    "The example starts with CQ CQ DE N0CALL."
+   ],
+   "picture": "olivia.png",
+   "caption": "Eight notes in 250 Hz",
+   "facts": [
+    {"name": "Where", "value": "14.0715, 14.106 MHz"},
+    {"name": "Speed", "value": "88 letters a minute"},
+    {"name": "Width", "value": "250 Hz and more"}
+   ],
+   "hear": [
+    {"hz": 14071500, "mode": "usb-d", "note": "By day, not every day"},
+    {"hz": 14106000, "mode": "usb-d", "note": "By day, the wider kinds"},
+    {"hz": 7071500, "mode": "usb-d", "regions": [1, 3], "note": "After dark"},
+    {"hz": 7038500, "mode": "usb-d", "regions": [2], "note": "After dark"}
+   ],
+   "open": "digital-modes",
+   "example": "olivia.flac",
+   "see": ["word:Olivia", "signals/psk31"]
+  },
+  {
+   "id": "signals/hfdl",
+   "title": "HFDL",
+   "line": "Short bursts of rushing noise",
+   "text": [
+    "Short bursts of rushing noise, each about two seconds long, with a tiny whistle at the start. These are aircraft far out over the sea, and stations on the ground that answer them.",
+    "An aircraft tells where it is, from places that its usual radio doesn't reach. The messages go to airlines and to air traffic control.",
+    "There are 16 ground stations, from Iceland to New Zealand. At most hours one of them is within reach. Try near 9 MHz first. If it's quiet, try near 6 MHz at night and near 11 or 13 MHz by day.",
+    "In Digital modes choose HFDL. You get a list of the aircraft, with how far away they are.",
+    "Tune exactly: 20 Hz beside the right place is already too much. The two arrows marked BAND take you from one frequency of a station to the next.",
+    "The example is five bursts from ground stations. The second is weaker, as if from further away."
+   ],
+   "picture": "hfdl.png",
+   "caption": "Five bursts in 15 seconds",
+   "facts": [
+    {"name": "Where", "value": "2.9 to 22 MHz"},
+    {"name": "Mode", "value": "USB"},
+    {"name": "Width", "value": "about 2.4 kHz"}
+   ],
+   "hear": [
+    {"hz": 8942000, "mode": "usb-d", "regions": [1], "note": "Shannon, Ireland"},
+    {"hz": 8948000, "mode": "usb-d", "regions": [1], "note": "Canary Islands, Spain"},
+    {"hz": 8912000, "mode": "usb-d", "regions": [2], "note": "New York and Hawaii"},
+    {"hz": 8927000, "mode": "usb-d", "regions": [2, 3], "note": "San Francisco, Alaska and Guam"},
+    {"hz": 8921000, "mode": "usb-d", "regions": [3], "note": "Auckland, New Zealand"}
+   ],
+   "open": "digital-modes",
+   "example": "hfdl.flac",
+   "see": ["things-to-hear/ocean-flights", "word:HFDL"]
+  },
+  {
+   "id": "signals/wide-noises",
+   "title": "Wide noises",
+   "line": "A rough buzz over many stations",
+   "text": [
+    "A rough buzz over a wide piece of the band, with a sharp edge on each side. It starts and stops all at once. Most likely that's a radar.",
+    "It looks for aircraft and ships far beyond the horizon. The waves go up to the sky and come down again far away. Russia, China, Iran, Britain, Australia and the USA are known to run them.",
+    "The buzz is a note that races across the band over and over, often 10 to 60 times a second. The widest ones cover 160 kHz.",
+    "No button takes it out. Wait a little, or go to another band.",
+    "Is the buzz everywhere, loudest at low frequencies, and on all day? Then it comes from something electrical near you. The app Noise finder helps you to find it.",
+    "A steady rush, 10 kHz wide, among the radio stations is DRM: digital radio. It isn't a fault, but this radio can't play it.",
+    "In the example you hear hiss, then a radar for ten seconds, then hiss again. The picture shows it between two thin signals."
+   ],
+   "picture": "wide-noises.png",
+   "caption": "A radar, 20 kHz wide",
+   "facts": [
+    {"name": "Where", "value": "mostly 7 to 28 MHz"},
+    {"name": "Width", "value": "10 to 160 kHz"},
+    {"name": "Sweeps", "value": "10 to 60 a second"}
+   ],
+   "open": "noise-finder",
+   "example": "wide-noises.flac",
+   "see": ["problems/noise-kinds", "problems/noise", "signals/steady-lines", "word:Noise"]
+  },
+  {
+   "id": "signals/steady-lines",
+   "title": "Steady lines",
+   "line": "Whistles with nobody behind them",
+   "text": [
+    "A thin line that never moves, and a whistle that never changes. Mostly nobody is sending there. Something makes it by accident.",
+    "To find out, take the antenna off. If the line stays, the radio makes it itself. That's called a birdie, and every radio has some. The Birdies app finds them, so that you don't take them for stations.",
+    "If the line goes away with the antenna, it comes from outside. Often it's a charger, a lamp or a screen in the house.",
+    "Such a line looks fuzzy and sounds rough. It slowly wanders, and there are more of them, at even steps of 10 to 200 kHz. Switch things off one at a time until it stops.",
+    "Some steady lines are real. A radio station between two songs, or a ham who is tuning up, looks the same for a moment.",
+    "Does a whistle spoil a voice? Press DFN and turn on Notch. It takes one note out.",
+    "The example has both kinds: a clean whistle that stays, and a rough one that wanders."
+   ],
+   "picture": "steady-lines.png",
+   "caption": "Left: a birdie. Right: a charger",
+   "facts": [
+    {"name": "Birdie", "value": "thin, never moves"},
+    {"name": "Charger", "value": "fuzzy, wanders"},
+    {"name": "Test", "value": "take the antenna off"}
+   ],
+   "open": "birdies",
+   "example": "steady-lines.flac",
+   "see": ["problems/noise-kinds", "word:Birdie", "word:Notch", "signals/wide-noises"]
+  }
+ ]
+}

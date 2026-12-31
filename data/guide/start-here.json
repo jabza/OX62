@@ -1,0 +1,130 @@
+{
+ "id": "start-here",
+ "title": "Start here",
+ "line": "Your radio, and your first evening with it",
+ "pages": [
+  {
+   "id": "start-here/this-radio",
+   "title": "What this radio hears",
+   "line": "Music, ships, aircraft, people talking",
+   "text": [
+    "This box is a receiver and a sender in one. You can start by listening. Sending needs a licence.",
+    "To read on, turn the outer ring of the double knob, at the bottom left. Next page takes you to the next one.",
+    "Every station has its own place, called its frequency. That's a number in megahertz, or MHz for short. Turn the big knob, and you move from one place to the next.",
+    "The picture shows who is where. At the bottom are AM radio stations. Above them is shortwave, where a station can reach you from another continent. Ships are here too, and hams: people who talk to each other by radio as a hobby.",
+    "Higher up are the FM stations you may know from a car or a kitchen radio. Above those, pilots and airports talk to each other.",
+    "The radio can't hear the striped part, or anything above 137 MHz. Digital radio (DAB) is higher than that.",
+    "It listens to one place at a time. The screen shows you which other signals are close by."
+   ],
+   "picture": "what-it-hears.png",
+   "caption": "Who is where, in MHz",
+   "facts": [
+    {"name": "Hears", "value": "0.1 to 55 MHz"},
+    {"name": "Also", "value": "87.5 to 137 MHz"},
+    {"name": "Sends", "value": "ham bands, up to 8 W"}
+   ],
+   "open": "explore"
+  },
+  {
+   "id": "start-here/the-screen",
+   "title": "What the screen shows",
+   "line": "Hills are signals. The line is where you are",
+   "text": [
+    "Look at the middle first. Each hill (1) is a signal. A higher hill is a stronger signal.",
+    "The thick line shows where you are listening. Turn the big knob until a signal is at the line.",
+    "Below the hills is the waterfall (2). It shows the same signals over time. The newest moment is at the top, and older ones move down. A signal that stays on draws a long stripe. Short calls leave short marks.",
+    "The coloured strip (3) says what is usually sent where. CW is Morse code, DIG is messages between computers, and SSB is voices.",
+    "4 is the frequency, your place on the radio, in megahertz (MHz). To its left is the name of the station, if the radio knows it.",
+    "5 is the signal meter. It shows how strong the signal at the line is.",
+    "6 shows how the radio is set. An icon is dim when its part is off.",
+    "7 is the battery and the clock.",
+    "8 says what the volume knob and the double knob change now.",
+    "9 says what the five buttons under the screen do now. That changes, so look here first."
+   ],
+   "picture": "the-screen.png",
+   "caption": "The main screen in nine parts",
+   "see": ["start-here/knobs"]
+  },
+  {
+   "id": "start-here/knobs",
+   "title": "Knobs and buttons",
+   "line": "One knob to tune, one for how loud",
+   "text": [
+    "1, the big knob, tunes: it takes you to another frequency, the place where a station sends. The button FST, on top, changes how far each click goes. The short line under the frequency shows which digit turns.",
+    "2 is the volume. Press it, and it sets something else. Press again until the screen says Volume.",
+    "3, the double knob, has two rings. The outer one chooses, the inner one changes. A press opens what you chose, and often the middle button does too.",
+    "The five buttons (4) do what the screen says above them. The six buttons (5) change those five. GEN brings back the main screen, and APP opens the apps. Hold APP, and the app that suits where you're tuned opens.",
+    "On top (6) are two arrows marked BAND. They jump from band to band, each a part of the radio with one kind of user. AM/FM, CW and SSB choose how the radio turns a signal into sound. It mostly picks that by itself.",
+    "Some buttons make the radio send: PTT, the button for talking, the messages under MSG, and ATU when held down. To only listen, press APP and turn on RX only, the last of the five. RX means receive.",
+    "POWER switches the radio on. Hold it for a second to switch off."
+   ],
+   "picture": "the-front.png",
+   "caption": "The front. The top is at 6"
+  },
+  {
+   "id": "start-here/antenna",
+   "title": "A wire to listen with",
+   "line": "5 to 10 metres of it is a good start",
+   "text": [
+    "Without an antenna you hear almost nothing, and there may be none in the box. 5 to 10 m (16 to 33 feet) of thin wire is enough to begin with.",
+    "The antenna goes in the round socket ANT on the left side. Push the plug on, then turn it until it locks. For a plain wire, buy a BNC plug with two screws. The wire goes on the screw for the middle pin. A second wire on the other screw, lying on the floor, often helps.",
+    "Take the long wire out of a window and hang it up high, away from the house. Lamps, chargers and televisions make radio noise. It works indoors too, but you hear more of that noise.",
+    "For FM radio and aircraft use a shorter wire, about 75 cm (30 inches) long and upright.",
+    "Stay far away from power lines. A wire that touches one can kill you. If the wire falls towards one, let go. If it touches one, stay away, keep others away, and call the electricity company.",
+    "Unplug the antenna and the charger before a thunderstorm comes, never during one.",
+    "This wire is for listening. For sending, read the chapter Antennas first."
+   ],
+   "picture": "a-first-wire.png",
+   "caption": "Outside and high up is best",
+   "see": ["antennas/safe", "antennas/first-wire", "problems/noise"]
+  },
+  {
+   "id": "start-here/first-evening",
+   "title": "Your first evening",
+   "line": "Five things to try, the easiest one first",
+   "text": [
+    "To come back to this page, open the Field guide again and press Carry on.",
+    "1. A local FM station. Press the right arrow on top until the number is between 87.5 and 108. Then turn the big knob slowly. If you hear music, the radio and the antenna work.",
+    "2. A station from far away, after dark. Press APP and choose Broadcasts. Press List until it says Global. A filled dot means that the station is on now. Choose one with the outer ring of the double knob, then press that knob. Some will be too weak, so try a few.",
+    "3. Hams talking. Hams are people with radio as a hobby. Press Hear it below. Then turn the big knob slowly up and down from there. They sound like ducks? Read I can't understand them, under Problems.",
+    "4. Messages between computers. Open the app Digital modes and choose FT8. Press an arrow on top until the screen says 40m. It sounds like a few whistles. Every 15 seconds the radio turns them into names of stations and their countries. The clock must be right: with Wi-Fi the radio sets it by itself.",
+    "5. What next? Press APP, then Apps for the second page, and open Explore. It suggests things to hear now, from where you are."
+   ],
+   "hear": [
+    {"hz": 7150000, "mode": "lsb", "note": "Hams talking on 40m"}
+   ],
+   "open": "broadcasts",
+   "see": ["problems/not-clear", "start-here/antenna", "problems/no-sound"]
+  },
+  {
+   "id": "start-here/handy",
+   "title": "Four handy things",
+   "line": "Hear it again, save it, charge it, go online",
+   "text": [
+    "1. Missed something? The radio always keeps the last minute. On the main screen, press the double knob to open Playback. Skip back jumps back 10 seconds, and Back to live brings you to now. Press the knob again to close it.",
+    "While you listen back on the radio's own speaker, you miss what is said now.",
+    "2. Found something good? Press GEN, then Memory. The radio saves the frequency. You find it again in the app Memories.",
+    "3. Charge the radio with the charger that came with it. A full charge takes about 7 hours. The time left is at the top right of the main screen. The charger can make radio noise, so for weak stations run the radio on its battery.",
+    "4. Wi-Fi is worth a minute. It keeps the clock right, and brings you the weather, the aircraft around you and new versions. Press APP, open Settings, press Connect, and choose Wi-Fi.",
+    "Nearly everything else works without Wi-Fi, this guide too."
+   ],
+   "open": "memories",
+   "see": ["start-here/knobs", "problems/noise", "word:Playback"]
+  },
+  {
+   "id": "start-here/licence",
+   "title": "Listening and the law",
+   "line": "Sending needs a licence, listening rarely",
+   "text": [
+    "In most countries you may listen to radio stations and to hams, the people who talk by radio as a hobby. You need no licence for that.",
+    "Messages meant for somebody else are different, and the rules are not the same everywhere. In the USA you may listen to aircraft and ships. In the UK and in Germany you may not. If you do hear such a message, don't pass it on.",
+    "In a few countries, such as Ireland, you need a licence just to own a radio that can send.",
+    "Sending with this radio needs a licence from your own country. For the ham bands you usually pass an exam first, and then you get a callsign, your name on the air. The chapter Ham radio tells you how.",
+    "The radio doesn't know which licence you have. The part where it can send is wider than some countries allow, so knowing your limits is up to you.",
+    "If you only listen, turn on RX only: press APP, and it's the last of the five buttons. Then a button pressed by mistake sends nothing.",
+    "This page is a short summary. Look up the rules of your own country."
+   ],
+   "see": ["ham-radio/licence", "ham-radio/what-it-is"]
+  }
+ ]
+}

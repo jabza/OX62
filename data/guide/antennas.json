@@ -1,0 +1,154 @@
+{
+ "id": "antennas",
+ "title": "Antennas",
+ "line": "A wire that works, and what SWR means",
+ "pages": [
+  {
+   "id": "antennas/what-it-does",
+   "title": "What an antenna does",
+   "line": "A wire that catches radio waves",
+   "text": [
+    "Take the antenna off while you listen. The hills on the screen sink, and most stations are gone.",
+    "An antenna is a piece of metal, often just a wire. Radio waves that pass it make a tiny current in it, and the radio turns that into sound. When you send, it works the other way round.",
+    "The antenna goes in the round socket ANT on the left side. Push the plug on, then turn it until it locks.",
+    "A band is named after the length of its waves. On the 20m band, one wave is about 20 metres long. A wire of half that length works best there.",
+    "For listening, the length matters much less. Below about 10 MHz the noise in the air is louder than the radio's own, so a short wire often hears just as well.",
+    "For sending, it matters a lot. A wire of the wrong length gives part of your power back to the radio: see SWR and the tuner.",
+    "Outside is better than inside, and high is usually better than low. Keep the antenna away from chargers and LED lamps: many of them make radio noise."
+   ],
+   "picture": "ant-wave.png",
+   "caption": "Half a wave fits on the wire",
+   "facts": [
+    {"name": "Wave", "value": "300 / MHz, in metres"},
+    {"name": "Half", "value": "10 m on the 20m band"},
+    {"name": "Socket", "value": "BNC, 50 ohm"}
+   ],
+   "see": ["antennas/first-wire", "antennas/swr", "word:Wavelength", "word:Noise"]
+  },
+  {
+   "id": "antennas/first-wire",
+   "title": "A first dipole",
+   "line": "Two equal wires, and a cable in the middle",
+   "text": [
+    "Two wires of 5 metres, a cable and some string: that's a dipole for the 20m band. It's the simplest good antenna.",
+    "Hang it between two trees, or put the middle on a pole and let both ends slope down. The cable goes from the middle down to the radio.",
+    "The cable is coax: a wire inside a tube of metal braid. Join the inner wire to one half of the dipole, and the braid to the other half.",
+    "How long? Divide 143 by the frequency in MHz, and you have the whole length in metres. The cheat sheet Wire lengths has it for you.",
+    "That's only a start, because height, trees and the coating on the wire change it. So cut both halves a little too long. Look for the best spot with Antenna check, and shorten both by the same bit until it's where you want it.",
+    "Antenna check sends about 1 watt after you press Start, so you need a licence for it. Only listening? Then the exact length hardly matters.",
+    "Tie the ends with string, never with wire. When you send, the ends carry the highest voltage. Keep them out of reach."
+   ],
+   "picture": "ant-dipole.png",
+   "caption": "A dipole for the 20m band",
+   "facts": [
+    {"name": "Length", "value": "143 / MHz, in metres"},
+    {"name": "On 20m", "value": "2 × 5 m"},
+    {"name": "On 40m", "value": "2 × 10 m"}
+   ],
+   "open": "antenna-check",
+   "see": ["antennas/height", "antennas/swr", "antennas/safe", "word:Dipole", "word:Coax"]
+  },
+  {
+   "id": "antennas/small",
+   "title": "Small antennas",
+   "line": "Easy to carry, and what that costs",
+   "text": [
+    "A whip is an upright rod. It's easy to carry, but it's only half an antenna. The other half is a wire on the ground.",
+    "Join that wire to the outer metal of the antenna plug, and lay it on the grass. A quarter of a wave is a good length. Such a wire is called a radial, and a few are better than one.",
+    "What does small cost? Power. Part of what you send becomes heat, and more of it on the lower bands. In tests with short antennas on cars, at best 15 of every 100 watts went out on 40m, and 5 on 80m. For listening, that matters far less.",
+    "A wire fed at its end needs only one tree. With the tuner it covers many bands. It wants a wire on the ground too, and it often picks up more noise from the house.",
+    "A dipole for one band weighs little and wastes little. One light pole under the middle is enough.",
+    "A small loop fits on a table. You tune it again each time you move. When you send, even a few watts can put more than a thousand volts on it."
+   ],
+   "picture": "ant-small.png",
+   "caption": "The whip's other half: a wire",
+   "facts": [
+    {"name": "Radial", "value": "¼ wave of wire"},
+    {"name": "On 20m", "value": "5 m"},
+    {"name": "On 40m", "value": "10 m"}
+   ],
+   "see": ["antennas/earth", "ham-radio/low-power", "word:Whip", "word:Radial"]
+  },
+  {
+   "id": "antennas/earth",
+   "title": "What earth is for",
+   "line": "Three jobs that are easy to mix up",
+   "text": [
+    "If you only listen, you need no earth. A second wire on the floor, joined to the outer metal of the antenna plug, often helps.",
+    "Earth, or ground, is the soil under your feet. Radio books tell you to connect to it, for three different reasons.",
+    "1. The other half of an antenna. A whip, or a wire fed at its end, needs something to push against when you send. A few wires lying on the ground do that well. A metal rod in the soil helps only a little. A dipole has both halves already.",
+    "2. The electricity in your house. The earth pin of a plug keeps you safe if something breaks inside a machine. Never take it off, and never use it as part of an antenna.",
+    "3. Lightning. Large antennas that stay up all year have a thick wire into the soil outside the house. That's work for an expert. Your part is to unplug the antenna and the charger before a storm comes.",
+    "Never use a gas pipe. And ask an electrician before you join your radio or a rod in the garden to the pipes or the wiring of a house. In some houses a fault in the street can make them dangerous."
+   ],
+   "see": ["antennas/small", "antennas/safe", "word:Earth", "word:Radial"]
+  },
+  {
+   "id": "antennas/height",
+   "title": "Height and direction",
+   "line": "High for far away, low for nearby",
+   "text": [
+    "Hang the same wire higher, and you hear other stations with it. High up in the air there's a layer that bends radio waves back down to us. The antenna's height decides how they get there.",
+    "At half a wave high or more, most of the signal leaves low, towards the horizon. It comes back down far away.",
+    "At a quarter of a wave high or less, most of it goes almost straight up. It comes back down close by, up to about 650 km away. So a low wire isn't wrong. It's for another job: your own country, on 40m and 80m.",
+    "10 metres up is high on the 20m band, and low on 40m. If you can't go high, the higher bands are easier.",
+    "Which way? A dipole is strongest to both sides of the wire, and weakest off its ends. A wire that runs from north to south is best to the east and west. When it hangs low, there's hardly any difference. A whip is the same all round.",
+    "Only one high point? Hang the middle of the dipole there. The middle does most of the work."
+   ],
+   "picture": "ant-height.png",
+   "caption": "The sky sends the waves back",
+   "facts": [
+    {"name": "10 m up", "value": "high on 20m"},
+    {"name": "Also", "value": "low on 40m"}
+   ],
+   "see": ["antennas/first-wire", "word:Ionosphere", "word:Skip", "word:Dipole"]
+  },
+  {
+   "id": "antennas/swr",
+   "title": "SWR and the tuner",
+   "line": "How well your antenna fits the radio",
+   "text": [
+    "This page is about sending. For listening, the fit hardly matters.",
+    "SWR is a number for how well the antenna fits the radio. 1 is perfect. When the fit is bad, part of your power comes back instead of going out.",
+    "Up to 2 is good. Between 2 and 4 the tuner can help. Above 4, look for a fault or a wrong length.",
+    "Where is the best spot? Antenna check shows it. It sends about 1 watt after you press Start, so you need a licence for it. Is the spot too low in frequency? Then the wire is too long. Too high? Then it's too short.",
+    "The tuner is the ATU button. A press turns it on, and holding it makes it search. After that the radio sees a good fit, but the antenna is still the same. Power can be lost in it and in the cable.",
+    "If the fit is bad, the radio lowers its power by itself.",
+    "A good SWR doesn't prove that an antenna is good. A box that turns all your power into heat has a perfect SWR, and nobody hears it.",
+    "Press Keep in Antenna check while all is well. If something breaks later, you see what changed."
+   ],
+   "picture": "ant-swr.png",
+   "caption": "The lowest point is the best",
+   "facts": [
+    {"name": "SWR 1.5", "value": "4% comes back"},
+    {"name": "SWR 2", "value": "11% comes back"},
+    {"name": "SWR 3", "value": "25% comes back"}
+   ],
+   "open": "antenna-check",
+   "see": ["antennas/first-wire", "word:SWR", "word:ATU", "word:Dummy load"]
+  },
+  {
+   "id": "antennas/safe",
+   "title": "Staying safe",
+   "line": "Power lines, lightning, falls, burns, heat",
+   "text": [
+    "Power lines kill. Never put up an antenna, a pole or a ladder where it could touch one, even when it falls. Stay away at least twice the height of your pole.",
+    "If it falls towards a line, let go. If it touches one, stay away, keep others away, and call the electricity company.",
+    "Thunder: if you can hear it, lightning can hit where you are. Go indoors, and wait until 30 minutes after the last thunder. Unplug the antenna and the charger before a storm comes, never during one.",
+    "Falling: never climb alone, and stay on the ground if you can. A string thrown over a branch can pull up a wire.",
+    "Sending: don't touch an antenna while it sends. A few watts are enough to burn your skin. Make sure that no person and no animal can reach it.",
+    "Heat: sending for long, as with FT8, makes the radio very hot. Use 5 watts or less, and give it breaks and air.",
+    "Static: wind with dust, snow or rain can charge a long wire. Before you plug it in, touch the plug to some metal that's connected to the ground.",
+    "Strings and wires are hard to see. Put them where nobody walks into them."
+   ],
+   "picture": "ant-safe.png",
+   "caption": "Twice the pole's height, or more",
+   "facts": [
+    {"name": "Lines", "value": "2 × your pole's height"},
+    {"name": "Thunder", "value": "wait 30 minutes"},
+    {"name": "Sending", "value": "nobody touches it"}
+   ],
+   "see": ["antennas/first-wire", "word:Static", "word:Earth"]
+  }
+ ]
+}

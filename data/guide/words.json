@@ -1,0 +1,925 @@
+{
+ "words": [
+  {
+   "word": "44",
+   "short": "A greeting among hams who go out to parks",
+   "long": "Two hams say it when one of them is in a nature area for WWFF. That programme also asks for 44 contacts from one area.",
+   "see": ["word:WWFF", "word:73"]
+  },
+  {
+   "word": "59",
+   "short": "I hear you perfectly, and you're strong",
+   "long": "It's said as five nine. The 5 means that every word is clear, and the 9 is the strength on the signal meter. In contests everybody says it, even when it isn't true.",
+   "see": ["word:RST", "word:S unit"]
+  },
+  {
+   "word": "73",
+   "short": "Best wishes, at the end of a contact",
+   "long": "Hams say it as seventy-three, or send it in Morse. It has meant this since the days of the telegraph.",
+   "see": ["word:44", "ham-radio/first-contact"]
+  },
+  {
+   "word": "599",
+   "short": "The best report in Morse",
+   "long": "The first 5 means perfectly clear, the 9 is very strong, and the last 9 is a perfect tone. You often hear it as 5NN, because N is quicker to send than 9.",
+   "see": ["word:RST", "word:59"]
+  },
+  {
+   "word": "Activator",
+   "short": "A ham who sends from a hill or a park",
+   "long": "Others stay at home and try to reach the activator, to collect that place. They are called hunters or chasers. The Activity app shows who is out right now.",
+   "see": ["ham-radio/hills-and-parks"]
+  },
+  {
+   "word": "ADIF",
+   "short": "A file that carries a log from one program to another",
+   "long": "Nearly every logging program and website can read it. The radio can save your contacts as an ADIF file, and read one too, on its web page.",
+   "see": ["word:Log", "ham-radio/logging"]
+  },
+  {
+   "word": "AGC",
+   "short": "Makes loud and quiet signals about equally loud",
+   "long": "It stands for automatic gain control. Without it, a strong station would hurt your ears and a weak one would be lost. Slow is pleasant for voices, and fast suits Morse.",
+   "see": ["word:RF gain"]
+  },
+  {
+   "word": "Airband",
+   "short": "Where aircraft and airports talk",
+   "long": "It runs from 118 to 137 MHz, and it uses AM. The radio can only listen there. In some countries listening to it is not allowed, so look up your own rules.",
+   "see": ["word:AM", "the-bands/airband"]
+  },
+  {
+   "word": "AM",
+   "short": "The way medium wave, shortwave and aircraft talk",
+   "long": "The voice makes a steady signal stronger and weaker. It's simple and sounds full, but it takes more power and more room than SSB.",
+   "see": ["word:Carrier", "word:SSB", "word:FM"]
+  },
+  {
+   "word": "Antenna",
+   "short": "A piece of metal that catches or sends radio waves",
+   "long": "It can be a rod, a wire or a loop. Without one the radio hears next to nothing. Outside and high up is best.",
+   "see": ["antennas/what-it-does", "word:Dipole", "word:Whip"]
+  },
+  {
+   "word": "ATIS",
+   "short": "Airport news for pilots, read out in a loop",
+   "long": "It gives the weather and the runway in use, and it gets a new letter each time something changes: Information Kilo, for example. You can hear it when you're near a large airport.",
+   "see": ["things-to-hear/nearby-aircraft", "word:Airband", "word:Volmet"]
+  },
+  {
+   "word": "ATT",
+   "short": "Turns down very strong signals",
+   "long": "It's the attenuator, on the GEN button. Turn it on when strong stations nearby spoil the sound. It's the opposite of PRE.",
+   "see": ["word:PRE"]
+  },
+  {
+   "word": "ATU",
+   "short": "Makes the radio accept an antenna that doesn't fit",
+   "long": "It's the antenna tuner. A press on the ATU button turns it on, and holding the button makes it search, which sends a signal. It doesn't make the antenna itself any better.",
+   "see": ["antennas/swr", "word:SWR"]
+  },
+  {
+   "word": "Band",
+   "short": "A part of the radio spectrum with one kind of use",
+   "long": "Bands are often named after the length of their waves. 20m is the ham band at 14 MHz, and 49m is a band for broadcasting.",
+   "see": ["word:Wavelength", "word:Band plan"]
+  },
+  {
+   "word": "Band plan",
+   "short": "Who does what in which part of a band",
+   "long": "Morse is usually at the bottom, digital modes come next, and voices are at the top. Plans differ between parts of the world. The coloured strip on the main screen shows the one for you.",
+   "see": ["word:Band", "word:ITU region"]
+  },
+  {
+   "word": "Beacon",
+   "short": "A small station that only shows a band is open",
+   "long": "It sends its callsign again and again. If you hear it, waves are getting from there to you. The Bands app listens for 18 of them around the world.",
+   "see": ["things-to-hear/beacons", "word:Propagation"]
+  },
+  {
+   "word": "Birdie",
+   "short": "A false signal that the radio makes itself",
+   "long": "It's a thin line that stays, even with no antenna. Every radio has some. The Birdies app finds them, so that you don't take them for stations.",
+   "see": ["word:Carrier"]
+  },
+  {
+   "word": "Break-in",
+   "short": "How soon you hear again after a dot or a dash",
+   "long": "While you send Morse, the radio can't listen. With a short break-in time, you hear the other station between your words, or even between your signs.",
+   "see": ["word:CW", "word:Key"]
+  },
+  {
+   "word": "Callsign",
+   "short": "A station's own name on the air",
+   "long": "No two are the same, and the first letters show the country. The country gives it to you together with your licence.",
+   "see": ["ham-radio/callsigns", "word:Prefix"]
+  },
+  {
+   "word": "Carrier",
+   "short": "A steady signal with nothing on it",
+   "long": "You hear it as a tone in SSB, and as silence in AM. A voice or music can ride on it. If no sound rides on it, it may be a birdie, or somebody who is tuning.",
+   "see": ["word:AM", "word:Birdie"]
+  },
+  {
+   "word": "CB",
+   "short": "Short talks on 27 MHz, by channel number",
+   "long": "People say channel 19, and not a frequency. Many countries have 40 channels. The rules differ, and they usually ask for a radio that is approved for CB. In the CB channels app you can listen.",
+   "see": ["the-bands/cb"]
+  },
+  {
+   "word": "Club Log",
+   "short": "A website that shows which countries you've reached",
+   "long": "It's free. You send it your contacts, and it makes lists and charts of them. Logbook can send them there by itself.",
+   "see": ["word:Log", "word:DXCC"]
+  },
+  {
+   "word": "Coax",
+   "short": "The round cable between radio and antenna",
+   "long": "One wire runs in the middle, and a tube of metal braid goes around it. The braid keeps noise out and your signal in. Water inside ruins it, so keep the ends dry.",
+   "see": ["antennas/first-wire"]
+  },
+  {
+   "word": "Compression",
+   "short": "Makes your voice carry further",
+   "long": "Speech compression lifts the quiet parts of your voice, so that more power goes out on average. Too much sounds rough. It's in Settings, Transmit.",
+   "see": ["ham-radio/low-power"]
+  },
+  {
+   "word": "Contact",
+   "short": "When two stations have heard each other",
+   "long": "Each has the other's callsign and report, and then it counts. Logbook keeps a list of yours. Hams also call it a QSO.",
+   "see": ["word:QSO", "ham-radio/first-contact"]
+  },
+  {
+   "word": "Contest",
+   "short": "A race to make many contacts in a short time",
+   "long": "Most are at weekends, and then the bands are full. The people say only a callsign, 59 and a number. It's a good time to hear many countries in one evening.",
+   "see": ["word:59", "word:QSO"]
+  },
+  {
+   "word": "CQ",
+   "short": "Calling anyone who can hear me",
+   "long": "A ham says it to start a contact with anybody who wants one. CQ DX means only stations from far away, please.",
+   "see": ["ham-radio/first-contact", "word:DX"]
+  },
+  {
+   "word": "CW",
+   "short": "Another name for Morse code",
+   "long": "It stands for continuous wave, a plain signal that is switched on and off. It gets through where voices don't, and the radio for it can be very simple.",
+   "see": ["word:Morse", "word:WPM"]
+  },
+  {
+   "word": "dB",
+   "short": "Says how many times stronger something is",
+   "long": "It stands for decibel. 3 dB more is twice the power, 10 dB is ten times, and 20 dB is a hundred times. A minus sign means weaker.",
+   "see": ["word:S unit", "word:dBm"]
+  },
+  {
+   "word": "dBm",
+   "short": "How strong a signal is, as a number",
+   "long": "0 dBm is one thousandth of a watt, and what an antenna picks up is far less. So the numbers have a minus sign: on shortwave, -73 dBm is a strong S9, and -121 dBm is a very weak S1.",
+   "see": ["word:dB", "word:S unit"]
+  },
+  {
+   "word": "DE",
+   "short": "This is, or from, in Morse",
+   "long": "It comes before your own callsign. CQ DE N0CALL means: calling anyone, this is N0CALL.",
+   "see": ["word:CQ", "word:K"]
+  },
+  {
+   "word": "Dead band",
+   "short": "A band where nobody can be heard",
+   "long": "The higher bands are often dead at night, or after a storm from the sun. Try a lower band, or come back later. A band that brings in far stations is called open.",
+   "see": ["word:Propagation"]
+  },
+  {
+   "word": "Decoder",
+   "short": "Turns a signal into text or a picture",
+   "long": "Many signals are made for machines, not for ears. The radio can read them for you, for example in Digital modes, Morse and Weather.",
+   "see": ["word:Digital modes"]
+  },
+  {
+   "word": "Digital modes",
+   "short": "Ways to send text or pictures as tones",
+   "long": "To the ear they are whistles, warbles or buzzes. FT8 is the busiest one. Some reach across the world with very little power.",
+   "see": ["word:FT8", "word:RTTY", "word:Decoder"]
+  },
+  {
+   "word": "Dipole",
+   "short": "The simplest good antenna: two equal wires",
+   "long": "Together the wires are half a wave long, and the cable joins them in the middle. It's cheap, and many hams never need anything else.",
+   "see": ["antennas/first-wire", "word:Coax"]
+  },
+  {
+   "word": "DNF",
+   "short": "The sign that Notch is on",
+   "long": "It stands for digital notch filter. It's in the row on the main screen with NR and NB, bright when it's on. You turn it on under the DFN button.",
+   "see": ["word:Notch"]
+  },
+  {
+   "word": "Dummy load",
+   "short": "Takes your power instead of an antenna, as heat",
+   "long": "With it you can test your radio, and almost nothing goes out on the air. Its SWR is 1, or very close to it.",
+   "see": ["word:SWR"]
+  },
+  {
+   "word": "DX",
+   "short": "A station that's far away",
+   "long": "For most hams it means another continent. To work DX is to have a contact with such a station.",
+   "see": ["word:CQ", "word:Grey line"]
+  },
+  {
+   "word": "DXCC",
+   "short": "An award for contacts with 100 countries",
+   "long": "It's from ARRL, the American society. Its list has 340 entries, because it also counts some islands and faraway places as countries of their own.",
+   "see": ["word:LoTW", "word:QSL"]
+  },
+  {
+   "word": "DXpedition",
+   "short": "A trip to put a rare country on the air",
+   "long": "Hams take radios to an island or a country with few hams, often for a week or two. Then thousands try to reach them, so you'll hear big crowds.",
+   "see": ["word:Pile-up", "word:Split"]
+  },
+  {
+   "word": "Earth",
+   "short": "The ground, used by some antennas and for safety",
+   "long": "Americans call it ground. Some antennas need it as their other half, though a few wires on the grass do that better. It also leads static away from a long wire.",
+   "see": ["antennas/earth", "word:Radial"]
+  },
+  {
+   "word": "eQSL",
+   "short": "A website for swapping cards about contacts",
+   "long": "It works like paper cards, but it's quicker. Logbook can send your contacts there by itself.",
+   "see": ["word:QSL", "ham-radio/logging"]
+  },
+  {
+   "word": "Fading",
+   "short": "A signal that slowly comes and goes",
+   "long": "Waves reach you by more than one path through the sky. Sometimes they add up, and sometimes they cancel each other. It's normal on shortwave. The Q code for it is QSB.",
+   "see": ["word:Ionosphere", "word:Q code"]
+  },
+  {
+   "word": "Filter",
+   "short": "Lets one signal through and keeps others out",
+   "long": "A narrow filter leaves out neighbours and noise, but voices sound duller. The DFL button has three widths for each mode, and you can set your own.",
+   "see": ["word:Notch"]
+  },
+  {
+   "word": "Flare",
+   "short": "A sudden burst of light and X-rays from the sun",
+   "long": "A strong one can make shortwave silent for minutes or hours, on the side of the earth where it's day. M flares are medium, and X flares are the strongest. The Bands app shows them.",
+   "see": ["word:K index", "word:Propagation"]
+  },
+  {
+   "word": "FM",
+   "short": "Clear sound, for FM radio and short distances",
+   "long": "The voice moves the frequency up and down, not the strength. There's no hiss once a signal is strong enough. Hams use a narrower kind, mostly from 29 MHz upwards.",
+   "see": ["word:AM", "word:Squelch"]
+  },
+  {
+   "word": "Frequency",
+   "short": "Where a station is, like an address",
+   "long": "It says how many times a second the wave goes up and down. The radio shows it in MHz: 14.200.000 is 14.2 million times a second.",
+   "see": ["word:MHz", "word:Wavelength"]
+  },
+  {
+   "word": "FT8",
+   "short": "Short messages in tones, every 15 seconds",
+   "long": "It's the busiest signal on most ham bands. The radios swap callsigns, places and reports by themselves. It gets through when you can't hear anything.",
+   "see": ["word:Digital modes", "word:SNR"]
+  },
+  {
+   "word": "Grey line",
+   "short": "The line on the map between day and night",
+   "long": "Along it the sun is just rising or setting. For a short time, low bands can reach very far there. The map in the Bands app shows it.",
+   "see": ["word:Ionosphere", "word:DX"]
+  },
+  {
+   "word": "Grid square",
+   "short": "Your place in a few letters and numbers",
+   "long": "IO91WM is in the middle of London. The first four letters and numbers, IO91, are an area of about 140 by 110 kilometres. The radio uses it for local stations, time and distances.",
+   "see": ["word:UTC"]
+  },
+  {
+   "word": "Ham",
+   "short": "Somebody with a licence for amateur radio",
+   "long": "Hams talk, build and experiment by radio as a hobby. There are millions of them, in almost every country.",
+   "see": ["ham-radio/what-it-is", "word:Licence"]
+  },
+  {
+   "word": "HamQTH",
+   "short": "A free website that knows who has which callsign",
+   "long": "You need an account, and it's free. Logbook uses it to fill in the name and the place of the ham you talk to.",
+   "see": ["word:Callsign", "word:QRZ"]
+  },
+  {
+   "word": "HF",
+   "short": "Shortwave: 3 to 30 MHz",
+   "long": "It stands for high frequency. These waves can bounce off the sky and go around the world. Hams also count 1.8 MHz with it.",
+   "see": ["word:Ionosphere", "word:VHF"]
+  },
+  {
+   "word": "HFDL",
+   "short": "Short data messages between aircraft and the ground",
+   "long": "Aircraft far out over the sea send their position this way, on shortwave. Digital modes can read it.",
+   "see": ["things-to-hear/ocean-flights"]
+  },
+  {
+   "word": "Hotspot",
+   "short": "The radio makes its own Wi-Fi",
+   "long": "Your phone can join it when there's no other network. It's in Settings, Connect, and it goes off when you restart the radio."
+  },
+  {
+   "word": "Iambic",
+   "short": "A Morse key that repeats while you squeeze it",
+   "long": "One paddle makes dots and the other dashes. Hold both, and they take turns. Mode A and mode B end in a slightly different way.",
+   "see": ["word:Paddle", "word:Key"]
+  },
+  {
+   "word": "IARU",
+   "short": "The world union of ham radio societies",
+   "long": "It has a member society in most countries. Its list on iaru.org tells you who to ask about a licence. It also makes the band plans.",
+   "see": ["ham-radio/licence", "word:Band plan"]
+  },
+  {
+   "word": "Ionosphere",
+   "short": "The layer high above us that bends waves back",
+   "long": "The sun makes it, from about 80 to 600 kilometres up. It changes with the hour, the season and the sun. Because of it, a small radio can hear the other side of the world.",
+   "see": ["word:Skip", "word:Propagation"]
+  },
+  {
+   "word": "ITU region",
+   "short": "One of the three parts of the radio world",
+   "long": "Region 1 is Europe, Africa, most of the Middle East and northern Asia. Region 2 is the Americas. Region 3 is the rest of Asia, with Australia and the Pacific. Some bands are different in each.",
+   "see": ["word:Band plan"]
+  },
+  {
+   "word": "JS8",
+   "short": "Slow typed chat that gets through noise",
+   "long": "It's built like FT8, but you write your own words. A message goes out in pieces of 15 seconds, so a chat takes patience.",
+   "see": ["word:FT8", "word:Digital modes"]
+  },
+  {
+   "word": "K",
+   "short": "Over: anybody may answer",
+   "long": "In Morse it's a dash, a dot and a dash. A station sends it at the end of a turn.",
+   "see": ["word:Over"]
+  },
+  {
+   "word": "K index",
+   "short": "How disturbed the sky is, from 0 to 9",
+   "long": "0 to 2 is quiet. From 5 on there's a storm from the sun, and shortwave can be poor, mostly near the poles. You find it in the Bands app.",
+   "see": ["word:Solar flux", "word:Propagation"]
+  },
+  {
+   "word": "Key",
+   "short": "What you send Morse with",
+   "long": "A straight key is one lever, and you make every dot and dash yourself. A paddle makes them for you. You choose yours under the KEY button.",
+   "see": ["word:Paddle"]
+  },
+  {
+   "word": "kHz",
+   "short": "A thousandth of a MHz",
+   "long": "Shortwave lists often use it. 7.074 MHz is 7074 kHz: move the point three places to the right.",
+   "see": ["word:MHz"]
+  },
+  {
+   "word": "Licence",
+   "short": "Permission from your country to send",
+   "long": "On the ham bands you get it after an exam. In most countries you don't need one for listening, but a few have their own rules.",
+   "see": ["ham-radio/licence"]
+  },
+  {
+   "word": "Log",
+   "short": "The list of your contacts",
+   "long": "It says who, when, on which frequency and how well. On this radio it's the Logbook app.",
+   "see": ["ham-radio/logging", "word:QSO"]
+  },
+  {
+   "word": "Long wave",
+   "short": "Below about 300 kHz, for very long distances",
+   "long": "The waves follow the ground, so they change little between day and night. Only a few broadcasting stations are left, for example in Poland, Romania and Algeria.",
+   "see": ["word:Medium wave"]
+  },
+  {
+   "word": "LoTW",
+   "short": "A free website that confirms contacts",
+   "long": "It stands for Logbook of the World, and ARRL runs it. When both hams send in the same contact, it counts for awards such as DXCC.",
+   "see": ["word:QSL", "ham-radio/logging"]
+  },
+  {
+   "word": "LSB",
+   "short": "The voice mode on ham bands below 10 MHz",
+   "long": "It stands for lower sideband. Only the 60m band uses USB, although it's below 10 MHz. If a voice sounds like a duck and tuning doesn't help, try the other one.",
+   "see": ["word:USB", "word:SSB"]
+  },
+  {
+   "word": "MCP",
+   "short": "Lets an AI assistant use the radio, never to send",
+   "long": "It can tune, listen and read the lists, but it can never send. A small robot at the top left lights up while something is connected. Holding the volume knob turns MCP on or off."
+  },
+  {
+   "word": "Medium wave",
+   "short": "The old AM radio band, 0.5 to 1.7 MHz",
+   "long": "By day you hear stations from your area. After dark the waves come back from the sky, and you may hear stations from over a thousand kilometres away.",
+   "see": ["the-bands/medium-wave", "word:Long wave"]
+  },
+  {
+   "word": "Memory",
+   "short": "A frequency that you saved",
+   "long": "Press Memory on the GEN page to save the one you're on. The Memories app shows them all."
+  },
+  {
+   "word": "MHz",
+   "short": "The unit for a frequency: a million a second",
+   "long": "It stands for megahertz. The radio hears from 0.1 to 55 MHz, and from 87.5 to 137 MHz.",
+   "see": ["word:Frequency", "word:kHz"]
+  },
+  {
+   "word": "Mode",
+   "short": "The way a voice or a message rides on the wave",
+   "long": "AM, FM, SSB and Morse are modes. In the wrong one you hear only noise or a duck. The radio picks the usual one as you tune.",
+   "see": ["word:AM", "word:SSB", "word:CW"]
+  },
+  {
+   "word": "Morse",
+   "short": "Letters made of short and long beeps",
+   "long": "It gets through when a voice doesn't. The Morse app can teach you. It can also read it for you, and so can the main screen.",
+   "see": ["word:CW", "word:WPM"]
+  },
+  {
+   "word": "NavTex",
+   "short": "Printed warnings for ships",
+   "long": "Coast stations send storms, ice and dangers as text, mostly on 518 kHz in English. The Weather app can read them.",
+   "see": ["things-to-hear/ships"]
+  },
+  {
+   "word": "NB",
+   "short": "Noise blanker: takes out clicks",
+   "long": "It helps against sharp ticks, from an engine or an electric fence for example. Turn it off when you don't need it, because it can make strong stations rough.",
+   "see": ["word:NR", "word:Noise"]
+  },
+  {
+   "word": "Net",
+   "short": "A meeting on the air at a fixed time",
+   "long": "One station leads it, and the others speak when it's their turn. Many clubs have one every week. Listeners are welcome.",
+   "see": ["word:Ragchew"]
+  },
+  {
+   "word": "Noise",
+   "short": "Everything you hear that isn't a station",
+   "long": "Some of it comes from lightning and from the sky. Much of it comes from chargers, lamps and other things at home. The Noise finder app helps you find those.",
+   "see": ["word:Noise floor", "word:QRN", "word:QRM"]
+  },
+  {
+   "word": "Noise floor",
+   "short": "How loud the noise is when nobody is sending",
+   "long": "Signals below it are hard to hear. The lower it is, the more weak stations you find.",
+   "see": ["word:Noise", "word:SNR"]
+  },
+  {
+   "word": "Notch",
+   "short": "Takes one whistle out of the sound",
+   "long": "It cuts a narrow gap where the whistle is, and leaves the voice alone. It finds the whistle by itself. In the bar on the main screen it's called DNF.",
+   "see": ["word:Filter", "word:Carrier"]
+  },
+  {
+   "word": "NR",
+   "short": "Noise reduction: makes the hiss quieter",
+   "long": "It works out what is voice and what is noise. Too much of it makes voices sound hollow, so turn the strength up slowly.",
+   "see": ["word:NB"]
+  },
+  {
+   "word": "Number station",
+   "short": "A voice or tones reading secret numbers",
+   "long": "Hardly any country has ever said that they were its own. Court cases have shown that spies get their orders this way. In Broadcasts, the list Special shows who is on now.",
+   "see": ["things-to-hear/number-stations"]
+  },
+  {
+   "word": "Olivia",
+   "short": "Typed chat that sounds like slow, soft bells",
+   "long": "It's slow, but it can still be read when you hardly hear it.",
+   "see": ["word:Digital modes"]
+  },
+  {
+   "word": "OM",
+   "short": "Friend, among hams",
+   "long": "It stands for old man, whatever your age. It's a friendly word, not a rude one.",
+   "see": ["word:Ham"]
+  },
+  {
+   "word": "Over",
+   "short": "I've finished, now it's your turn",
+   "long": "People say it at the end of a turn, because only one can speak at a time. In Morse it's K.",
+   "see": ["word:K", "ham-radio/manners"]
+  },
+  {
+   "word": "OX62",
+   "short": "The system that runs this radio",
+   "long": "It draws the screen, reads the buttons and runs the apps. It's free software: anybody may look inside it, change it and pass it on. The radio chip keeps its own software, from Xiegu.",
+   "see": ["start-here/this-radio", "word:Terminal"]
+  },
+  {
+   "word": "Paddle",
+   "short": "A Morse key with two levers",
+   "long": "Your thumb makes dots and your finger makes dashes, for as long as you press. The radio makes them all the right length.",
+   "see": ["word:Iambic", "word:Key"]
+  },
+  {
+   "word": "Phonetic",
+   "short": "Spelling with words: Alfa, Bravo, Charlie",
+   "long": "Letters such as B, D and E sound alike in noise, but the words don't. The cheat sheet Alphabet has them all.",
+   "see": ["ham-radio/callsigns"]
+  },
+  {
+   "word": "Pile-up",
+   "short": "Many stations calling the same one at once",
+   "long": "It happens when somebody rare is on the air. Say your callsign once, then listen. It takes patience more than power.",
+   "see": ["word:Split", "word:DXpedition"]
+  },
+  {
+   "word": "Playback",
+   "short": "Hear the last minute again, or save it",
+   "long": "The radio always keeps the last minute. On the main screen, press the double knob: Skip back goes 10 seconds back, and Last minute saves it all.",
+   "see": ["start-here/handy"]
+  },
+  {
+   "word": "POTA",
+   "short": "Ham radio from parks: Parks on the Air",
+   "long": "Somebody goes to a park on its list, and makes at least 10 contacts there in one day. You'll hear them call CQ POTA.",
+   "see": ["ham-radio/hills-and-parks", "word:Activator"]
+  },
+  {
+   "word": "PRE",
+   "short": "Boosts weak signals",
+   "long": "It's the preamplifier, on the GEN button. It helps most on the higher bands. On the lower ones it mostly makes the noise louder.",
+   "see": ["word:ATT"]
+  },
+  {
+   "word": "Prefix",
+   "short": "The start of a callsign, that shows the country",
+   "long": "JA is Japan and DL is Germany. Most countries have several.",
+   "see": ["word:Callsign", "ham-radio/callsigns"]
+  },
+  {
+   "word": "Propagation",
+   "short": "How radio waves get from there to here",
+   "long": "On shortwave it depends on the sun, the season and the hour. The Bands app has a forecast, and shows what is really being heard.",
+   "see": ["the-bands/sun-and-sky", "word:Ionosphere", "word:Skip"]
+  },
+  {
+   "word": "PSK Reporter",
+   "short": "A public map of who hears whom",
+   "long": "Radios all over the world send it what they decode. Yours can too, but that is off until you turn it on, because your callsign and grid square go with it.",
+   "see": ["word:Spot"]
+  },
+  {
+   "word": "PSK31",
+   "short": "Typed chat in a very thin signal",
+   "long": "It sounds like a soft whistle that shimmers. It's about as fast as people type, and it needs very little power.",
+   "see": ["word:Digital modes"]
+  },
+  {
+   "word": "PTT",
+   "short": "The button that you hold down to talk",
+   "long": "It stands for push to talk, and it's on the microphone. While you hold it, the radio sends. Let go to hear the answer. When RX only is on, it does nothing.",
+   "see": ["word:TX", "word:VOX"]
+  },
+  {
+   "word": "Q code",
+   "short": "Three letters that stand for a whole sentence",
+   "long": "The first ones were made for ships' Morse in 1909. People still say some of them aloud. The cheat sheet Q codes has the ones you'll meet.",
+   "see": ["word:QSO", "word:QTH"]
+  },
+  {
+   "word": "QRL",
+   "short": "This frequency is in use",
+   "long": "With a question mark it asks: is this frequency in use? In Morse you send it twice before you call.",
+   "see": ["ham-radio/manners", "word:Q code"]
+  },
+  {
+   "word": "QRM",
+   "short": "Trouble from other stations",
+   "long": "Somebody too close by, or on the same spot, makes it hard to hear. Often they don't know it, because they can't hear you both.",
+   "see": ["word:QRN"]
+  },
+  {
+   "word": "QRN",
+   "short": "Noise from nature, such as lightning",
+   "long": "It's worst on the low bands and in summer. A thunderstorm hundreds of kilometres away is enough.",
+   "see": ["word:QRM", "word:Static"]
+  },
+  {
+   "word": "QRP",
+   "short": "Low power, about 5 watts or less",
+   "long": "Many hams do it for fun, and to travel light. This radio is close to it, with 8 watts at most.",
+   "see": ["ham-radio/low-power", "word:S unit"]
+  },
+  {
+   "word": "QRZ",
+   "short": "Who is calling me?",
+   "long": "A station asks it when it heard somebody, but not the callsign. It's also the name of a big website where you look up callsigns, with an online logbook.",
+   "see": ["word:Callsign", "word:Q code"]
+  },
+  {
+   "word": "QSL",
+   "short": "I confirm. Also a card that proves a contact",
+   "long": "In a talk it means: I got that. A QSL card is a postcard about a contact, with callsigns, time and report. Broadcasting stations send them to listeners as well.",
+   "see": ["ham-radio/logging", "word:LoTW"]
+  },
+  {
+   "word": "QSO",
+   "short": "A contact between two stations",
+   "long": "It can be a few seconds or a long talk. Both must have heard each other's callsign.",
+   "see": ["word:Log", "ham-radio/first-contact"]
+  },
+  {
+   "word": "QSY",
+   "short": "Move to another frequency",
+   "long": "If somebody says QSY up 5, tune 5 kHz higher and go on there.",
+   "see": ["word:Q code"]
+  },
+  {
+   "word": "QTH",
+   "short": "The place where I am",
+   "long": "My QTH is London means: I'm in London.",
+   "see": ["word:Grid square"]
+  },
+  {
+   "word": "Radial",
+   "short": "A wire on the ground that helps an upright antenna",
+   "long": "It acts as the missing half. One of a quarter wave helps already, and several are better.",
+   "see": ["word:Whip", "antennas/small"]
+  },
+  {
+   "word": "Ragchew",
+   "short": "A long, friendly talk on the air",
+   "long": "It's about anything and nothing. The opposite is a contest, where nobody has time.",
+   "see": ["word:Net", "word:Contest"]
+  },
+  {
+   "word": "Report",
+   "short": "How well you hear somebody, in numbers",
+   "long": "Hams give each other one near the start of a contact. By voice it's two numbers, such as 57, and in Morse it's three.",
+   "see": ["word:RST", "ham-radio/first-contact"]
+  },
+  {
+   "word": "RF gain",
+   "short": "How sensitive the receiver is",
+   "long": "Turn it down when strong stations sound rough or crowd out the rest. Turn it up again for weak ones. You reach it by pressing the volume knob.",
+   "see": ["word:AGC", "word:ATT"]
+  },
+  {
+   "word": "RIT",
+   "short": "Moves what you hear, but not where you send",
+   "long": "Use it when the other voice sounds too high or too low. You find it on the double knob. It goes back to zero when you tune somewhere else.",
+   "see": ["word:XIT"]
+  },
+  {
+   "word": "RST",
+   "short": "The three numbers of a signal report",
+   "long": "R is how clear you are, from 1 to 5. S is how strong, from 1 to 9. T is the tone, and it's only for Morse.",
+   "see": ["word:Report", "word:S unit"]
+  },
+  {
+   "word": "RTTY",
+   "short": "Old machine writing in two fast notes",
+   "long": "It's radio teletype, and it sounds like a fast warble. Machines typed it on paper long before there were computers. Hams still use it, mostly in contests.",
+   "see": ["word:Digital modes"]
+  },
+  {
+   "word": "RX",
+   "short": "Receiving, or the receiver",
+   "long": "RX only is the switch that stops the radio from ever sending. It's in the row under the apps. A red RX on the main screen shows that it's on.",
+   "see": ["word:TX"]
+  },
+  {
+   "word": "S unit",
+   "short": "One step on the signal meter",
+   "long": "S1 is very weak and S9 is strong. Each step is four times the power. Above S9 the meter counts in dB, for example S9+20.",
+   "see": ["word:dB", "ham-radio/low-power"]
+  },
+  {
+   "word": "SELCAL",
+   "short": "Two short chords that call one aircraft",
+   "long": "Pilots far out over the sea don't have to listen to the noise all day. The ground sends four notes, two at a time, and a bell rings in the right aircraft.",
+   "see": ["things-to-hear/ocean-flights"]
+  },
+  {
+   "word": "Shortwave",
+   "short": "Waves that go around the world",
+   "long": "It's roughly 2 to 30 MHz. The sky bends these waves back to the ground, again and again. Broadcasters, ships, aircraft and hams use them.",
+   "see": ["the-bands/shortwave", "word:Ionosphere"]
+  },
+  {
+   "word": "Skip",
+   "short": "How far a wave jumps by way of the sky",
+   "long": "It goes up, bends back and comes down far away. In between nobody hears it. So you may hear another country well, and not the next town.",
+   "see": ["word:Ionosphere", "antennas/height"]
+  },
+  {
+   "word": "SNR",
+   "short": "How far a signal stands out from the noise",
+   "long": "It stands for signal to noise ratio, in dB. FT8 can read signals far below 0 dB, too weak for your ears.",
+   "see": ["word:dB", "word:Noise floor"]
+  },
+  {
+   "word": "Solar flux",
+   "short": "How active the sun is, as a number",
+   "long": "It's radio noise from the sun, measured every day. Around 70 the sun is quiet, and 200 is a lot. When it's high for some days, the higher bands work better.",
+   "see": ["word:Sunspots", "word:K index"]
+  },
+  {
+   "word": "SOTA",
+   "short": "Ham radio from hilltops: Summits on the Air",
+   "long": "It started in Britain in 2002. Four contacts from the top earn points, and more points for higher hills.",
+   "see": ["ham-radio/hills-and-parks", "word:Activator"]
+  },
+  {
+   "word": "Spectrum",
+   "short": "All radio frequencies, or a picture of some",
+   "long": "On the main screen it's the graph above the waterfall. Every peak is a signal, and a higher peak is a stronger one.",
+   "see": ["word:Waterfall"]
+  },
+  {
+   "word": "Split",
+   "short": "Listening on one frequency, sending on another",
+   "long": "Rare stations do it to keep the crowd away from their own frequency. If you hear up 5, they listen 5 kHz higher. It's in Settings, Transmit.",
+   "see": ["word:VFO", "word:Pile-up"]
+  },
+  {
+   "word": "Spot",
+   "short": "A note on the internet: this station is here now",
+   "long": "Hams and automatic receivers write them. The Activity app is made of spots.",
+   "see": ["word:PSK Reporter"]
+  },
+  {
+   "word": "Squawk",
+   "short": "The four numbers an aircraft shows on radar",
+   "long": "Air traffic control tells the pilot which ones to set. 7700 means an emergency. The Flights app shows them.",
+   "see": ["things-to-hear/nearby-aircraft", "word:Airband"]
+  },
+  {
+   "word": "Squelch",
+   "short": "Keeps the radio silent until somebody talks",
+   "long": "Turn it up until the hiss just stops. If you turn it up too far, you miss weak stations. Press the volume knob to reach it.",
+   "see": ["word:FM"]
+  },
+  {
+   "word": "SSB",
+   "short": "The usual way to talk on shortwave",
+   "long": "It stands for single sideband. It sends only the part of the signal that carries the voice, so it goes far with little power. If a voice sounds like a duck, tune slowly, in small steps.",
+   "see": ["word:LSB", "word:USB", "word:Step"]
+  },
+  {
+   "word": "SSTV",
+   "short": "Still pictures sent as sound",
+   "long": "One picture takes a minute or two, and grows line by line. Hams send photos and drawings, often around 14.230 MHz.",
+   "see": ["word:Digital modes"]
+  },
+  {
+   "word": "Static",
+   "short": "Crackling from storms, or a charge on a wire",
+   "long": "You hear it as short, dry crackles. Wind with dust or snow can also charge a long wire, and then it can give you a small shock.",
+   "see": ["antennas/safe", "word:QRN"]
+  },
+  {
+   "word": "Step",
+   "short": "How far one click of the big knob takes you",
+   "long": "The FST button on top changes it. The short line under the frequency shows which digit turns. Small steps suit voices and Morse, and large ones suit FM radio.",
+   "see": ["start-here/knobs", "signals/voice"]
+  },
+  {
+   "word": "Sunspots",
+   "short": "Dark spots that show how active the sun is",
+   "long": "Their number rises and falls in about 11 years. With many of them, the higher bands open more often and go further.",
+   "see": ["the-bands/sun-and-sky", "word:Solar flux"]
+  },
+  {
+   "word": "SWL",
+   "short": "Somebody who listens to shortwave",
+   "long": "It stands for shortwave listener. Many never send, and collect stations and countries instead. The Heard list in Logbook is for that.",
+   "see": ["word:Shortwave", "word:QSL"]
+  },
+  {
+   "word": "SWR",
+   "short": "How well your antenna fits the radio. 1 is perfect",
+   "long": "Up to 2 is good. When it's high, part of your power comes back, and the radio lowers its power to protect itself. For listening it hardly matters.",
+   "see": ["antennas/swr", "word:ATU"]
+  },
+  {
+   "word": "Terminal",
+   "short": "An app where you type commands",
+   "long": "It's for people who know Linux, the system underneath OX62. You can look around in it, but you can't break the radio or make it send. Nobody needs it to use the radio.",
+   "see": ["word:OX62"]
+  },
+  {
+   "word": "Transverter",
+   "short": "A box that moves the radio to another band",
+   "long": "With it you can use a band that this radio doesn't have, such as 144 MHz. The screen then shows the real frequency.",
+   "see": ["word:VHF"]
+  },
+  {
+   "word": "TX",
+   "short": "Sending, or the transmitter",
+   "long": "To send you need a licence from your country. TX allowed, in Settings, chooses where the radio can send at all.",
+   "see": ["word:RX", "word:Licence"]
+  },
+  {
+   "word": "USB",
+   "short": "The voice mode above 10 MHz. Also a plug",
+   "long": "On the air it stands for upper sideband. Ships and aircraft on shortwave use it on every frequency. The plug with the same name has nothing to do with it.",
+   "see": ["word:LSB", "word:SSB"]
+  },
+  {
+   "word": "UTC",
+   "short": "One clock for the whole world",
+   "long": "Radio people use it, so that nobody has to ask about time zones. In winter it's the same as the time in London. Pilots and sailors call it Zulu.",
+   "see": ["ham-radio/logging"]
+  },
+  {
+   "word": "VFO",
+   "short": "Your place on the radio, set by the big knob",
+   "long": "You have two, A and B. Each one keeps its own frequency and mode, and the A/B button changes between them.",
+   "see": ["word:Split"]
+  },
+  {
+   "word": "VHF",
+   "short": "30 to 300 MHz, mostly for short distances",
+   "long": "It stands for very high frequency. FM radio, aircraft and the 6m ham band are there. Most of these waves go straight, so height helps.",
+   "see": ["word:HF"]
+  },
+  {
+   "word": "Volmet",
+   "short": "Weather for pilots, read out again and again",
+   "long": "It gives the weather at one airport after another. On shortwave you can hear some of them thousands of kilometres away.",
+   "see": ["things-to-hear/pilot-weather"]
+  },
+  {
+   "word": "VOX",
+   "short": "Sends when you speak, with no button",
+   "long": "The radio listens to the microphone, and switches over when it hears you. Other sounds in the room can set it off too, so it starts off.",
+   "see": ["word:TX"]
+  },
+  {
+   "word": "Waterfall",
+   "short": "A moving picture of what's on the air",
+   "long": "The newest line is at the top, and older ones slide down. Every signal draws a stripe. With some practice you can see what a signal is before you hear it.",
+   "see": ["word:Spectrum"]
+  },
+  {
+   "word": "Watt",
+   "short": "The unit of power",
+   "long": "This radio sends with up to 8 watts, or 5 on its battery. Many home stations use 100, and big broadcasters use 100,000 or more.",
+   "see": ["word:QRP", "ham-radio/low-power"]
+  },
+  {
+   "word": "Wavelength",
+   "short": "How long one wave is",
+   "long": "Divide 300 by the frequency in MHz, and you have it in metres. It tells you how long an antenna should be.",
+   "see": ["antennas/what-it-does", "word:Band"]
+  },
+  {
+   "word": "WeFax",
+   "short": "Weather maps sent as sound",
+   "long": "It's a fax for ships. A map takes about ten minutes, or more, line by line. The Weather app can draw it for you.",
+   "see": ["word:Decoder"]
+  },
+  {
+   "word": "WFM",
+   "short": "FM radio: the wide kind of FM",
+   "long": "Music needs a lot of room, so FM radio stations use a wide signal, from 87.5 to 108 MHz. The FM of hams and walkie-talkies is much narrower, and the radio calls it just FM.",
+   "see": ["word:FM", "the-bands/fm-radio"]
+  },
+  {
+   "word": "Whip",
+   "short": "An upright rod as an antenna",
+   "long": "It's easy to carry. It needs the ground or a wire on the ground as its other half, and on low bands it loses much of your power.",
+   "see": ["antennas/small", "word:Radial"]
+  },
+  {
+   "word": "WPM",
+   "short": "Words per minute, the speed of Morse",
+   "long": "One word counts as five letters. 5 is slow, and about 20 is common on the air.",
+   "see": ["word:Morse"]
+  },
+  {
+   "word": "WSPR",
+   "short": "Tiny signals that test how far waves go",
+   "long": "It's said as whisper. A station sends its callsign, place and power for almost two minutes, with very little power. Others report where they heard it.",
+   "see": ["word:Propagation", "word:Digital modes"]
+  },
+  {
+   "word": "WWFF",
+   "short": "Ham radio from nature areas",
+   "long": "It stands for World Wide Flora and Fauna. It asks for 44 contacts from one area, and you may come back for the rest.",
+   "see": ["ham-radio/hills-and-parks", "word:44"]
+  },
+  {
+   "word": "XIT",
+   "short": "Moves where you send, but not what you hear",
+   "long": "It's the opposite of RIT. It's in Settings, Transmit, and a sign on the main screen shows when it's on.",
+   "see": ["word:RIT", "word:Split"]
+  }
+ ]
+}

@@ -1,0 +1,110 @@
+{
+ "id": "problems",
+ "title": "Problems",
+ "line": "No sound, too much noise, nobody answers",
+ "pages": [
+  {
+   "id": "problems/no-sound",
+   "title": "I hear nothing",
+   "line": "First: is it silent, or is there a hiss?",
+   "text": [
+    "Do you hear a hiss? Then the sound works, and nobody is sending here now. Tune to a strong FM station to be sure. If only FM works, look at the antenna, or try another time of day: many far stations come in only by day or only by night.",
+    "If it's completely silent, go through these:",
+    "1. Volume. Press the volume knob until the screen says Volume, and turn it up.",
+    "2. Squelch. This keeps the radio silent until a signal is strong enough. Press the same knob until it says Squelch, and turn it all the way down.",
+    "3. RF gain. This is how sensitive the radio is. Press the same knob until it says RF gain, and turn it all the way up.",
+    "4. Headphones. With Bluetooth headphones connected, the speaker is off. Pull out anything in the socket marked S/P on the right side as well. That socket needs a stereo plug: a mono plug can cause trouble.",
+    "5. The speaker has a switch of its own: Settings, Radio, Tone and levels.",
+    "6. Are you listening to a recording? Tuning takes you back to live.",
+    "Still silent? Switch the radio off and on again."
+   ],
+   "see": ["start-here/antenna", "start-here/knobs", "problems/noise"]
+  },
+  {
+   "id": "problems/noise",
+   "title": "Too much noise",
+   "line": "Most of it comes from things in your home",
+   "text": [
+    "Some hiss is normal, and more at low frequencies. A loud buzz or crackle mostly comes from something electrical close by.",
+    "The usual ones are phone chargers, LED lamps, televisions, even on standby, internet boxes, solar panels and motors.",
+    "To find it, unplug the radio's own charger first and run it on its battery. Then switch things off one at a time, and listen after each. When the noise stops, switch that thing on and off again to be sure.",
+    "The app Noise finder does this with you. It measures every band. Press Keep this, switch something off, and measure again. The bars show what changed.",
+    "If the noise has no off switch, move the antenna. A few metres further from the house and its cables can make a big difference.",
+    "The DFN button has a noise blanker for clicks, and noise reduction for hiss. They help a little. Finding the cause helps more."
+   ],
+   "open": "noise-finder",
+   "see": ["problems/noise-kinds", "problems/noise-hunt", "start-here/antenna"]
+  },
+  {
+   "id": "problems/noise-kinds",
+   "title": "What noise is it?",
+   "line": "Look at its shape, and at the time of day",
+   "text": [
+    "Each kind of noise has its own look and sound. This is only a first guess. To be sure, switch things off.",
+    "Humps at even steps that slowly wander: the power supply of a charger, a lamp, a television or a computer. The steps are often 20 to 200 kHz.",
+    "A rough buzz on every band, stronger on the low ones: something on the mains, such as a dimmer, a motor or a bad joint on a power line.",
+    "Noise over wide parts, but quiet exactly at the ham bands: boxes that send the internet through the wires in the wall.",
+    "An even hiss, day and night, that stops at a sharp edge: fast internet on an old phone line.",
+    "Only by day, and weaker when a cloud comes: perhaps solar panels.",
+    "Thin steady lines: the clock inside a computer or a network box. If they stay without the antenna, the radio makes them itself. Those are birdies.",
+    "Crackles, more at night and on the low bands: lightning far away. That's nature, and nothing is broken."
+   ],
+   "picture": "noise-kinds.png",
+   "caption": "Three kinds, seen on the screen",
+   "open": "noise-finder",
+   "see": ["problems/noise", "problems/noise-hunt", "signals/steady-lines", "signals/wide-noises"]
+  },
+  {
+   "id": "problems/noise-hunt",
+   "title": "Walk to the noise",
+   "line": "The radio is small, so take it with you",
+   "text": [
+    "Is the noise there all the time, and is it not in your home? Then walk with the radio until you find it.",
+    "Run the radio on its battery. Take the long antenna off and plug in a short wire, half a metre is enough. It's easier to carry, and it finds the place better.",
+    "Open Noise finder and press Hunt. You hear the noise, and a line shows how strong it is.",
+    "Walk slowly, and stop now and then for five seconds. The line rises as you get closer. Press Mark at each stop. At the end, go back to the strongest mark.",
+    "Press Band to hear the same noise on a higher band. There it fades faster as you walk away, so the place gets clearer.",
+    "Wires carry noise along with them. It can be strong all along a cable, so look for the strongest place on it.",
+    "Is it a power pole? Don't touch it, don't hit it, and don't climb it. Note where it stands and tell the electricity company.",
+    "Is it a neighbour's house? Ask kindly. They can't hear the noise, and often a new lamp or charger ends it."
+   ],
+   "open": "noise-finder",
+   "see": ["problems/noise", "problems/noise-kinds"]
+  },
+  {
+   "id": "problems/not-clear",
+   "title": "I can't understand them",
+   "line": "Does it sound like a duck? Turn a little",
+   "text": [
+    "Voices on the ham bands and from ships use SSB, which sends only half of the signal. It's clear only at exactly the right place.",
+    "First make the steps small. Press FST, on top, until the short line under the frequency is at the second digit from the right.",
+    "Now turn the big knob slowly until the voice sounds natural. Too squeaky? In USB, tune a little higher. In LSB, tune a little lower. Too deep? Turn the other way.",
+    "It never gets clear, wherever you turn? Then you may have the wrong half. Press SSB to change between LSB and USB. In LSB the voice is to the left of the line, and in USB to its right.",
+    "Below 10 MHz hams use LSB, and above it USB. On 60m, near 5.3 MHz, they use USB. So do ships and aircraft on shortwave.",
+    "Radio stations use AM. With an SSB setting you hear a whistle on top. Press AM/FM.",
+    "A steady rattle, warble or beeps are not a voice. They are messages between machines, and Digital modes can read some of them.",
+    "In the example you hear a voice four times: right, too squeaky, too deep, and in the wrong half."
+   ],
+   "picture": "side-bands.png",
+   "caption": "Thick line: where you are tuned",
+   "example": "voice.flac",
+   "see": ["signals/voice", "start-here/knobs"]
+  },
+  {
+   "id": "problems/nobody-answers",
+   "title": "Nobody answers me",
+   "line": "For people who have a ham licence",
+   "text": [
+    "This page is for people with a licence. A call with no answer is normal, and often nothing is wrong. Check these:",
+    "1. Do you send at all? The meter must show power while you talk. If not, RX only may be on: press APP to see. TX allowed, in Settings, can stay at Ham bands.",
+    "2. The antenna. The meter also shows SWR, how well the antenna fits. Near 1 is good. When it's bad, the radio lowers its power.",
+    "3. The band. If you hear nobody far away, they won't hear you. Bands shows which ones work now.",
+    "4. The other station. Did it say \"up\"? Then it listens a little higher than it sends. Split, in Settings, is for that. Did somebody else call too? Wait, and call again, with your full callsign, once.",
+    "5. Power. This radio sends up to 8 W, and many others 100 W. That makes you about two steps weaker on their meter. Answer strong stations first, before you call everyone (CQ) yourself.",
+    "A good test is FT8, short messages between computers. Many stations report what they hear, and the website pskreporter.info shows who heard you. Stay at 5 W or less: long sending makes the radio hot."
+   ],
+   "open": "bands",
+   "see": ["ham-radio/first-contact", "ham-radio/low-power", "antennas/swr"]
+  }
+ ]
+}

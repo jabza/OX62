@@ -1,0 +1,46 @@
+{
+ "chapters": [
+  {
+   "id": "start-here",
+   "title": "Start here",
+   "line": "Your radio, and your first evening with it",
+   "file": "start-here.json"
+  },
+  {
+   "id": "things-to-hear",
+   "title": "Things to hear",
+   "line": "Aircraft, ships, music, time signals, mysteries",
+   "file": "things-to-hear.json"
+  },
+  {
+   "id": "the-bands",
+   "title": "The bands",
+   "line": "What each one is good for, and when",
+   "file": "the-bands.json"
+  },
+  {
+   "id": "signals",
+   "title": "Signals",
+   "line": "What they look and sound like",
+   "file": "signals.json"
+  },
+  {
+   "id": "antennas",
+   "title": "Antennas",
+   "line": "A wire that works, and what SWR means",
+   "file": "antennas.json"
+  },
+  {
+   "id": "ham-radio",
+   "title": "Ham radio",
+   "line": "Getting a licence, and your first contact",
+   "file": "ham-radio.json"
+  },
+  {
+   "id": "problems",
+   "title": "Problems",
+   "line": "No sound, too much noise, nobody answers",
+   "file": "problems.json"
+  }
+ ]
+}
