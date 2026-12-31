@@ -926,6 +926,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 
 | Left out | Why |
 |---|---|
+| Bringing over memories or settings from OpenX6X00 or stock | OX62 starts fresh. Your contacts can still come in as an ADIF file, from any logging program |
 | Rust | The decoders we want to keep are already C and C++ |
 | A separate boot partition | Linux lives inside each system copy |
 | A third rescue system | Taking the card out gives you Xiegu's original |
