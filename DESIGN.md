@@ -482,6 +482,7 @@ There are 19 apps on two pages, in this order. The first page has the ones you'd
 
 - **You're an ordinary user, `ox62`, not root.** You can look around, read the logs, run scripts and use the network, and your files survive updates. You can't change the system, read saved passwords, or transmit. A wrong command can't harm the radio.
 - **Type** opens the same on-screen keyboard as everywhere else, with your earlier commands on a button.
+- **The `ox62` command** asks and tunes the radio from here: `ox62 tune 14.074 usb-d`, `ox62 find-stations habana`, `ox62 listen ft8`. It can do what Claude can do through MCP, from the same list, but it needs no key and no network. It never transmits or changes a setting. It's handy in small scripts, and over SSH too.
 - What's running carries on when you leave the app.
 - It's only on the radio itself. The web page and MCP have no terminal.
 
@@ -715,6 +716,7 @@ MCP is the standard way for an AI assistant like Claude to use other systems. Th
 | Save a new Memory, if you ask it to | |
 
 - **You approve each connection at the radio.** On the web page, press **New connection** and name it. The radio shows a six-digit code, and typing it in gives you a key for that one connection. You can remove it in Settings.
+- **MCP and the `ox62` command share one list** of what can be asked. Neither uses the other. Both ask the services, so each thing is written once.
 - **Claude's key and the web page's code are separate.** Claude can only reach the MCP, and a browser can only reach the web page.
 - **It uses VFO B**, puts the radio back when it's done, and stops as soon as you touch a control.
 - **MCP is off on a new radio.** You turn it on and off by holding the volume knob, or from the row under the apps. The radio remembers your choice after a restart. Turning it off stops whatever Claude is doing.
