@@ -4,7 +4,7 @@ OX62 is a robust, safe and cohesive open source operating system made for one ra
 
 | | |
 |---|---|
-| **Status** | Design only. No code has been written yet. |
+| **Status** | The code is being written on its own branch. Nothing has run on a real radio yet. |
 | **Last changed** | 31 December 2026 |
 | **Licence** | GPL 3 |
 
@@ -315,11 +315,17 @@ Filter shift is dimmed in Morse, AM and FM, because the filter has to stay centr
 
 - **The look** comes from a theme, and there are three. **Matrix** is the one it starts with: green on black, in the style of the Matrix theme in OpenX6X00. **Xiegu** looks as close to the stock radio as we can make it, in its colours and, where possible, in the style of its panels, buttons and text. **1-bit** is black on off-white with nothing in between, like an old LCD, in the style of the 1bit theme in OpenX6X00. Every button and knob does the same job in all of them, as set out under [The look](#the-look).
 - **Top left** has the VFO you're on, mode, AGC, PRE, ATT and ATU, with small icons underneath. Each is dim when it's off. The other VFO isn't shown.
-- **The signal meter** marks the strongest recent signal with a bright block, which stays for a second and a half.
+- **The signal meter** comes in two styles, **Bars** and **Needle**, and you choose in Settings. Bars is where it starts. Both mark the strongest recent signal for a second and a half, and show your power and antenna match while you transmit.
 - **Top right** has the battery, the time left and the clock.
 - **The bar below** has the name of what you're tuned to, the frequency, the mode, then **your callsign to the left of your grid square**. A red RX only tag and the MCP icon appear here when they're on.
 - **The middle** is one third spectrum and two thirds waterfall. A red line 3 pixels wide shows where you're tuned, with a red shade for the filter. The waterfall background is dark teal.
-- **The coloured strip** shows the parts of the band: CW, digital and voice. The red line goes underneath it. The small grey part is for beacons, which are test transmitters. It isn't red, because red is only for where you're tuned and for warnings.
+- **The coloured strip** shows the parts of the band: CW, digital and voice. The red line goes underneath it. Its width is in Settings, under Freq. line. The small grey part is for beacons, which are test transmitters. It isn't red, because red is kept for where you're tuned, very strong signals and warnings.
+
+### The signal meter
+
+![Both signal meters in all three themes](docs/images/signal-meters.png)
+
+The needle uses the same scale, so it always agrees with the bars. The small triangle marks the strongest recent signal.
 
 ### The look
 
@@ -328,6 +334,8 @@ Filter shift is dimmed in Morse, AM and FM, because the filter has to stay centr
 - **Inside the apps, OpenX6X00's layouts are the pattern**, refined where we can make them clearer. The main screen, the apps menu and Settings have OX62's own layouts.
 - **Things on one line share one centre.** That goes for the frequency, its mode, the name on the left and your callsign on the right.
 - **Every screen is checked in all three themes** before a release.
+
+![The main screen, Broadcasts and Settings in all three themes](docs/images/three-themes.png)
 
 ### The 3D waterfall
 
@@ -462,10 +470,10 @@ Anything that already has its own button or knob isn't repeated here, apart from
 |  | Button lights | On, off, or only when you touch something |  |
 |  | When left alone › | The Matrix rain, dimming, and the screen going dark | Matrix rain, rain after, rain speed, dim after, dim to, screen off, only on battery |
 | Look | Theme › | Matrix, Xiegu or 1-bit. You can also pick your own colours | Theme, waterfall colours, spectrum line, spectrum fill, filter shade, text |
-|  | Status bar › | What the top of the screen shows | Signal meter, signal peak, battery, battery time left, clock seconds |
+|  | Status bar › | What the top of the screen shows | Meter style (bars or needle), signal meter, signal peak, battery, battery time left, clock seconds |
 | Signals | Waterfall › | Contrast and level adjust themselves unless you change them | **2D:** contrast, level, speed, view, moves as you tune, smooth scrolling, zoom in on Morse. **3D:** depth, tilt, height, noise floor, peaks, smooth movement, colours |
 |  | Spectrum › | The graph above the waterfall | Size, smoothing, level, line width, fill, peak hold, peak hold time, grid lines |
-|  | Red line › | Where you're tuned, and the shade for the filter | On, width, filter shade, shade |
+|  | Freq. line › | Where you're tuned, and the shade for the filter | On, width, filter shade, shade |
 |  | Marks › | Which names and marks show on the main screen | Station names, memories, activity, birdies, band strip, calling frequencies |
 |  | Sound view › | A picture of the sound beside the waterfall | On, shows, smoothing, level |
 
@@ -598,7 +606,7 @@ One step at a time, and it only appears once:
 
 ![The first switch-on, step by step](docs/images/first-switch-on.png)
 
-1. **Language.** Each is written in its own words, and the screen changes to it straight away.
+1. **Language.** Each is written in its own words, and the screen changes to it straight away. Version 1.0 comes in English only, so this step is hidden until there's a second one.
 2. **Wi-Fi.** Press the WPS button on your router, or pick a network and type the password.
 3. **Your callsign.** For your messages, your Logbook and the main screen.
 4. **Your grid square.** Type it, or type your town to find it. This also sets your country, time zone and local stations.
@@ -606,7 +614,7 @@ One step at a time, and it only appears once:
 
 Every step after the first can be skipped, and everything can be changed later in Settings. The list of towns is on the radio, so it works with no internet.
 
-**Every word on the radio can be translated from day one.** Anything not translated yet shows in English. The six languages in the picture are only examples.
+**Every word on the radio can be translated from day one.** Anything not translated yet shows in English. The languages in the picture are only examples.
 
 ## 12. Everyday care
 
@@ -669,8 +677,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 
 ## 15. Still to decide
 
-1. **Languages.** Which ones come with the first version.
-2. **Inside each app.** The 12 apps are agreed, but not yet what each of their screens looks like.
+1. **Inside each app.** The 12 apps are agreed, but not yet what each of their screens looks like.
 
 ## 16. Considered and left out
 
