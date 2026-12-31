@@ -275,7 +275,7 @@ Each front button shows its own five actions along the bottom of the screen. The
 
 ![The five actions for each front button](docs/images/front-buttons.png)
 
-**GEN** is what you see when you switch on.
+**GEN** is what you see when you switch on. **Holding it takes a screenshot**, on any screen. Print Screen does the same on a USB keyboard.
 
 | Action | What it does |
 |---|---|
@@ -423,7 +423,7 @@ There are 12 apps on one screen, in this order:
 
 **Heard and Contacts are separate lists**, so a station you only heard never ends up in your contacts or your exported logbook.
 
-**Everything you save is in Logbook.** Its List button steps through Contacts, Heard, Recordings and Pictures. Pictures holds the SSTV pictures and weather charts you've received, which also stay in the apps that made them. There is one copy of each, so deleting it in one place deletes it in both.
+**Everything you save is in Logbook.** Its List button steps through Contacts, Heard, Recordings and Pictures. Pictures holds your screenshots, and the SSTV pictures and weather charts you've received, which also stay in the apps that made them. There is one copy of each, so deleting it in one place deletes it in both. Passwords, keys and the six-digit code are blanked out in a screenshot.
 
 **The birdie search is in Settings, on the Radio page**, away from Antenna check. It needs the antenna unplugged, and Antenna check needs it plugged in. Birdies found are marked on the waterfall, and Scanner and Claude skip them.
 
@@ -729,6 +729,7 @@ None of these has been tried on an X6200 yet. The first three matter most, becau
 | Internet voice apps, such as Zello, EchoLink and DMR | They don't use the radio |
 | Internet radio | A phone or computer does it better |
 | Winlink mail | No clear need |
+| Recording video of the screen | Not in version 1.0. It keeps the processor busy and fills the card, and a screenshot is usually enough |
 | Setting the clock from FT8 stations | The other ways cover it |
 | Stock's remote control over Wi-Fi (WFSERVER), and others like it | The USB cable does this job, and only the web page and Claude can get in over a network |
 | An open door (API) for other apps | The web page is the only one that needs it |
