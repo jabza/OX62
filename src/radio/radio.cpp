@@ -188,12 +188,13 @@ void Radio::keyed_by_the_chip(bool sending) {
 
 void Radio::follow_keys(const chip::Packet& p, Clock::time_point now) {
     if (p.mic_key != mic_key_) {
-        const std::string before = chip::mic_key_name(mic_key_), key = chip::mic_key_name(p.mic_key);
+        const std::string before = chip::mic_key(mic_key_).name;
+        const auto [key, band] = chip::mic_key(p.mic_key);
         mic_key_ = p.mic_key;
-        if (!before.empty()) service_.changed("mic_key", {{"key", before}, {"down", false}});
+        if (!before.empty()) service_.changed("mic_key", {{"key", before}, {"band", ""}, {"down", false}});
         if (!key.empty()) {
             touched(true);
-            service_.changed("mic_key", {{"key", key}, {"down", true}});
+            service_.changed("mic_key", {{"key", key}, {"band", band}, {"down", true}});
         }
     }
     if (!p.power_button) {

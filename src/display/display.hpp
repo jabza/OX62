@@ -31,12 +31,12 @@ struct Card {
     std::string safe, deed;  // buttons 1 and 5; no words for button 1 is Cancel, for button 5 nothing
     bool danger = true;      // the deed can't be undone, or sends
     std::function<void(const Press&)> then;  // the deed
-    std::string other;  // another answer, on button 4: "Don't save", "Delete all"
+    std::string other;                       // another answer, on button 4: "Don't save", "Delete all"
     bool other_danger = false;
     std::function<void(const Press&)> other_then;
-    std::function<void()> otherwise;         // the safe one was chosen, or its time was up
-    int seconds = 0;  // how long it stays, with a bar that says so; 0 is until it's answered
-    int hold_ms = 0;  // so long button 5 has to be held down for the deed
+    std::function<void()> otherwise;  // the safe one was chosen, or its time was up
+    int seconds = 0;                  // how long it stays, with a bar that says so; 0 is until it's answered
+    int hold_ms = 0;                  // so long button 5 has to be held down for the deed
     // Button 1 is empty and does nothing: it goes when what it tells of is over. With an otherwise, GEN still
     // takes it away.
     bool no_way_out = false;
@@ -169,7 +169,8 @@ private:
     Buttons buttons_;
     std::array<std::optional<uint32_t>, 5> stopped_;  // when that button stopped something from being sent
     std::optional<Key> down_, too_soon_;              // too_soon_: it came down right after that
-    std::optional<Press> held_;  // button 5 of a card that wants it to be held
+    bool other_buttons_ = false;  // a front button brought them, so what was under Stop is somewhere else
+    std::optional<Press> held_;   // button 5 of a card that wants it to be held
     uint32_t held_since_ = 0;
 
     struct Turned {
@@ -207,7 +208,8 @@ private:
     Notices notices_{*this};  // the last one, as it may have something to say at once
 };
 
-// Switches MCP on or off, and says so. Quiet: only when it's of no use yet, for a button that shows its value.
+// Switches MCP on or off, and says so. Quiet: only when it's of no use yet, for a button that shows its
+// value.
 void switch_mcp(Display& display, bool quiet = false);
 
 // What a key of the radio itself does, wherever you are.

@@ -148,7 +148,7 @@ void Firmware::download() {
             const bool moved = f.status == 404 || f.status == 410;
             finish(false, moved  ? "Xiegu's website doesn't have this file any more. Look for an OX62 update."
                           : f.ok ? "Xiegu's file isn't the one we tested, so nothing was changed."
-                          : f.status ? "The download stopped. Press to go on."
+                          : f.status ? "The download stopped."
                                      : "Couldn't reach the internet. Try again later.");
         });
 }

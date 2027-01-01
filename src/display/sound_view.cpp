@@ -63,15 +63,19 @@ void draw_frame(Canvas& c, const SoundFrameLook& look) {
 SoundView::SoundView(Services& services, const Known& known, lv_obj_t* parent, std::function<void()> news)
     : services_(services), known_(known), news_(std::move(news)), frame_(parent, box, draw_frame) {}
 
-// As far as the filter lets something through.
-int SoundView::highest_hz() const {
+// What the filter lets through, as it sounds.
+SoundView::Through SoundView::through() const {
     const auto& radio = known_.radio;
     const std::string mode = radio.get("mode", "");
-    const double low = radio.get("low_hz", 0.), high = radio.get("high_hz", 3000.);
-    const bool morse = mode.starts_with("cw"), side_band = mode.starts_with("usb") || mode.starts_with("lsb");
-    const double upto =
-        side_band ? high : (high - low) / 2 + (morse ? services_.setting("morse.tone_hz", 600.) : 0);
-    return int(std::clamp(std::ceil(upto / 500) * 500, 1000., rate / 2.));
+    const double low = radio.get("low_hz", 0.), high = radio.get("high_hz", 3000.), half = (high - low) / 2;
+    const double tone = services_.setting("morse.tone_hz", 600.);
+    if (mode.starts_with("usb") || mode.starts_with("lsb")) return {low, high};
+    if (mode.starts_with("cw")) return {tone - half, tone + half};
+    return {0, half};
+}
+
+int SoundView::highest_hz() const {
+    return int(std::clamp(std::ceil(through().high / 500) * 500, 1000., rate / 2.));
 }
 
 void SoundView::show(int waterfall_top) {
@@ -100,6 +104,21 @@ void SoundView::show(int waterfall_top) {
     frame_.show({highest_hz()});
 }
 
+// Only what the filter lets through. Beside it there's silence, and measured from that even the noise would
+// be as bright as can be.
+void SoundView::add(int64_t time_us, const std::vector<float>& db) {
+    constexpr double point_hz = double(rate) / window;
+    const auto [low, high] = through();
+    const int first = std::clamp(int(low / point_hz), 0, int(points) - 3);
+    const int last = std::clamp(int(std::ceil(high / point_hz)), first + 3, int(points));
+    signals_->add({++lines_,
+                   time_us,
+                   (first + last) / 2. * point_hz,
+                   (last - first) * point_hz,
+                   0,
+                   {db.begin() + first, db.begin() + last}});
+}
+
 void SoundView::hear(std::span<const float> sound) {
     constexpr size_t step = rate / lines_a_second;  // two lines share more than half of their sound
     sound_.insert(sound_.end(), sound.begin(), sound.end());
@@ -107,9 +126,7 @@ void SoundView::hear(std::span<const float> sound) {
     for (; sound_.size() - from >= window; from += step) {
         using namespace std::chrono;
         const auto now = duration_cast<microseconds>(system_clock::now().time_since_epoch()).count();
-        if (signals_)
-            signals_->add({++lines_, now, rate / 4., rate / 2., 0,
-                           spectrum_of(std::span(sound_).subspan(from, window))});
+        if (signals_) add(now, spectrum_of(std::span(sound_).subspan(from, window)));
         news_();
     }
     sound_.erase(sound_.begin(), sound_.begin() + long(from));

@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "common/bands.hpp"
 #include "moment.hpp"
 #include "words.hpp"
 
@@ -124,8 +125,7 @@ static BarLook bar_of(const Services& services, const Known& known) {
             look.detail = known.here.get("detail", "");
         } else {
             look.left = BarLook::Left::band;
-            look.name =
-                known.here.get("kind", "") == "band" ? known.here.get("name", "") : radio.get("band", "");
+            look.name = band_title(radio.get("hz", int64_t(0)), known.region());
         }
         const json& control = radio["control"];
         if (field(control, "who", "") == "web" && !field(control, "name", "").empty())

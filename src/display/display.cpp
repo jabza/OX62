@@ -22,6 +22,10 @@ static lv_obj_t* whole_screen(lv_obj_t* parent) {
     return object;
 }
 
+static bool is_front(Key key) {
+    return key >= Key::gen && key <= Key::dfl;
+}
+
 static bool is_button(Key key) {
     return key >= Key::f1 && key <= Key::f5;
 }
@@ -223,7 +227,8 @@ bool Display::works_while_locked(const Press& press) {
            std::any_of(buttons_.begin(), buttons_.end(), [](const Button& one) { return one.stops; });
 }
 
-// Whoever presses Stop twice, or just as it ended by itself, doesn't want what the button does next.
+// Whoever presses Stop twice, or just as it ended by itself, doesn't want what the button does next. But
+// whoever pressed APP or MSG in between does: that's another button in the same place.
 bool Display::just_stopped(size_t which) const {
     return stopped_[which] && now_ms() - *stopped_[which] < 500;
 }
@@ -274,6 +279,10 @@ void Display::press(const Press& press) {
     if (press.key == Key::screenshot || (press.key == Key::gen && press.how == How::hold))
         return take_screenshot();
     if (!works_while_locked(press) && locked(press.at_radio)) return;
+    if (is_front(press.key)) {
+        stopped_ = {};
+        other_buttons_ = true;
+    }
 
     // An open question first, then the screen, then what the key does on every radio.
     if (stop) return press_button(*stop, press);
@@ -373,7 +382,9 @@ void Display::type(char32_t letter, bool at_radio) {
     if (left_alone_.wakes(at_radio) && only_wakes(at_radio)) return;
     if (at_radio && only_takes_over(Key::none)) return;
     if (locked(at_radio)) return;
-    if (!card() && top().type(letter)) changed();
+    if (card()) return;
+    if (top().type(letter)) return changed();
+    if (at_radio && at_hand_mic()) hand_mic_.not_typed();
 }
 
 // All clicks since the last time are one turn: the kernel tells them one by one.
@@ -617,7 +628,8 @@ void Display::update() {
                 int(std::min((now_ms() - held_since_) * 1000 / uint32_t(open->hold_ms), 1000u));
     }
     for (size_t i = 0; i < stopped.size(); ++i)
-        if (stopped[i] && !buttons_[i].stops_sending()) stopped_[i] = now_ms();
+        if (stopped[i] && !buttons_[i].stops_sending() && !other_buttons_) stopped_[i] = now_ms();
+    other_buttons_ = false;
     around_.show(services, known, have_keyboard(), buttons_, down_ ? int(button_of(*down_)) : -1,
                  top().kind.around, top().past_strength());
     show_over();

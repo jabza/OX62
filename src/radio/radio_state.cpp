@@ -128,8 +128,8 @@ void Radio::offer_look() {
     add("meter", [this] { return last_meter_; });
     add("bands", [this] { return all_bands(); });
     add("mic_key", [this]() -> json {
-        const std::string key = chip::mic_key_name(mic_key_);
-        return {{"key", key}, {"down", !key.empty()}};
+        const auto [key, band] = chip::mic_key(mic_key_);
+        return {{"key", key}, {"band", band}, {"down", !key.empty()}};
     });
 }
 }  // namespace ox

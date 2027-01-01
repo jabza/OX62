@@ -34,6 +34,7 @@ private:
     std::function<void(std::vector<float>)> done_;
     std::unique_ptr<Listener> listener_;
     std::vector<float> samples_;
+    size_t to_skip_ = 0;  // of what is heard, before the first that's kept
     double level_db_ = -100;
     bool heard_something_ = false;
 };

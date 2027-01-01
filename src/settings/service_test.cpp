@@ -435,7 +435,7 @@ void test_rx_only_is_kept_at_once() {
     }
 }
 // Older settings come back after some damage, and when a person goes back to the version before. But a radio
-// that was made safe since then stays that way.
+// that was made safe since then stays that way, and after damage nobody can know, so it's made safe.
 void test_rx_only_outlives_older_settings() {
     const std::string file = paths::data("settings.db"), older = file + ".older";
     Loop loop;
@@ -462,7 +462,7 @@ void test_rx_only_outlives_older_settings() {
             with_the_radio_on([&] {
                 const json now = settings.wait(Door::look, "settings").value;
                 CHECK_EQ(now["radio.volume"], json(41));
-                CHECK_EQ(now["transmit.rx_only"], json(shut));
+                CHECK_EQ(now["transmit.rx_only"], json(shut || damaged));
             });
         }
     fs::remove(older);

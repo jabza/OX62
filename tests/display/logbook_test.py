@@ -294,6 +294,30 @@ class Lists(Logbook):
         self.screen.press("knob", "f2", "knob", "f2")
         self.assertEqual(self.asked_of("contact_delete", "heard_delete", "tune"), [])
 
+    def words_in_the_middle(self):
+        """Where the lines in an empty list begin and end: [(left, right), ...]."""
+        picture = self.screen.picture().crop((30, 180, 770, 380)).convert("L").point(lambda light: 255 * (light > 60))
+        rows = [picture.crop((0, y, picture.width, y + 1)).getbbox() for y in range(picture.height)]
+        lines = []
+        for before, row in zip([None, *rows], rows):
+            if row and not before:
+                lines.append([row[0], row[2]])
+            elif row:
+                lines[-1] = [min(lines[-1][0], row[0]), max(lines[-1][1], row[2])]
+        return lines
+
+    def test_an_empty_list_only_speaks_of_what_there_is(self):
+        """The map has no New, and Digital modes isn't built."""
+        self.logbook.contacts, self.logbook.heard = [], []
+        self.logbook.news("contacts", "heard")
+        self.screen.rest()
+        for _ in ("contacts", "heard"):
+            what, help = self.words_in_the_middle()
+            self.assertLess(help[1] - help[0], what[1] - what[0], "more than: New adds one.")
+            self.screen.press("f2")
+            self.assertEqual(len(self.words_in_the_middle()), 1)
+            self.screen.press("f2", "f1")
+
     def test_without_a_callsign_it_opens_on_heard(self):
         self.setting("me.call", "")
         self.again()

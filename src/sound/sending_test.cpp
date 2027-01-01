@@ -249,6 +249,25 @@ static void killed_in_a_message(Table& t) {
     CHECK(t.state()["message"].is_null());
 }
 
+// The receiver is still heard for a moment after the microphone was asked for. That isn't kept, and doesn't
+// count as somebody who talks.
+static void nothing_of_the_receiver(Table& t) {
+    const json before = t.message(1);
+    t.display.told.clear();
+    {
+        Player receiver(t.loop, "pretend.receiver", 48000, Player::all_of(tone(900, 10, 48000, 0.1f)), [] {});
+        t.wait(1000);
+        CHECK(t.sound.ask(Door::change, "message_record", {{"n", 1}}).ok);
+        CHECK(t.wait(2000, [&] { return t.radio.state["speaker"] == "mic"; }));
+        t.wait(100);
+    }
+    CHECK(t.wait(5000, [&] { return !t.display.told.empty(); }));
+    CHECK(t.display.told == std::vector<std::string>{"Nothing heard. Recording needs the hand microphone."});
+    CHECK(t.message(1) == before);
+    CHECK(t.sound.ask(Door::change, "message_record_stop", {{"keep", false}}).ok);
+    CHECK(t.idle());
+}
+
 // What the microphone gives isn't kept when it's nothing, or when the person sends instead.
 static void nothing_to_keep(Table& t) {
     const json before = t.message(1);
@@ -279,6 +298,7 @@ int main() {
     from_the_web_page(t);
     passed_on_for_the_web_page(t);
     killed_in_a_message(t);
+    nothing_of_the_receiver(t);
     nothing_to_keep(t);
     the_sound_stands_still(t);  // the last, because the rest listens to that PipeWire
     return checks_failed();

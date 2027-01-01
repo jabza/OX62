@@ -105,7 +105,8 @@ private:
     }
 
     Nothing nothing() const override {
-        return {tr("Nothing heard yet."), tr("New adds one, and Digital modes adds what it reads.")};
+        return {tr("Nothing heard yet."),
+                new_adds(tr("New adds one, and Digital modes adds what it reads."))};
     }
     Nothing nothing_on_the_map() const override {
         const auto& now = times[time()];

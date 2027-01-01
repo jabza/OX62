@@ -193,7 +193,7 @@ void reports() {
     report_fault("ox62-usb");
     CHECK(until(w.loop, [&] { return faults.list().size() == 10; }));
     CHECK_EQ(faults.list()[9]["id"].get<std::string>(), "2026-01-01-000018-ox62-web");
-    put(paths::data("faults/2027-01-01-000000-ox62-web.txt"), std::string(6'000'000, 'x'));
+    put(paths::data("faults/2999-01-01-000000-ox62-web.txt"), std::string(6'000'000, 'x'));
     report_fault("ox62-usb");
     CHECK(until(w.loop, [&] { return faults.list().empty(); }));
 }

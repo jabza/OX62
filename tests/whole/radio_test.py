@@ -66,7 +66,8 @@ class OnTheRadio(unittest.TestCase):
         self.assertTrue(until(lambda: self.chip()["hz_a"] == 14200000 and not self.chip()["use_b"]))
         # Sending is refused for a moment after RX only or TX allowed changed, while the chip's list of bands follows.
         self.assertTrue(until(lambda: self.state()["can_send"] is None, 6), f"can_send: {self.state()['can_send']}")
-        self.assertIsNone(self.state()["sending"])
+        # Radio hears from the chip that a transmission is over one packet after the air went quiet.
+        self.assertTrue(until(lambda: self.state()["sending"] is None, 0.5), self.state()["sending"])
         self.first = len(self.pretend.air())
         self.pretend.breaches(forget=True)
 

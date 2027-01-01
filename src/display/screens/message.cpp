@@ -242,7 +242,7 @@ private:
 
     WordsLook voice() const {
         if (seconds() <= 0) return {{{tr("Nothing is recorded yet."), "", 254}}};
-        const std::string long_ = tr("{1} s", {number(std::ceil(seconds()))});
+        const std::string long_ = tr("{1} s", {number(std::max(seconds(), 1.))});
         const auto when = field(messages_.row(n_ - 1), "recorded", int64_t(0));
         return {
             {{when ? tr("Recorded {1}, {2}", {date_words(local(when)), long_}) : tr("Recorded, {1}", {long_}),

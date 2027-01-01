@@ -193,7 +193,7 @@ void cut_off_too_often() {
     World w;
     w.check();
     w.github.set("/bundle", {w.bundle, 10'000});
-    CHECK_EQ(w.install(), "The download stopped. Press to go on.");
+    CHECK_EQ(w.install(), "The download stopped.");
     CHECK_EQ(downloads_of(w.github), 3u);
     CHECK_EQ(std::filesystem::file_size(w.file()), 30'000u);  // it stays, for the next press
     CHECK_EQ(w.rauc.log.size(), 0u);
@@ -206,7 +206,7 @@ void too_much() {
     World w;
     w.check();
     w.github.set("/bundle", {std::string(400'000, 'y')});
-    CHECK_EQ(w.install(), "The download stopped. Press to go on.");
+    CHECK_EQ(w.install(), "The download stopped.");
     CHECK(!std::filesystem::exists(w.file()));
     CHECK_EQ(w.rauc.log.size(), 0u);
 }

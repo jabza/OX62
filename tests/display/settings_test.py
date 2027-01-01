@@ -840,7 +840,7 @@ class WhenBuilt(Settings):
     def test_save_a_report(self):
         self.open("System", "system.about", self.place("system.about", "system.save_report"))
         self.screen.press("f3")
-        self.asked(("change", "save_report", {}))
+        self.asked(("listen", "save_report", {}))
 
     def test_services_that_say_nonsense(self):
         for junk in JUNK:

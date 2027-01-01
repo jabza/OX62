@@ -42,6 +42,7 @@ public:
             case Key::dfn:
             case Key::dfl:
             case Key::mic_input:
+            case Key::mic_memories:
                 return true;
             default:
                 return entry_.press(press, [this](const TownEntry::Found& town) { take(town); });

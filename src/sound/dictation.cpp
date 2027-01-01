@@ -9,6 +9,9 @@ namespace ox {
 namespace {
 constexpr double longest_s = 60;
 constexpr double silence_s = 3;
+// The chip makes way for the microphone a moment after it's asked to, and what was still on its way from the
+// receiver must never be sent.
+constexpr double receiver_s = 0.3;
 constexpr auto nothing_heard = "Nothing heard. Recording needs the hand microphone.";
 }  // namespace
 
@@ -27,12 +30,17 @@ void Dictation::start(int n, int rate, std::function<void(std::vector<float>)> d
     rate_ = rate;
     done_ = std::move(done);
     samples_.clear();
+    to_skip_ = static_cast<size_t>(receiver_s * rate);
     level_db_ = -100;
     heard_something_ = false;
     changed_();
 }
 
 void Dictation::heard(std::span<const float> samples) {
+    const size_t skipped = std::min(to_skip_, samples.size());
+    to_skip_ -= skipped;
+    samples = samples.subspan(skipped);
+    if (samples.empty()) return;
     const auto longest = static_cast<size_t>(longest_s * rate_);
     samples_.insert(samples_.end(), samples.begin(), samples.end());
     level_db_ = level_db(samples);

@@ -2,6 +2,7 @@
 // src/broadcasts.c.
 #include "bands.hpp"
 
+#include <algorithm>
 #include <array>
 
 namespace ox {
@@ -231,6 +232,16 @@ const std::vector<Band>& bands(int region) {
 }
 const Band* band_at(int64_t hz, int region) {
     return find(bands(region), hz);
+}
+
+std::string band_title(int64_t hz, int region) {
+    const Band* band = band_at(hz, region);
+    if (!band) return "";
+    if (band->kind == Use::fm_radio) return "FM";
+    std::string title = band->name;
+    std::replace(title.begin(), title.end(), '_', ' ');
+    if (title[0] >= 'a') title[0] = static_cast<char>(title[0] - 'a' + 'A');
+    return title;
 }
 
 std::optional<Mode> UsualMode::tuned(int64_t hz, int region) {

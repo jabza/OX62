@@ -15,7 +15,8 @@ enum class Key {
     band_down, band_up,
     am, cw, ssb, ab, atu, fst,                               // on top
     volume, knob,                                            // the volume knob and the double knob, pressed
-    mic_f1, mic_f2, mic_f3, mic_up, mic_down, mic_input,     // on the hand microphone; the last is F-INP
+    mic_f1, mic_f2, mic_f3, mic_up, mic_down,                // on the hand microphone
+    mic_input, mic_mode, mic_memories,                       // there it says F-INP, MODE and V/M
     talk,                                                    // the radio's own talk button
     enter, escape, erase, up, down, left, right, screenshot  // only on a keyboard
 };

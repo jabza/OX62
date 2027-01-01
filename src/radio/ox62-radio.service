@@ -13,7 +13,11 @@ ExecStart=/usr/bin/ox62-radio
 ExecStopPost=/usr/bin/ox62-radio --key-up
 Restart=always
 RestartSec=0.2
-WatchdogSec=30
+WatchdogSec=10
+# Whatever hangs, the radio is off within 20 seconds.
+TimeoutStopSec=3
+# Who goes first when memory runs out: docs/services.md.
+OOMScoreAdjust=-900
 # The thread that keys Morse goes before all other work.
 LimitRTPRIO=60
 CPUWeight=1000

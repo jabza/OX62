@@ -16,6 +16,10 @@ if [ "$now" != "$last" ] && [ -e /var/lib/ox62/settings.db ]; then
 	mv new.db "settings-$last.db"
 	if [ -e "settings-$now.db" ]; then
 		cp "settings-$now.db" /var/lib/ox62/settings.new
+		# RX only stays on: what is plugged in today isn't what was plugged in then. Without a row it is on.
+		rx_only="FROM settings WHERE name='transmit.rx_only'"
+		[ "$(sqlite3 /var/lib/ox62/settings.db "SELECT value $rx_only")" = false ] ||
+			sqlite3 /var/lib/ox62/settings.new "DELETE $rx_only"
 		chown ox62-settings:ox62 /var/lib/ox62/settings.new
 		chmod 600 /var/lib/ox62/settings.new
 		sync /var/lib/ox62/settings.new

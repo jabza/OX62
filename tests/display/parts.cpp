@@ -3,6 +3,7 @@
 // l" for a contact from Activity. "type b", "type u" and "type w" are for what comes in by itself. An app
 // that needs one can copy it from here.
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <iostream>
 #include <numbers>
@@ -253,8 +254,9 @@ struct Cards : Sheet {
     }
 };
 
-// The Sound view, on a sound that is made here: a steady tone, one that goes up and down, and some noise. It
-// needs display.sound_view to be on.
+// The Sound view, on a sound that is made here: a steady tone, one that goes up and down, and noise. As at
+// the radio there's next to nothing beside the filter, which is 100 to 2600 Hz here. It needs
+// display.sound_view to be on.
 struct Hearing : Sheet {
     explicit Hearing(Display& d) : Sheet(d, {"parts"}), view(d.services, d.known, root, [] {}) {}
     void update() override {
@@ -264,14 +266,22 @@ struct Hearing : Sheet {
     void paint(const Place& place) override { view.paint(place, 0); }
     void hear() {
         std::vector<float> sound(6 * SoundView::rate);
+        uint32_t dice = 62;
+        const auto chance = [&dice] {  // 0 to 1
+            dice = dice * 1664525 + 1013904223;
+            return double(dice >> 16) / 65536;
+        };
+        std::array<std::pair<double, double>, 100> noise;  // many soft tones
+        for (size_t i = 0; i < noise.size(); ++i)
+            noise[i] = {2 * std::numbers::pi * (100 + 25 * (double(i) + chance())), 7 * chance()};
         double turn = 0;
-        uint32_t noise = 62;
         for (size_t i = 0; i < sound.size(); ++i) {
             const double now = double(i) / SoundView::rate;
             turn += 2 * std::numbers::pi * (1800 + 500 * std::sin(3 * now)) / SoundView::rate;
-            noise = noise * 1664525 + 1013904223;
-            sound[i] = float(.1 * std::sin(2 * std::numbers::pi * 700 * now) + .05 * std::sin(turn) +
-                             .004 * (double(noise >> 16) / 32768 - 1));
+            double all =
+                .1 * std::sin(2 * std::numbers::pi * 700 * now) + .05 * std::sin(turn) + 3e-5 * chance();
+            for (const auto& [speed, phase] : noise) all += .0005 * std::sin(speed * now + phase);
+            sound[i] = float(all);
         }
         view.hear(sound);
     }
@@ -425,14 +435,15 @@ bool Sheet::type(char32_t letter) {
             find_town(display);
             return true;
         case 'p':
-            ask_text(display, {.title = "Password for Home",
-                               .help = "8 to 63 letters",
-                               .least = 8,
-                               .most = 63,
-                               .letters = Letters::text,
-                               .secret = true,
-                               .button = "Join",
-                               .done = [this](const std::string& typed, const Press&) { display.say(typed); }});
+            ask_text(display,
+                     {.title = "Password for Home",
+                      .help = "8 to 63 letters",
+                      .least = 8,
+                      .most = 63,
+                      .letters = Letters::text,
+                      .secret = true,
+                      .button = "Join",
+                      .done = [this](const std::string& typed, const Press&) { display.say(typed); }});
             return true;
         case 'a':
             ask_number(display, {.now = "192.168.1.62",
@@ -442,7 +453,8 @@ bool Sheet::type(char32_t letter) {
             return true;
         // A contact from Activity's list, which begins with what is known of the station there.
         case 'l':
-            open_new_contact(display, {{"call", "DL0CALL"}, {"hz", 7'144'000}, {"mode", "lsb"}, {"reference", "DE-0123"}});
+            open_new_contact(
+                display, {{"call", "DL0CALL"}, {"hz", 7'144'000}, {"mode", "lsb"}, {"reference", "DE-0123"}});
             return true;
         default:
             return false;

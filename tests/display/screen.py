@@ -30,7 +30,7 @@ import sys
 import tempfile
 
 import pretend
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageStat
 
 here = pathlib.Path(__file__).resolve().parent
 SERVICES = ("Settings", "Radio", "Stations", "Sound", "System", "Mcp")
@@ -48,7 +48,7 @@ class Screen:
         self.asked, self.services = [], {}
         self.bus = f"unix:path={self.root}/bus"
         self.environment = {**os.environ, "OX62_BUS": self.bus, "OX62_ROOT": str(self.root),
-                            "OX62_PICTURES": str(self.pictures), "TZ": "UTC", **(environment or {})}
+                            "OX62_PICTURES": str(self.pictures), "OX62_STILL": "1", "TZ": "UTC", **(environment or {})}
         self.daemon = self.display = self.control = self.spectrum = None
         try:
             self.begin(without)
@@ -77,7 +77,6 @@ class Screen:
             raise RuntimeError("Display ended:\n" + self.log())
         self.control.settimeout(60)
         self.answers = self.control.makefile()
-        self.do("stand")
         self.rest()
 
     def connect(self, file):

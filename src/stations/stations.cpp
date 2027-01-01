@@ -10,6 +10,7 @@
 
 #include "broadcasts.hpp"
 #include "callsigns.hpp"
+#include "common/bands.hpp"
 #include "common/log.hpp"
 #include "common/paths.hpp"
 #include "common/releases.hpp"

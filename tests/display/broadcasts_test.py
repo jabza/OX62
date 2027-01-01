@@ -76,6 +76,15 @@ class EveryList(Broadcasts):
     def test_the_first_time_it_opens_on_local(self):
         self.assertEqual(self.chosen(), ("Rinse FM", 106_800_000))
 
+    def test_where_nothing_is_near_it_opens_on_global_the_first_time(self):
+        self.world.known["local"] = []
+        self.again(None)
+        self.screen.press("f1")
+        self.assertEqual(self.kept()["list"], "countries")
+        self.again({"list": "local"})  # chosen by you, so it stays
+        self.screen.press("f1")
+        self.assertEqual(self.kept()["list"], "global")
+
     def test_list_steps_through_all_six(self):
         for name in ("global", "countries", "special", "aircraft", "search"):
             self.screen.press("f1")

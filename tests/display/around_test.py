@@ -399,6 +399,20 @@ class Messages(Around):
         self.screen.press("gen")  # away from it: nothing is kept
         self.asked(("change", "message_record_stop", {"keep": False}))
 
+    def test_as_long_as_its_button_says(self):
+        self.screen.press("msg")
+        button, page = [], []
+        for seconds in (3, 3.2, 4):
+            self.screen.tell("Sound", "messages", [{**one, "seconds": seconds} for one in MESSAGES])
+            button.append(self.screen.picture().crop((0, 428, 160, 480)).tobytes())
+        self.screen.hold("f1")
+        for seconds in (3, 3.2, 4):
+            self.screen.tell("Sound", "messages", [{**one, "seconds": seconds} for one in MESSAGES])
+            page.append(self.screen.picture().crop((0, 230, 400, 270)).tobytes())
+        for (three, a_bit_more, four) in (button, page):
+            self.assertEqual(three, a_bit_more)
+            self.assertNotEqual(three, four)
+
     def test_leaving_ends_what_it_plays(self):
         self.screen.press("msg")
         self.screen.hold("f1")
@@ -826,17 +840,26 @@ class StopWorks(Around):
         self.asked(("send", "message_send", {"n": 1}))
 
     def test_whatever_is_on_the_button_then(self):
+        self.radio(locked=False)
+        self.message("sending")
+        self.screen.press("f1")
+        self.asked(("send", "message_stop", {}))
+        self.message(None)
+        self.radio(locked=False, mode="cw")  # now it's the one in Morse
+        self.screen.asks()
+        self.screen.press("f1")
+        self.asked()
+        self.screen.passes(500)
+        self.screen.press("f1")
+        self.asked(("send", "message_send", {"n": 1}))
+
+    def test_what_a_front_button_brought_is_meant(self):
         self.setting(display__last_app="memories")
         self.radio(locked=False)
         self.message("sending", 5)
         self.screen.press("f5")
         self.asked(("send", "message_stop", {}))
-        self.screen.press("app", "knob")
-        self.screen.asks()
-        self.screen.press("f5")
-        self.asked()
-        self.screen.passes(500)
-        self.screen.press("f5")
+        self.screen.press("app", "knob", "f5")
         self.assertIn("memory_add", [action for _, action, _ in self.screen.asks()])
 
     def test_a_recording_in_playback(self):

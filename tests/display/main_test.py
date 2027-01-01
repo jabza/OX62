@@ -418,6 +418,17 @@ class Messages(Main):
                 self.screen.press("f1")
                 self.assertEqual(self.asks_for_a_message(), [("send", "message_send", {"n": 1})])
 
+    def test_what_app_brings_in_the_place_of_stop_works_at_once(self):
+        """RX only, for one, and nobody waits half a second for that."""
+        for after in ({"n": 5, "state": "sending", "left_s": 1}, None):
+            with self.subTest(after):
+                self.screen.tell("Sound", "state", message={"n": 5, "state": "sending", "left_s": 1})
+                self.screen.tell("Sound", "state", message=after)
+                self.screen.asks()
+                self.screen.press("app", "f5")
+                self.assertIn("transmit.rx_only", str(self.screen.asks()))
+                self.screen.press("gen", "msg")
+
     def test_a_touch_that_stops_the_web_page_sends_nothing(self):
         phone = {"id": 7, "why": "talk", "by": "web", "name": "Phone", "since": 0}
         self.radio(sending=phone)
@@ -1103,6 +1114,11 @@ class FromTheStart(unittest.TestCase):
                      {**on, "display.sound_view_shows": "waterfall"}, {**on, "display.sound_view_level_db": 20},
                      {**on, "display.sound_view_smoothing": 0}, program=PARTS, sheet="7")
 
+    def test_the_noise_in_the_sound_view_is_dark(self):
+        """It's measured where the filter lets something through, and not against the silence beside that."""
+        noise = self.picture({"display.sound_view": True}, PARTS, "7").crop((602, 300, 632, 364))
+        self.assertLess(s.ImageStat.Stat(noise.convert("L")).mean[0], 60)
+
 
 class OneBit(Main):
     options = {"settings": {"display.theme": "1bit"}}
@@ -1326,6 +1342,17 @@ class NameAtTheLeft(Main):
         for name in "14.200 net", "14.250 USB":
             self.screen.tell("Stations", "here", {**memory, "name": name})
             self.assertFalse(self.same(band, self.screen.picture(), self.LEFT))
+
+    def test_a_band_by_its_name_for_people(self):
+        """Radio calls it long_wave."""
+        self.screen.tell("Stations", "here", {"kind": "band", "detail": "", "name": "Long wave", "hz": 198_000})
+        self.radio(hz=198_000, mode="am", band="long_wave")
+        picture = self.screen.picture()
+        self.screen.tell("Stations", "here", {"kind": "memory", "detail": "", "mode": "am", "hz": 198_000,
+                                              "name": "0.198 AM"})
+        self.assertTrue(self.same(picture, self.screen.picture(), self.LEFT))
+        self.radio(hz=600_000, band="medium_wave")
+        self.assertFalse(self.same(picture, self.screen.picture(), self.LEFT))
 
 
 if __name__ == "__main__":

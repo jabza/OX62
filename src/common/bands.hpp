@@ -52,6 +52,8 @@ struct Band {
 // Lowest first.
 const std::vector<Band>& bands(int region);
 const Band* band_at(int64_t hz, int region);
+// For the screen: "20m", "Medium wave", "FM", or empty outside every band.
+std::string band_title(int64_t hz, int region);
 
 // Picks the usual mode when the dial crosses into another part of a band, and never inside one. Outside every
 // part the last one still counts, so leaving a band by accident and coming back keeps the mode picked by

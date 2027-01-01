@@ -131,7 +131,7 @@ private:
         if (display.services.setting("me.call", "").empty())
             return {tr("Contacts are people you've talked to."),
                     tr("What you've heard is under List, Heard.")};
-        return {tr("No contacts yet."), tr("New adds one, and Digital modes adds its own.")};
+        return {tr("No contacts yet."), new_adds(tr("New adds one, and Digital modes adds its own."))};
     }
     Nothing nothing_on_the_map() const override {
         return {tr("None of them has a place."), tr("Correct one to add its grid square.")};

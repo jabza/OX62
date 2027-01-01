@@ -57,7 +57,7 @@ void draw_button(Canvas& c, const ButtonLook& look) {
                           : look.is == off     ? text_mute
                                                : text_value;
     const float middle = float(c.box.x) + float(c.box.w) / 2;
-    constexpr int most = 150;
+    const int most = theme().one_bit ? 152 : 150;  // letters can't stand as close there
     if (look.icon != Icon::none) {
         // The icon and its words stand in the middle together, without the empty dots after the last letter.
         const int before = width_of(look.icon) + 9, empty = 2;

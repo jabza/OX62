@@ -19,9 +19,6 @@ struct Name {
 // The kinds that are wanted. Empty: all of them.
 using Kinds = std::set<std::string>;
 
-// "20m", "Medium wave", "FM", or empty outside every band.
-std::string band_title(int64_t hz, int region);
-
 Name name_at(int64_t hz, const Sources& from, const Kinds& kinds = {});
 
 // What to write in the waterfall between two frequencies, lowest first. Of more than max, the more important

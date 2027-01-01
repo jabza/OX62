@@ -5,6 +5,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 
+#include <cstdlib>
 #include <filesystem>
 #include <sstream>
 #include <stdexcept>
@@ -39,6 +40,13 @@ Control::Control(Loop& loop, Display& display, std::string pictures)
         typed_.clear();
         watch_ = loop_.watch(client_, EPOLLIN, [this](uint32_t) { read(); });
     });
+    // From before the first picture, so that what moves is always at the same place, however busy the
+    // computer is.
+    if (std::getenv("OX62_STILL")) {
+        stand_still();
+        display_.touched_now();  // the real clock was at another time
+        Glide::in_tests(false);
+    }
 }
 
 Control::~Control() {
@@ -79,11 +87,7 @@ std::string Control::obey(const std::string& line) {
     std::istringstream words(line);
     std::string what, first;
     words >> what >> first;
-    if (what == "stand") {  // the clock stands still from here on
-        stand_still();
-        display_.touched_now();  // the real clock was at another time
-        Glide::in_tests(false);
-    } else if (what == "glide") {
+    if (what == "glide") {
         Glide::in_tests(first == "on");
     } else if (what == "pass") {
         pass(uint32_t(std::stoul(first)));
@@ -93,8 +97,7 @@ std::string Control::obey(const std::string& line) {
         if (!knob || !(words >> clicks)) return "no: " + line;
         display_.hands().turn(*knob, clicks);
     } else if (what == "type") {
-        for (std::string rest = line.substr(5); !rest.empty();)
-            display_.hands().type(take_letter(rest));
+        for (std::string rest = line.substr(5); !rest.empty();) display_.hands().type(take_letter(rest));
     } else if (what == "usb") {
         // "usb 1a86:e026 272": a key of that device goes down. No number: it's there. "usb 1a86:e026 18 e":
         // and that key has a letter on it.

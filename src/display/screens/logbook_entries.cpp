@@ -8,6 +8,7 @@
 #include "../moment.hpp"
 #include "../words.hpp"
 #include "common/geo.hpp"
+#include "screens.hpp"
 
 namespace ox::logbook {
 constexpr int beside_width = 320;  // of its words
@@ -209,11 +210,16 @@ void Entries::update() {
     frame_.show(std::move(look));
 }
 
+std::string Entries::new_adds(const std::string& with_digital) const {
+    if (map_shown_) return "";
+    return have_app("digital") ? with_digital : tr("New adds one.");
+}
+
 Entries::Nothing Entries::nothing_here() const {
     if (!rows_.known() && total_ == 0) return {tr("Starting Logbook..."), ""};
     if (map_shown_ && total_ && !places_->known()) return {};
     if (place_in(page_).yours && total_ == 0)
-        return {tr("You haven't added any yourself yet."), tr("New adds one.")};
+        return {tr("You haven't added any yourself yet."), new_adds(tr("New adds one."))};
     if (!band().empty() && total_ == 0)
         return {tr(page_ == Page::contacts ? "No contacts on {1}." : "No stations on {1}.", {band()}),
                 tr("Turn the inner ring for other bands.")};

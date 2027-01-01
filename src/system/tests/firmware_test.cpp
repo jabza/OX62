@@ -421,9 +421,9 @@ void wrong_files() {
     w.xiegu.set("/big.zip", {zip("sdcard.img", card(other))});
     CHECK_EQ(w.install(), "Xiegu's file isn't the one we tested, so nothing was changed.");
     w.xiegu.set("/big.zip", {zip("sdcard.img", card(firmware)), 100'000});
-    CHECK_EQ(w.install(), "The download stopped. Press to go on.");
+    CHECK_EQ(w.install(), "The download stopped.");
     w.xiegu.set("/big.zip", {"", std::string::npos, 500});
-    CHECK_EQ(w.install(), "The download stopped. Press to go on.");
+    CHECK_EQ(w.install(), "The download stopped.");
     // Its address is fixed in our code, so going on would never help.
     w.xiegu.set("/big.zip", {"", std::string::npos, 404});
     CHECK_EQ(w.install(), "Xiegu's website doesn't have this file any more. Look for an OX62 update.");

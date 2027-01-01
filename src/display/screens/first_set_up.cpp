@@ -234,7 +234,9 @@ public:
         return true;
     }
     bool type(char32_t letter) override {
-        return step_ == call ? call_->type(letter) : step_ == grid && town_->type(letter);
+        if (step_ == call) call_->type(letter);
+        if (step_ == grid) town_->type(letter);
+        return true;
     }
 
 private:

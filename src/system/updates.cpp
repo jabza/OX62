@@ -204,7 +204,7 @@ void Updates::download() {
                 return;
             }
             finish(false, f.status == 0 && had_ == size ? "Couldn't reach the internet. Try again later."
-                                                        : "The download stopped. Press to go on.");
+                                                        : "The download stopped.");
         });
 }
 

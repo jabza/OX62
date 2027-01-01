@@ -5,6 +5,7 @@
 #include "../picture_box.hpp"
 #include "../words.hpp"
 #include "logbook.hpp"
+#include "settings_file.hpp"
 
 namespace ox::logbook {
 namespace {
@@ -74,7 +75,9 @@ public:
         list_.hide(none);
         line_.hide(none);
         picture_.hide(none);
-        nothing_.empty(tr("No pictures yet."), tr("Hold GEN for a screenshot, or add one on the web page."));
+        nothing_.empty(tr("No pictures yet."),
+                       is_built("web.on") ? tr("Hold GEN for a screenshot, or add one on the web page.")
+                                          : tr("Hold GEN for a screenshot."));
         nothing_.hide(!none || !looks_[0]->known());
         nothing_.show(0, {});
         if (!none)

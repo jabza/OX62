@@ -45,7 +45,7 @@ public:
     bool wakes(const Press& press, bool stops = false);  // stops: a button that stops what is being sent
     bool wakes(const Turn& turn);
     bool wakes(bool at_radio);  // a letter
-    void wake();   // without a touch, for something that has gone wrong
+    void wake();                // without a touch, for something that has gone wrong
     uint32_t untouched_ms() const;
 
 private:

@@ -56,7 +56,7 @@ struct Rig {
     Loop loop;
     Pins pins{chip.chip_path()};
     Link::Status status;
-    int packets = 0;
+    int packets = 0, went_away = 0;
     chip::Settings settings;
     BandTable table = factory();
     Link link{loop,
@@ -65,6 +65,7 @@ struct Rig {
               pins,
               {[this](const Link::Status& s) {
                    const bool came_up = s.up && !status.up;
+                   went_away += !s.up && status.up;
                    status = s;
                    if (came_up && answers) set();
                    keyer.chip_says(s);
@@ -392,7 +393,7 @@ static void the_table() {
 // Writing it while the chip sends could spoil the calibration.
 static void never_while_sending() {
     Rig r;
-    r.begin();
+    r.begin_long_ago();
     r.chip.hand_mic = true;
     CHECK(r.until([&] { return r.chip.sending(); }));
     r.rest(100ms);
@@ -418,7 +419,7 @@ static void never_while_sending() {
 // Somebody presses the talk button after the block was read and before it is written.
 static void not_even_just_then() {
     Rig r;
-    r.begin();
+    r.begin_long_ago();
     r.chip.talks_at = 2;
     r.table = shut();
     r.set();
@@ -570,11 +571,11 @@ static void a_write_that_spoils() {
 
     // The link begins anew, but the chip was never off: what it says now isn't how Xiegu made it.
     const auto gap = [&] {
+        const int before = r.went_away;  // it can be back before anybody looks
         r.chip.packets = false;
         r.rest(1200ms);
         r.chip.packets = true;
-        CHECK(r.until([&] { return !r.status.up; }));
-        CHECK(r.until([&] { return r.status.up; }));
+        CHECK(r.until([&] { return r.went_away > before && r.status.up; }, 6000ms));
     };
     gap();
     r.rest(300ms);

@@ -30,7 +30,12 @@ public:
     void paint(const Place& place, double behind_s);
 
 private:
+    struct Through {
+        double low, high;
+    };
+    Through through() const;
     int highest_hz() const;
+    void add(int64_t time_us, const std::vector<float>& db);
 
     Services& services_;
     const Known& known_;

@@ -1181,9 +1181,19 @@ void keys_on_the_hand_microphone() {
     run(200ms);
     b.chip.mic_key = 0;
     run(200ms);
-    CHECK_EQ(json(heard).dump(), json::parse(R"([{"key":"f1","down":true},{"key":"f1","down":false},
-        {"key":"f2","down":true},{"key":"f2","down":false}])")
-                                     .dump());
+    CHECK_EQ(json(heard).dump(),
+             json::parse(R"([{"key":"f1","band":"","down":true},{"key":"f1","band":"","down":false},
+        {"key":"f2","band":"","down":true},{"key":"f2","band":"","down":false}])")
+                 .dump());
+    // The same number has another band printed on it on each of the two microphones.
+    const std::vector<std::tuple<uint32_t, std::string, std::string>> numbers{
+        {0x19, "4", "40m"}, {0x61, "4", "30m"}, {0x1f, "dot", "10m"}, {0x22, "0", ""}};
+    for (const auto& [code, key, band] : numbers) {
+        heard.clear();
+        b.chip.mic_key = code;
+        run(200ms);
+        CHECK(!heard.empty() && heard.back() == json({{"key", key}, {"band", band}, {"down", true}}));
+    }
 }
 
 void the_updater() {

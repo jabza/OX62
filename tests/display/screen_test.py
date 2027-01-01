@@ -195,8 +195,43 @@ class HandMicrophone(Test):
                 self.key(name)
                 self.asked(asked)
         self.key("nw")
-        self.key("7")
         self.asked()
+
+    def test_a_number_goes_to_the_band_printed_on_it(self):
+        def number(key, band):
+            for down in True, False:
+                self.screen.services["Radio"].tell("mic_key", {"key": key, "band": band if down else "", "down": down})
+                self.screen.rest()
+
+        number("4", "40m")
+        self.asked(("listen", "band", {"name": "40m"}))
+        number("0", "")  # the older microphone's, for 2 m
+        self.asked()
+        # Among the Morse a keyboard's letter opens Chat, and a number from here doesn't.
+        self.screen.tell("Radio", "state", hz=7_020_000, mode="cw", bands_part="cw")
+        number("dot", "10m")
+        self.asked(("listen", "band", {"name": "10m"}))
+        self.assertIsNone(self.shown()["app"])
+        # Where you type a frequency it's a number, also one that doesn't fit any more.
+        self.key("f_inp")
+        for _ in range(12):
+            number("4", "40m")
+        self.asked()
+
+    def test_mode_and_memories(self):
+        for mode, then in [("lsb", "usb"), ("usb", "cw"), ("usb-d", "cw"), ("cw", "cw-r"), ("cw-r", "am"), ("am", "sam"),
+                           ("sam", "fm"), ("fm", "lsb"), ("wfm", "lsb")]:
+            with self.subTest(mode):
+                self.screen.tell("Radio", "state", mode=mode)
+                self.screen.asks()
+                self.key("mode")
+                self.asked(("listen", "mode", {"mode": then}))
+        self.key("f_inp")
+        self.key("vm")  # what you're typing stays there
+        self.assertEqual(self.shown()["app"], "number_pad")
+        self.screen.press("app")
+        self.key("vm")
+        self.assertEqual(self.shown()["app"], "memories")
 
     def test_jobs_of_your_own(self):
         self.screen.services["Settings"].tell("settings", {"mic.f1_held": "cq", "mic.f1": "mute", "mic.up_down": "memories"})

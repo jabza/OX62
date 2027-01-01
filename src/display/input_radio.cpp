@@ -185,7 +185,8 @@ void RadioInput::open_all() {
         const bool letters = keys[KEY_Q / bits] >> (KEY_Q % bits) & 1;
         // A mouse turns the same wheels as the knobs do, so those go by their name.
         const bool knob = std::string_view(name).find("rotary") != std::string_view::npos;
-        auto device = std::unique_ptr<Device>(new Device{fd, path, knob, letters, usb_name(fd), false, nullptr, 0, loop_});
+        auto device = std::unique_ptr<Device>(
+            new Device{fd, path, knob, letters, usb_name(fd), false, nullptr, 0, loop_});
         if (letters && keymap_) device->letters = xkb_state_new(keymap_);
         device->watch = loop_.watch(fd, EPOLLIN, [this, fd](uint32_t) { read(fd); });
         devices_.emplace(fd, std::move(device));

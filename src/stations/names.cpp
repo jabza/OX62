@@ -157,16 +157,6 @@ std::vector<int64_t> listed_between(int64_t from, int64_t to, const Sources& s) 
 }
 }  // namespace
 
-std::string band_title(int64_t hz, int region) {
-    const Band* band = band_at(hz, region);
-    if (!band) return "";
-    if (band->kind == Use::fm_radio) return "FM";
-    std::string title = band->name;  // "20m", "medium_wave"
-    std::replace(title.begin(), title.end(), '_', ' ');
-    if (title[0] >= 'a') title[0] = static_cast<char>(title[0] - 'a' + 'A');
-    return title;
-}
-
 Name name_at(int64_t hz, const Sources& from, const Kinds& kinds) {
     if (auto n = known_at(hz, from, kinds)) return *n;
     return {band_title(hz, from.region), "band", "", "", hz};

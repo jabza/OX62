@@ -236,6 +236,7 @@ private:
     void wait_for_settings() {
         if (!kept_->known() && now_ms() - since_ < 2000) return;
         take_kept(**kept_);
+        first_time_ = at_.empty() && field(**kept_, "list", "").empty();
         begin();
     }
     void begin() {
@@ -395,6 +396,11 @@ private:
 
     void ask_by_itself() {
         if (!at_.empty() && read_ && all_here()) look_wider();
+        // It begins with what's near you, unless nothing is.
+        if (read_ && std::exchange(first_time_, false) && session.list == "local" && lines_.empty()) {
+            session.list = "global";
+            open_list();
+        }
         if (typed_at_ && now_ms() - typed_at_ >= still_typing_ms) ask();
         if (clock_set() != clock_was_set_) ask();
         // Stations tells when most lists have changed, but not these two. It needs a second for the new
@@ -807,6 +813,7 @@ private:
 
     mutable Lines lines_;
     int chosen_ = 0, total_ = 0;
+    bool first_time_ = false;  // nothing was kept
     bool read_ = false, beginning_ = true;
     Begin begin_ = Begin::tuned;
     uint32_t since_ = now_ms(), updated_ = 0;

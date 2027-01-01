@@ -454,6 +454,15 @@ class Everywhere(unittest.TestCase):
             letters = sum(now and not before for before, now in zip([False, *columns], columns))
             self.assertEqual(letters, len("UR599599TODEN0CALLK"))
 
+    @in_every_theme()
+    def test_the_longest_name_of_a_button_is_whole(self, theme, screen):
+        screen.press("dfn")
+        name = screen.picture().crop((4, 432, 156, 450))  # "Noise reduction"
+        columns, _ = strengths(name, (0, 0, *name.size))
+        end = max(x for x, one in enumerate(columns) if one > .3) + 1
+        above, _ = above_and_below(name, (end - 6, 0, end, 18))
+        self.assertLess(above, 12, "it ends in a letter, and not in the dots of words that are cut")
+
 
 if __name__ == "__main__":
     unittest.main()

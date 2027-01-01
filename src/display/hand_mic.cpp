@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <map>
+#include <vector>
 
 #include "display.hpp"
 #include "screens/message.hpp"
@@ -18,7 +19,8 @@ void HandMic::heard() {
                                                     {"down", Key::mic_down},       {"band_up", Key::band_up},
                                                     {"band_down", Key::band_down}, {"a_b", Key::ab},
                                                     {"tuner", Key::atu},           {"ce", Key::erase},
-                                                    {"f_inp", Key::mic_input}};
+                                                    {"f_inp", Key::mic_input},     {"mode", Key::mic_mode},
+                                                    {"vm", Key::mic_memories}};
     const std::string now = key_.get("down", false) ? key_.get("key", "") : "";
     if (now == down_) return;
     const std::string before = std::exchange(down_, now);
@@ -27,8 +29,13 @@ void HandMic::heard() {
     if (const auto it = keys.find(now); it != keys.end()) return display_.hands().key(it->second, true);
     if (now == "volume_up" || now == "volume_down")
         return display_.hands().turn(Knob::volume, now == "volume_up" ? 2 : -2);
-    if (now == "dot" || now == "star" || now.size() == 1)
-        display_.hands().type(now == "dot" ? U'.' : now == "star" ? U'*' : char32_t(uint8_t(now[0])));
+    if (now == "dot" || now.size() == 1)
+        display_.hands().type(now == "dot" ? U'.' : char32_t(uint8_t(now[0])));
+}
+
+void HandMic::not_typed() {
+    if (const std::string band = key_.get("band", ""); !band.empty())
+        display_.services.listen("Radio", "band", {{"name", band}});
 }
 
 // Its three keys with a job of the person's choice.
@@ -49,6 +56,8 @@ bool HandMic::has_hold(Key key) const {
 bool HandMic::press(const Press& press) {
     if (press.key == Key::mic_up || press.key == Key::mic_down)
         return step(press.key == Key::mic_up ? 1 : -1), true;
+    if (press.key == Key::mic_mode) return next_mode(), true;
+    if (press.key == Key::mic_memories) return display_.open_app("memories");
     const auto& services = display_.services;
     for (const Choice& one : choices) {
         if (press.key != one.key) continue;
@@ -75,7 +84,18 @@ void HandMic::do_job(const std::string& job, const Press& press) {
     else if (job == "record")
         services.listen("Sound", display_.known.sound["recording"].is_object() ? "record_stop" : "record");
     else if (job == "cq")
-        services.send(press, "Sound", "message_send", {{"n", 1}}, [this](const json&) { called_anyone(display_); });
+        services.send(press, "Sound", "message_send", {{"n", 1}},
+                      [this](const json&) { called_anyone(display_); });
+}
+
+// Wide FM is only for FM radio's own band, where the AM button has it.
+void HandMic::next_mode() {
+    static const std::vector<std::string> modes = {"lsb", "usb", "cw", "cw-r", "am", "sam", "fm"};
+    std::string mode = display_.known.radio.get("mode", "");
+    if (mode.ends_with("-d")) mode.resize(3);
+    const auto now = std::ranges::find(modes, mode);
+    const bool last = now == modes.end() || now + 1 == modes.end();
+    display_.services.listen("Radio", "mode", {{"mode", last ? modes.front() : now[1]}});
 }
 
 void HandMic::step(int by) {

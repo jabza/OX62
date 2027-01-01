@@ -82,6 +82,11 @@ static void names() {
     CHECK_EQ(name_at(136'990'000, 1), "airband");
     CHECK_EQ(name_at(8'000'000, 1), "none");
     CHECK(band_at(18'950'000, 1)->key() != band_at(21'200'000, 1)->key());
+    CHECK_EQ(band_title(14'250'000, 1), "20m");
+    CHECK_EQ(band_title(198'000, 1), "Long wave");
+    CHECK_EQ(band_title(95'000'000, 1), "FM");
+    CHECK_EQ(band_title(120'000'000, 1), "Airband");
+    CHECK_EQ(band_title(8'000'000, 1), "");
 }
 
 static void buttons() {

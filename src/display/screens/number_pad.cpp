@@ -120,6 +120,7 @@ public:
             case Key::msg:
             case Key::dfn:
             case Key::dfl:
+            case Key::mic_memories:
             case Key::up:
             case Key::down:
             case Key::left:

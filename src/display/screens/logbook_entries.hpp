@@ -46,6 +46,8 @@ protected:
     using Nothing = std::pair<std::string, std::string>;
     virtual Nothing nothing() const = 0;
     virtual Nothing nothing_on_the_map() const = 0;
+    // How they get here. The map has no New, and nobody hears of an app that isn't there.
+    std::string new_adds(const std::string& with_digital) const;
     virtual void look_over(const Look&) {}             // the map's answer, before the two below
     virtual bool filled(const json& entry) const = 0;  // or a ring
     virtual BesideLook beside(const json& entry) const = 0;

@@ -120,7 +120,7 @@ Each is one single-threaded loop (`src/common/loop.hpp`). Work that takes long, 
 | `bands` | Every stop on the BAND buttons and the ham bands' edges and parts: `bands` [{`name`, `key`, `from_hz`, `to_hz`, `kind`, `ham_button`, `all_button`}, …], `parts` [{`from_hz`, `to_hz`, `use`}, …], `may_send` [{`from_hz`, `to_hz`}, …] |
 | `stopped` | The last transmission that had to end early: `id`, `name`, `why` (a sentence) |
 | `morse` | null, or `text` and `sent`, the part of it that is out |
-| `mic_key` | `key` ("f1", "volume_up", …, or empty), `down`: the hand microphone's keys. Display acts on them |
+| `mic_key` | `key` ("f1", "volume_up", …, or empty), `band` (the one printed on it, "40m", or empty), `down`: the hand microphone's keys. Display acts on them |
 
 **Listen**
 

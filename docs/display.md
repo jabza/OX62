@@ -89,7 +89,7 @@ What lets the radio send more has `at_radio`, and `may()` refuses it to somebody
 
 ## Where a press goes
 
-What the services have said counts first, so a screen never acts on a row that is gone. Then an open question, the screen in front, and last what the button does on the radio anyway (`radio_keys.cpp`). The big knob always tunes and the volume knob always does volume. Up to a second is a press; a button with something under hold acts when it comes up. A button called Stop, and any other with `stops`, works while the buttons are locked and with the screen dark, as soon as the finger comes down. One that ends sending has the looks `danger` or `waits`: Esc presses it too, and for half a second afterwards nothing else that comes on the same button can be pressed, so that a second press doesn't send again.
+What the services have said counts first, so a screen never acts on a row that is gone. Then an open question, the screen in front, and last what the button does on the radio anyway (`radio_keys.cpp`). The big knob always tunes and the volume knob always does volume. Up to a second is a press; a button with something under hold acts when it comes up. A button called Stop, and any other with `stops`, works while the buttons are locked and with the screen dark, as soon as the finger comes down. One that ends sending has the looks `danger` or `waits`: Esc presses it too, and for half a second afterwards nothing else that comes on the same button can be pressed, so that a second press doesn't send again. After one of the six front buttons, such as APP, that's over: what comes then is meant.
 
 ## On a computer
 
