@@ -1328,6 +1328,26 @@ void mcp_borrows() {
     CHECK(until([&] { return b.display.may(); }, 5000ms));
 }
 
+// What a borrower sends ends with its loan, also when it says itself that the radio may stay where it is.
+void a_loan_ends_while_it_sends() {
+    Bench b;
+    App digital("Digital");
+    for (const bool stay : {false, true}) {
+        CHECK(digital.listen("borrow", {{"why", "FT8"}, {"touch", "end"}}));
+        CHECK(digital.start("digital", "linux") && until([&] { return b.pressed() == linux_sound; }));
+        CHECK(digital.listen("give_back", {{"stay", stay}}));
+        CHECK(until([&] { return b.quiet(); }, 300ms));
+        CHECK(b.display.look("stopped")["why"].is_null());  // it did that itself
+        digital.sending = 0;
+        CHECK(until([&] { return b.display.may(); }));
+    }
+    CHECK(digital.listen("borrow", {{"why", "FT8"}, {"touch", "end"}}));
+    CHECK(digital.start("digital", "linux") && until([&] { return b.pressed() == linux_sound; }));
+    CHECK(b.display.listen("touched"));
+    CHECK(until([&] { return b.quiet(); }, 300ms));
+    CHECK_EQ(b.display.look("stopped")["why"], "Someone is at the radio.");
+}
+
 void a_borrower_crashes() {
     Bench b;
     {
@@ -1704,9 +1724,9 @@ int main(int argc, char** argv) {
         {from_the_web_page, through_another_service, the_cables_sound, away_from_the_dial, the_chip_is_silent,
          it_never_starts, the_speaker, split},
         {while_borrowed, power, the_hand_microphone_wins, morse, the_tuner, nothing_to_listen_to_sends},
-        {mcp_borrows, a_borrower_crashes, a_borrower_crashes_under_a_message, control_and_lock,
-         where_you_left_it, the_factorys_bands_come_back, switching_off, keys_on_the_hand_microphone,
-         the_updater},
+        {mcp_borrows, a_loan_ends_while_it_sends, a_borrower_crashes, a_borrower_crashes_under_a_message,
+         control_and_lock, where_you_left_it, the_factorys_bands_come_back, switching_off,
+         keys_on_the_hand_microphone, the_updater},
         {a_bad_antenna_in_morse, it_doesnt_stop, vox, an_app_ends_under_the_hand_microphone,
          no_other_band_while_sending, split_comes_on, a_spoiled_calibration, the_tuner_and_a_transverter},
         {radio_stands_still_in_a_dash, radio_stands_still_with_rx_only, no_antenna, relays_wait,
