@@ -102,7 +102,7 @@ Radio decides this in one place, so every other service only has to ask.
 | `ox62-usb` | Usb | `ox62-usb` | Programs on a computer, over the USB cable |
 | `ox62-system` | System | `root` | Updates, network, Bluetooth, clock, backup, switching off |
 
-When memory runs out, Linux stops the one with the highest `OOMScoreAdjust` first, so each unit has one: Radio -900; Settings and Sound -800; Display -700; System -600; Stations 300; Digital, and other decoders, 500; Web 700; MCP 800; the tunnel 900.
+When memory runs out, Linux stops the one with the highest `OOMScoreAdjust` first, so each unit has one: Radio -900; Settings and Sound -800; Display -700; System -600; Stations 300; Digital 500; a Terminal 1000.
 
 Each is one single-threaded loop (`src/common/loop.hpp`). Work that takes long, like decoding, runs in a thread of its own and hands its result back with `post()`.
 
@@ -140,7 +140,7 @@ Each is one single-threaded loop (`src/common/loop.hpp`). Work that takes long, 
 | `borrow` | `why`, `vfo` ("B" to work there), `speaker` (false for quiet), `touch` ("end" or "share"), `no_sending` | One at a time: an app goes before MCP, and nobody before an app. MCP's is always `touch` "end" and `no_sending`. Not while somebody else sends |
 | `give_back` | `stay` true to leave the frequency and mode where they are | |
 | `take_control` | `name`, empty to give it back, and `hold_ms` | From the Web server only. It lasts 0.9 s, or `hold_ms` up to 3,000 |
-| `hold_control` | `hold_ms` | From the Web server only: the page is still there. Refused when it has lost control meanwhile, and it never takes it back |
+| `hold_control` | `hold_ms`, and if wanted `name` | From the Web server only: the page is still there. Refused when it has lost control meanwhile, and it never takes it back |
 | `touched` | | From Display: a person is at the radio |
 | `speaker` | `plays` ("receiver", "linux", "mic" or "nothing") | From Sound only, and why is under [Sound](#sound). `state` has it as `speaker` |
 
@@ -169,7 +169,7 @@ Each is one single-threaded loop (`src/common/loop.hpp`). Work that takes long, 
 
 - **Relays move with nothing on the air**: a change of `radio.pre`, `radio.att` or `radio.atu` meanwhile waits until 0.3 s after it.
 
-In a radio whose chip isn't an X6200's nothing is sent: an X6100 looks much the same. Radio itself checks RX only, TX allowed, the power limits and the antenna protection: with SWR 3 or more it halves the power, and when that doesn't help it ends the transmission after 2 seconds. When the transmitter is too hot, whatever sends by itself ends, and whoever talks has 2.5 watts. The log has one line for each transmission: who, where, how much power, SWR and how long, never what was sent.
+In a radio whose chip isn't an X6200's nothing is sent: an X6100 looks much the same. Radio itself checks RX only, TX allowed, the power limits and the antenna protection: with SWR over 2 it halves the power again and again, down to 0.5 watts, and when it's still 3 or more after 2 seconds of that, it ends the transmission. When the transmitter is too hot, whatever sends by itself ends, and whoever talks has 2.5 watts. The log has one line for each transmission: who, where, how much power, SWR and how long, never what was sent.
 
 ### Settings
 
@@ -289,7 +289,7 @@ So it can answer "what can I hear in English now?", "when is The Buzzer on?", "w
 What it offers is at the top of `src/digital/digital.hpp`. One mode is open at a time. What the others have to know:
 
 - **A person's screen** (Display, the web page) opens a mode with `open`. Digital borrows the radio, tunes it and sets the filter, and gives all of it back with `close`, or when everybody who opened it is gone. Then there is nothing for the screen to borrow.
-- **MCP, Bands and Weather** borrow and tune the radio themselves. `places {mode, kind}` on Look says where, in which of the radio's modes and with which filter. Then `open {mode}`, read the lists, and `close`. A person comes first: when `by` in `state` isn't yours any more, somebody else has it. MCP is refused whatever would change what a person has open.
+- **MCP, Bands and Weather** borrow and tune the radio themselves. `places {mode, kind}` on Look says where, in which of the radio's modes and with which filter. Then `open {mode}`, read the lists, and `close`. A person comes first: when `by` in `state` isn't yours any more, somebody else has it. While a person has a mode open, everybody else is refused whatever would change it.
 - **System's clock** asks `time_station_start` and follows `time_station`. That always ends with `step` "done" or "failed", so System can wait for it. When the start is refused, or Digital goes away, it has failed as well.
 - **Whoever sends** gives `user` and `name`, as in Radio's `start`. All that they began, Auto and the beacon too, ends when they are gone, and for a web page when it isn't in control any more. Why something stopped is told with Display's `tell`.
 - **Pictures and charts** are files in `/data/ox62/pictures`, called as `file` says. One that is still coming in grows.

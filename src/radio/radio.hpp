@@ -120,7 +120,6 @@ private:
     json power_state() const;
     json chip_state() const;
     json all_bands() const;
-    static constexpr const char* hot = "The radio is hot. Let it rest.";
     const char* warning() const;
     void tell(const char* what, const json& now, json& before);
 
@@ -203,6 +202,7 @@ private:
     Clock::time_point last_sent_{};
     std::optional<Clock::time_point> key_down_since_;
     const char* told_warning_ = nullptr;
+    bool was_hot_ = false;
     // The transmission that goes on, for its line in the log.
     struct OnTheAir {
         std::string who;

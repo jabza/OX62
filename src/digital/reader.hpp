@@ -22,14 +22,14 @@ struct Sound {
 
 // A message in a mode with turns, as it was read. A mode fills in what it knows.
 struct Row {
-    double time = 0;                 // when its turn began, UTC
-    std::string text;                // "CQ Q0ABC IO91", and from WSPR "Q0ABC IO91 37"
-    float snr_db = 0;                // in 2500 Hz. This is what is sent as a report
-    float reads_low_db = 0;          // from JS8, where everybody's reports are too low: add it to show it here
-    float late_s = 0;                // against the turn's own beginning
-    float hz = 0;                    // its mark in the sound
-    float drift_hz = 0;              // a minute, from WSPR
-    std::string speed;               // from JS8: one of its kinds
+    double time = 0;         // when its turn began, UTC
+    std::string text;        // "CQ Q0ABC IO91", and from WSPR "Q0ABC IO91 37"
+    float snr_db = 0;        // in 2500 Hz. This is what is sent as a report
+    float reads_low_db = 0;  // from JS8, where everybody's reports are too low: add it to show it here
+    float late_s = 0;        // against the turn's own beginning
+    float hz = 0;            // its mark in the sound
+    float drift_hz = 0;      // a minute, from WSPR
+    std::string speed;       // from JS8: one of its kinds
     bool first = true, last = true;  // from JS8, whose messages come in parts
     bool sure = true;                // false: the decoder itself says that it may be wrong
 };

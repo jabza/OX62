@@ -39,7 +39,11 @@ if(TARGET ox62-radio AND TARGET ox62-settings AND TARGET ox62-digital)
     add_test(NAME whole-Digital-${part}
              COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/run-here.sh --logs ${CMAKE_CURRENT_BINARY_DIR}/logs/Digital-${part}
                      --only "radio settings digital" ${CMAKE_BINARY_DIR} -- ${script})
-    set_tests_properties(whole-Digital-${part} PROPERTIES ${whole})
+    # Without the real wsjt-codec there is nothing in turns to test, and that isn't the same as good.
+    set_tests_properties(whole-Digital-${part} PROPERTIES ${whole} SKIP_REGULAR_EXPRESSION "OK .skipped=")
+    if(OX62_WSJT_CODEC)
+      set_tests_properties(whole-Digital-${part} PROPERTIES ENVIRONMENT OX62_DECODERS=${OX62_WSJT_CODEC})
+    endif()
   endforeach()
 endif()
 if(TARGET ox62-display)

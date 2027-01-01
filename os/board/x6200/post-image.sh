@@ -12,7 +12,7 @@ resize2fs -M "$BINARIES_DIR/rootfs.ext4"
 support/scripts/genimage.sh -c "$os/board/x6200/genimage.cfg"
 
 cd "$BINARIES_DIR"
-rm -rf bundle ox62-*
+rm -rf bundle ox62-* SHA256SUMS
 mkdir bundle
 ln -L rootfs.ext4 bundle/
 cat > bundle/manifest.raucm <<END

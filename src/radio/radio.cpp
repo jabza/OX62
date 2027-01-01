@@ -224,12 +224,9 @@ void Radio::follow_warnings(const chip::Packet& p, Clock::time_point now) {
         key_down_since_.reset();
     else if (!key_down_since_)
         key_down_since_ = now;
+    if (std::exchange(was_hot_, p.too_hot) != p.too_hot) apply();  // with less power, or with all of it again
     const char* w = warning();
-    if (w == told_warning_) return;
-    const bool heat = p.too_hot || told_warning_ == hot;
-    told_warning_ = w;
-    if (heat) apply();  // with less power, or with all of it again
-    tell_about_the_chip();
+    if (std::exchange(told_warning_, w) != w) tell_about_the_chip();
 }
 
 // One line for each transmission, so that a report shows what the radio did. Never what was said or keyed.

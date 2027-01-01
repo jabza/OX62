@@ -38,7 +38,7 @@ const char* Radio::warning() const {
     if (no_antenna_) return "The antenna doesn't match, so nothing is sent. Let go and check it.";
     if (key_down_since_ && Clock::now() - *key_down_since_ >= key_is_stuck)
         return "The Morse key is held down. Check its plug.";
-    if (last_->too_hot) return hot;
+    if (last_->too_hot) return "The radio is hot. Let it rest.";
     if (last_->battery_too_hot) return "The battery is too hot.";
     if (last_->battery_too_cold) return "The battery is too cold.";
     if (last_->supply_too_low) return "The power supply is too low.";

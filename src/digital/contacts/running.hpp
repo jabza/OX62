@@ -25,6 +25,7 @@ public:
 
 private:
     void word(const std::string& w);
+    size_t behind_de(const std::string& w) const;
     void spoken_by(const std::string& call);
     void next();
 

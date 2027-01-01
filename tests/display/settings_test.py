@@ -604,7 +604,8 @@ class Lists(Settings):
         # A name of ours has the licence in it. One without is for the image job to put there.
         ours = {file for file in files if file.count("-") > 1}
         installed = {one.name for place in ("tools/display/*", "src/morse/*") for one in world.TOP.glob(place + "/LICENSE-*")}
-        with_the_program = {"LICENSE-OX62-GPL-3.txt", "LICENSE-LVGL-MIT.txt", "LICENSE-qrcodegen-MIT.txt", "LICENSE-libtsm-MIT.txt"}
+        with_the_program = {"LICENSE-OX62-GPL-3.txt", "LICENSE-LVGL-MIT.txt", "LICENSE-qrcodegen-MIT.txt", "LICENSE-libtsm-MIT.txt",
+                            "LICENSE-JS8Core-MIT.txt"}
         self.assertEqual(ours, here | installed | with_the_program)
         self.assertIn("Contains public sector information licensed under the Open Government Licence v3.0.", " ".join(words))
 

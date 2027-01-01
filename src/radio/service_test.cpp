@@ -1633,6 +1633,11 @@ void the_key_is_held_down() {
     CHECK(b.display.state("warning").is_null());
     CHECK(until([&] { return b.display.state("warning") == "The Morse key is held down. Check its plug."; },
                 2000ms));
+    // It gets hot from that, and has less power however many other things there are to say.
+    b.chip.too_hot = true;
+    CHECK(until([&] { return b.watts() == 2.5; }, 500ms));
+    b.chip.too_hot = false;
+    CHECK(until([&] { return b.watts() == 5; }, 500ms));
     b.chip.hand_mic = false;
     CHECK(until([&] { return b.display.state("warning").is_null(); }));
 }

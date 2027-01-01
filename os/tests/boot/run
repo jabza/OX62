@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Tries the startup code on a pretend computer: normal start, a version that crashes or freezes, power cuts, the button.
 
-    os/tests/boot/run [folder]
+    os/tests/boot/run [Buildroot's output folder]
 
 It is the same U-Boot with the same options, the same start.env and extlinux.conf, on a card made with the same
 genimage.cfg. Only the processor is different: QEMU has no X6200, but it has the Orange Pi PC, whose processor comes from
 the same family, loads the startup code from the same place on the card, and has the same serial line and watchdog.
 
-The first run downloads and builds U-Boot in the folder (without one: os/build/boot-test), which takes a few minutes.
-So do the tests after that: most of it is waiting for restarts.
+Everything it makes is in the folder "boot-test" next to the output. It needs nothing from the output itself. The first run
+downloads and builds U-Boot, which takes a few minutes. The tests after that take about one: most of it is waiting for restarts.
 
 Needs: qemu-system-arm, gcc-arm-linux-gnueabihf, genimage, dtc and what U-Boot itself needs (bison, flex, swig,
 python3-dev, python3-setuptools, python3-pyelftools, libssl-dev, libgnutls28-dev, xxd).
@@ -28,7 +28,7 @@ import urllib.request
 
 OS = pathlib.Path(__file__).resolve().parents[2]
 BOARD = OS / "board/x6200"
-OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else OS / "build/boot-test").resolve()
+OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else OS / "build/output").resolve().parent / "boot-test"
 VERSION = "2026.10"
 SHA256 = "3f856da3cbbc93af51ff95fde18588a348b4a26723b01d9841e999d988481015"
 CROSS = {**os.environ, "CROSS_COMPILE": "arm-linux-gnueabihf-"}
@@ -393,21 +393,28 @@ def run(test):
     return test, problem, time.monotonic() - begin
 
 
-uboot = build()
-FW = uboot / "tools/env/fw_setenv"
-if not FW.exists():
-    shutil.copy(FW.with_name("fw_printenv"), FW)
-SYSTEMS = {does: system(uboot, does) for does in ("works", "crashes")}
-HELD = {held: image(uboot, held) for held in (False, True)}
-NEW = new_card(uboot)
+def main():
+    global FW, SYSTEMS, HELD, NEW
+    uboot = build()
+    FW = uboot / "tools/env/fw_setenv"
+    if not FW.exists():
+        shutil.copy(FW.with_name("fw_printenv"), FW)
+    SYSTEMS = {does: system(uboot, does) for does in ("works", "crashes")}
+    HELD = {held: image(uboot, held) for held in (False, True)}
+    NEW = new_card(uboot)
 
-failed = 0
-begin = time.monotonic()
-with concurrent.futures.ThreadPoolExecutor(3) as pool:
-    for test, problem, seconds in pool.map(run, TESTS):
-        failed += problem is not None
-        print(f"{'FAILED' if problem else 'ok    '}  {test.__doc__} ({seconds:.0f} s)", flush=True)
-        if problem:
-            print(f"        {problem}\n        See {OUT}/card-{test.__name__}.log")
-print(f"{len(TESTS) - failed} of {len(TESTS)} in {time.monotonic() - begin:.0f} seconds")
-sys.exit(failed > 0)
+    failed = 0
+    begin = time.monotonic()
+    with concurrent.futures.ThreadPoolExecutor(3) as pool:
+        for test, problem, seconds in pool.map(run, TESTS):
+            failed += problem is not None
+            print(f"{'FAILED' if problem else 'ok    '}  {test.__doc__} ({seconds:.0f} s)", flush=True)
+            if problem:
+                print(f"        {problem}\n        See {OUT}/card-{test.__name__}.log")
+    print(f"{len(TESTS) - failed} of {len(TESTS)} in {time.monotonic() - begin:.0f} seconds")
+    sys.exit(failed > 0)
+
+
+# The other test, os/tests/system, takes the startup code from here.
+if __name__ == "__main__":
+    main()

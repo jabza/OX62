@@ -27,9 +27,13 @@ public:
     void remove(SoundStream* s);
     // Puts right in a moment whatever is broken by then.
     void repair_soon();
+    // Frees it on PipeWire's thread. Calls for a stream wait there in a queue, and PipeWire 1.0 doesn't look
+    // whether it's still there when their turn comes.
+    void free_soon(pw_stream* s);
 
 private:
     Connection();
+    void free_now();
     void repair();
     void connect();
     void disconnect();
@@ -38,9 +42,11 @@ private:
     pw_context* context_ = nullptr;
     pw_core* core_ = nullptr;
     spa_source* timer_ = nullptr;
+    spa_source* freeing_ = nullptr;
     spa_hook listener_{};
     bool lost_ = false;
     std::vector<SoundStream*> streams_;
+    std::vector<pw_stream*> disconnected_;
 };
 }  // namespace
 
@@ -104,6 +110,9 @@ Connection::Connection() {
     timer_ = pw_loop_add_timer(
         pw_thread_loop_get_loop(thread_),
         [](void* data, uint64_t) { static_cast<Connection*>(data)->repair(); }, this);
+    freeing_ = pw_loop_add_event(
+        pw_thread_loop_get_loop(thread_),
+        [](void* data, uint64_t) { static_cast<Connection*>(data)->free_now(); }, this);
     pw_thread_loop_start(thread_);
 }
 
@@ -111,6 +120,7 @@ Connection::~Connection() {
     pw_thread_loop_stop(thread_);
     disconnect();
     pw_loop_destroy_source(pw_thread_loop_get_loop(thread_), timer_);
+    pw_loop_destroy_source(pw_thread_loop_get_loop(thread_), freeing_);
     pw_context_destroy(context_);
     pw_thread_loop_destroy(thread_);
 }
@@ -118,7 +128,7 @@ Connection::~Connection() {
 void Connection::add(SoundStream* s) {
     pw_thread_loop_lock(thread_);
     streams_.push_back(s);
-    repair();
+    if (!lost_) repair();  // or else PipeWire's own thread is about to
     pw_thread_loop_unlock(thread_);
 }
 
@@ -132,6 +142,18 @@ void Connection::remove(SoundStream* s) {
 void Connection::repair_soon() {
     timespec soon{0, again_ms * 1000000L};
     pw_loop_update_timer(pw_thread_loop_get_loop(thread_), timer_, &soon, nullptr, false);
+}
+
+void Connection::free_soon(pw_stream* s) {
+    disconnected_.push_back(s);
+    pw_loop_signal_event(pw_thread_loop_get_loop(thread_), freeing_);
+}
+
+void Connection::free_now() {
+    if (disconnected_.empty()) return;
+    // Nothing more comes for them, and this runs what is in the queue.
+    pw_loop_invoke(pw_thread_loop_get_loop(thread_), nullptr, 0, nullptr, 0, false, nullptr);
+    for (pw_stream* s : std::exchange(disconnected_, {})) pw_stream_destroy(s);
 }
 
 void Connection::repair() {
@@ -162,6 +184,7 @@ void Connection::connect() {
 
 void Connection::disconnect() {
     for (auto* s : streams_) s->close();
+    free_now();
     if (core_) pw_core_disconnect(core_);
     core_ = nullptr;
     lost_ = false;
@@ -169,6 +192,16 @@ void Connection::disconnect() {
 }  // namespace
 
 // ---- SoundStream
+
+namespace {
+// Each piece has to be there within 20 ms, and one that's late is a hole in what is on the air. The service's
+// LimitRTPRIO says whether this thread may go before the decoders.
+bool go_first() {
+    sched_param first{};
+    first.sched_priority = 10;
+    return pthread_setschedparam(pthread_self(), SCHED_FIFO, &first) == 0;
+}
+}  // namespace
 
 void SoundStream::open(pw_core* core) {
     close();
@@ -219,12 +252,14 @@ void SoundStream::open(pw_core* core) {
 void SoundStream::close() {
     if (!stream_) return;
     spa_hook_remove(&listener_);
-    pw_stream_destroy(stream_);
+    pw_stream_disconnect(stream_);
+    connection_->free_soon(stream_);
     stream_ = nullptr;
     broken_ = false;
 }
 
 void SoundStream::process() {
+    [[maybe_unused]] thread_local const bool once = go_first();
     if (ended_) return;
     pw_buffer* b = pw_stream_dequeue_buffer(stream_);
     if (!b) return;

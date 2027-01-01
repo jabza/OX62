@@ -23,14 +23,16 @@
 //             placed_by ("grid", "country"), km, snr_db, late_s, mark_hz, is ("cq", "to_you", "yours",
 //             "other"), tag (null, "new" for a new country, "worked", which the screens call Contacted)}].
 //             call is null when it didn't come through for certain: that row can't be answered
-//   exchange  FT8, FT4, FT2: null, or the contact under way: {call, step, try, tries, sent_db, received_db}.
-//             It's saved by itself, so there is no Save QSO here
-//   stations  JS8: one row for each, newest first: as rows, and hears_you_db, hears_you_time, speed
+//   exchange  FT8, FT4, FT2: null, or the contact under way: {call, step ("call", "report", "r_report",
+//             "confirmation", "goodbye": what we send), try, tries, sent_db, received_db}. It's saved by
+//             itself, so there is no Save QSO here
 //   messages  JS8, oldest first: as rows, and speed, complete, yours
-//   text      RTTY, PSK31, PSK63, Olivia: {lines [{time, text, yours, calls [[start, length]]}], quality
+//   stations  JS8: one row for each, newest first: the last message of each, as in messages, and
+//             hears_you_db, hears_you_time
+//   text      RTTY, PSK31, PSK63, Olivia: {lines [{time, text, yours, calls [[start, length]], hz}], quality
 //             ("none", "weak", "fair", "clear"), heard_calls [{call, time}], squelch, signals_hz []}.
 //             A callsign in running text counts after "de" or when it was read twice, and never when the
-//             reader isn't sure of it
+//             reader isn't sure of it. hz is null, but for a line that says where you tuned to
 //   contact   RTTY, PSK31, PSK63, Olivia, JS8, SSTV: the page of who the person talks to: {call, sent,
 //             received, name, grid, country, km, time (first sent to them), hz, mode, heard_time, saved,
 //             can_save (null, or the sentence that says why not), before (null, or {time, band, mode}: the
@@ -39,23 +41,33 @@
 //             what would go out, or null while it isn't known to whom}], likely: the name of the one that
 //             comes next}
 //   spots     WSPR, newest first: {spots [{time, call, grid, country, flag, lat, lon, placed_by, km,
-//             power_dbm, band, snr_db, drift_hz, late_s, hz}], send_every, next_time}
+//             power_dbm, band, snr_db, drift_hz, late_s, hz}], send_every (0 when the beacon is off),
+//             next_time, every (what the person chose last)}
 //   pictures  SSTV, newest first: {pictures [{file, time, hz, kind, complete, yours, name, note, bytes}],
-//             now (null, or {file, kind, percent, left_s})}
-//   aircraft, aircraft_messages, ground_stations
+//             now (as picture_now)}
+//   picture_now
+//             SSTV: null, or the one that comes in: {file, kind, percent, left_s}
+//   picture_to_send
+//             SSTV: null, or what picture_try made: {file (in /run/ox62), kind, top, bottom (the words on
+//             it), s (how long it takes)}
+//   aircraft, aircraft_messages, aircraft_signals, ground_stations
 //             HFDL: [{flight, registration, lat, lon, km, direction, time, text, count}], [{flight,
-//             registration, time, text}], [{id, name, lat, lon, km, khz [], here}]
+//             registration, time, text}], {count, since_time: how much was read on this frequency}, [{id,
+//             name, lat, lon, km, khz [], here}]
 //   places {mode, kind}
 //             where a mode is used, for whoever tunes there: {low_hz, high_hz (the filter), places [{band,
 //             hz, mode ("usb-d")}]}
-//   chart     wefax: null, or {file, time, hz, lines, complete}; the file grows, 1809 wide and grey
+//   chart     wefax: null, or {file, time, hz, lines, ended, complete, mark (0 to 100, how clear it is, null
+//             until it has ended)}; the file grows, 1809 wide and grey
 //   warnings  navtex, newest first: [{id, time, letter, kind, number, text, missing, complete}]
 //   time_station
-//             null, or {step ("listening", "heard", "done", "failed"), hz, name, ahead_s, words}. One that
-//             was begun always ends with done or failed
+//             null, or {step ("listening", "heard", "done", "failed"), hz, name, and with done ahead_s (+ is
+//             how much the clock has to go forward), with failed words}. One that was begun always ends
+//             with done or failed
 //   decoding  the last looks at a turn: [{mode, turn_time, sound_s, took_s, messages, cores}]
 //
-// Listen. MCP is refused all of these while a person has a mode open.
+// Listen. While a person has a mode open, MCP and the other services are refused all of these. Their close
+// does nothing then.
 //
 //   open {mode, kind}     without them, what was open last. For a person this borrows the radio and tunes
 //                         it. A service that asks (MCP, Bands, Weather) has borrowed and tuned the radio
@@ -80,6 +92,8 @@
 //   touched                                   a person is at the radio or at the web page, for Auto
 //   picture_add {file}                        from the web page's folder
 //   picture_change {file, name, note}, picture_delete {file}
+//   picture_try {file, words, kind, to, report}
+//                                             draws what picture would send, for picture_to_send
 //
 // Send. All of them may carry user and name, for whom they are. Each is refused while somebody else's is
 // under way, and what it began ends when the one who asked is gone.
@@ -92,7 +106,8 @@
 //   message {which, to}   one of wording, by its name there
 //   heartbeat             JS8
 //   beacon {every}        WSPR: one turn in so many, 0 to stop
-//   picture {file, words, kind, report}       SSTV
+//   picture {file, words ("cq", "call", "reply", "73"), kind, to, report}
+//                         SSTV. All of them can be left out. file is one of pictures
 //   watts {watts}
 //   stop                  all of it, Auto and the beacon too
 //

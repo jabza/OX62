@@ -27,6 +27,9 @@ What comes out is in `os/build/output/images`:
 
 The version number is the one in `CMakeLists.txt`.
 
+Run the same command again after any change. It builds what has to be built again, also when only a setting of Linux or of the
+startup code has changed.
+
 ### Test builds and releases
 
 - **Test build.** What you get without the release key. It makes a key of its own, says "test build" in its version, and has
@@ -38,8 +41,10 @@ The version number is the one in `CMakeLists.txt`.
 
 It has two halves. The secret half signs updates. The public half is in every radio, and can only check them.
 
-1. Once, on your own computer: `os/keys/make-key.sh ~/ox62-release-key.pem os/keys/release.crt`
-2. Put `release.crt` in the repository. That is the public half.
+This is done for OX62, and `os/keys/release.crt` is the public half. Who makes a system of their own needs a key of their own:
+
+1. Once, on your own computer: `os/keys/make-key.sh ~/ox62-release-key.pem release.crt`
+2. Put `release.crt` in `os/keys` in your repository. That is the public half.
 3. On GitHub, under *Settings > Secrets and variables > Actions*, make a secret called `OX62_SIGNING_KEY`, and paste in everything
    that is in `ox62-release-key.pem`.
 4. Keep `ox62-release-key.pem` somewhere safe that isn't online. If it is lost, no radio can be updated any more, except by writing
@@ -98,7 +103,7 @@ What belongs to a version is in the system copy itself, in `/boot`: Linux, the l
 - What it remembers is on the card twice. Only the older of the two is written over, so a power cut leaves the other one.
 
 `os/tests/boot/run` tries all of this on a pretend computer: normal starts, versions that crash or freeze, power cuts at the worst
-moments, a damaged card, and the knob. It takes a few minutes, and longer the first time.
+moments, a damaged card, and the knob. It takes about a minute, and longer the first time.
 
 Three parts of the X6200 aren't Linux's to look after, so there is nothing for them in the list of parts:
 
@@ -207,24 +212,35 @@ service reads a GPS itself, and two programs can't read one), and a login on the
 
 ## What has been tried
 
-All of it on a computer, on 31 December 2026, with a pretend processor of the same family (QEMU's Orange Pi PC). It has no X6200
-screen, radio chip, Wi-Fi or Bluetooth, so stand-ins took the places of Radio and Display.
+All of it on a computer, on 31 December 2026 and 1 January 2027, with a pretend processor of the same family (QEMU's Orange
+Pi PC). It has no X6200 screen, radio chip or Bluetooth, so stand-ins took the places of Radio and Display. Its Wi-Fi is pretended
+by Linux, and finds no networks.
+
+`tests/system/run` starts the finished card image, with the startup code, Linux built for that processor, and everything else as
+people download it. Nothing in it runs out of time because the computer is slow: time in the pretend radio goes by the work it
+gets done. It prints how long a start took in there, how much memory is in use and how big the files are. All of it took 26 minutes
+on a busy computer with four cores.
+
+Figures from the pretend radio, which an X6200 will not match: radio, sound and screen had started 4.7 seconds after Linux
+began, Wi-Fi could join a network after 6.1, and 62 MB of memory was in use, with stand-ins for Radio, Display and eight others.
 
 | Tried, and it works | With |
 |---|---|
-| Building everything from nothing. The system takes 190 MB of its 1 GB, the download for a card is 47 MB, an update 60 MB | `build.sh` |
+| Building everything from nothing. The system takes 191 MB of its 1 GB, the download for a card is 49 MB, an update 62 MB | `build.sh` |
 | A release is only made with the right key, and the key ends up in no file | `post-image.sh`, with a throwaway key and a tiny system |
+| A release is refused while a stand-in is in it, and a program takes its stand-in's place as soon as CMake installs it | `package/ox62/ox62.mk`, with a throwaway program |
 | A new card: Data fills it, everything starts, and the radio keeps its identity and its log | `tests/system/run` |
 | A program that crashes or freezes starts again, with a report. After three times it stays off | the same |
 | Radio keeps crashing: the radio restarts once, and then stays on | the same |
 | Linux freezes: the timer restarts the radio, and the log says what came before | the same |
 | An update, going back, and forward again: settings go along each time, the logbook stays | the same |
 | An update that doesn't work gets three tries, and then the old version is back | the same |
-| An update with another key, or a damaged one, is refused | the same |
-| Power cuts, four times while the card was being written to: it started each time, and what was saved was there | the same |
+| An update without a signature, with another key, or damaged is refused | the same |
+| Power cuts, four times while the card was being written to, and once during an update: it started each time, and what was saved was there | the same |
+| A backup on a USB stick | the same |
 | SSH is closed until it's opened, and lets in only the right user with the right password | the same |
 | Switching off ends, also when something in there hangs | the same |
-| MCP can't transmit or change anything, and only System can change the system | the same |
+| The rules for two programs that aren't written yet: MCP can't transmit or change a setting, and the web page can't update the system or open SSH | the same |
 | Choosing between the two copies, power cuts in the middle of an update, a damaged card, the VOL knob | `tests/boot/run` |
 
 | Not tried, because it takes a real X6200 |
@@ -242,9 +258,13 @@ A new service needs:
 
 - its own file `ox62-NAME.service`, next to its source code, which names its user, its program and what it may reach;
 - a user with a new number in `system/ox62.sysusers`. The numbers never change, because files on the `data` partition belong to them;
-- its rights in `system/org.ox62.conf`, and its place in `system/ox62.target`.
+- its rights in `system/org.ox62.conf`, and its place in `system/ox62.target`;
+- for each `DeviceAllow=char-...` or `block-...` in it, the driver that gives this kind its name built into Linux (`=y` in
+  `board/x6200/linux/x6200_defconfig`). systemd looks the kind up once, when the service starts.
 
 One that isn't written yet is replaced by `package/ox62/stand-in.c`, which only says that it is alive, so the image always starts.
+There is nothing to change when it is: as soon as CMake installs `ox62-NAME`, the next build takes that one. The build names the
+stand-ins it uses, and it refuses to make a release with one in it.
 
 What the services count on here, besides what `docs/services.md` says:
 

@@ -12,6 +12,9 @@ CONFIG_KERNEL_MODE_NEON=y
 CONFIG_ARM_ERRATA_814220=y
 # Gives Linux direct use of all of the 1 GB, so the slower HIGHMEM way isn't needed.
 CONFIG_VMSPLIT_3G_OPT=y
+# Linux keeps its own stacks in memory that every program's page table knows from the start. Otherwise a program can get the
+# processor before its table knows the stack in use, and Linux crashes. That was seen once, under QEMU.
+# CONFIG_VMAP_STACK is not set
 # Radio and sound can interrupt everything else, and programs take turns 250 times a second instead of 100, so
 # decoding can't make the sound break up or the tuning knob lag.
 CONFIG_PREEMPT=y
@@ -83,6 +86,8 @@ CONFIG_NET_SCHED=y
 CONFIG_NET_SCH_FQ_CODEL=y
 
 # Drivers that aren't needed to start are separate files. Linux loads them when it finds their part.
+# But what a service may use by its kind (DeviceAllow=char-drm, char-ttyUSB, char-ttyACM, block-sd) is built in: systemd looks
+# the kind up once, when the service starts, and a stick or GPS that is plugged in later would stay closed to it.
 CONFIG_MODULES=y
 CONFIG_MODULE_UNLOAD=y
 
@@ -153,7 +158,7 @@ CONFIG_UHID=m
 # Keeps U-Boot's splash on the screen until the real driver takes over.
 CONFIG_FB=y
 CONFIG_FB_SIMPLE=y
-CONFIG_DRM=m
+CONFIG_DRM=y
 CONFIG_DRM_SUN4I=m
 CONFIG_DRM_PANEL_SITRONIX_ST7701=m
 CONFIG_DRM_LIMA=m
@@ -192,12 +197,22 @@ CONFIG_USB_MUSB_HDRC=m
 CONFIG_USB_MUSB_HOST=y
 CONFIG_USB_MUSB_SUNXI=m
 # A USB GPS is a serial port behind one of these.
-CONFIG_USB_ACM=m
-CONFIG_USB_SERIAL=m
+CONFIG_USB_ACM=y
+CONFIG_USB_SERIAL=y
 CONFIG_USB_SERIAL_CH341=m
 CONFIG_USB_SERIAL_CP210X=m
 CONFIG_USB_SERIAL_FTDI_SIO=m
 CONFIG_USB_SERIAL_PL2303=m
+# USB sticks, for backups. They come with the old kind of partition table, as FAT or, from 64 GB, as exFAT.
+CONFIG_SCSI=y
+CONFIG_BLK_DEV_SD=y
+CONFIG_USB_STORAGE=m
+CONFIG_MSDOS_PARTITION=y
+CONFIG_VFAT_FS=m
+CONFIG_FAT_DEFAULT_UTF8=y
+CONFIG_NLS_CODEPAGE_437=m
+CONFIG_NLS_ISO8859_1=m
+CONFIG_EXFAT_FS=m
 
 # ---- Wi-Fi and Bluetooth ----
 CONFIG_NET=y
@@ -265,7 +280,6 @@ CONFIG_EXPERT=y
 # CONFIG_KEYBOARD_ATKBD is not set
 # CONFIG_SERIO is not set
 # CONFIG_NETWORK_FILESYSTEMS is not set
-# CONFIG_MSDOS_PARTITION is not set
 # CONFIG_IPV6_SIT is not set
 # CONFIG_INET_DIAG is not set
 # CONFIG_IOSCHED_BFQ is not set

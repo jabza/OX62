@@ -53,6 +53,18 @@ void a_callsign_in_doubt() {
     CHECK_EQ(s.report, "589");
 }
 
+// "de" and a callsign, which only counts when it comes the second time.
+void sure_the_second_time() {
+    Running r;
+    r.begin("Q0ABC");
+    CHECK_EQ(last_of(r, "CQ CQ de Q9XYZ ", {}).from, "");
+    CHECK_EQ(last_of(r, "Q9XYZ ", {"Q9XYZ"}).from, "Q9XYZ");
+    // Not when somebody else spoke since, or said it of another.
+    CHECK_EQ(last_of(r, "Q9XYZ de Q7DEF ", {}).from, "Q9XYZ");
+    CHECK_EQ(last_of(r, "CQ CQ ", {}).from, "");
+    CHECK_EQ(last_of(r, "tnx Q7DEF ", {"Q7DEF"}).from, "");
+}
+
 // What Q9XYZ tells somebody else is no report for us, though he spoke to us just before.
 void to_somebody_else() {
     Running r;
@@ -169,6 +181,7 @@ int main() {
     a_report();
     not_a_report();
     a_callsign_in_doubt();
+    sure_the_second_time();
     to_somebody_else();
     one_message_or_two();
     a_word_in_pieces();

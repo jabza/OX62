@@ -10,6 +10,13 @@ x6200control | LGPL 2.1 or later | LICENSE-OpenX6X00-LGPL-2.1.txt | The words th
 AetherX6200Buildroot | GPL 2 | | The description of the board for Linux and U-Boot. By Rui Oliveira, Georgy Dyuldin and Oleg Belousov. https://github.com/gdyuldin/AetherX6200Buildroot
 
 DeepCW | MIT | LICENSE-deepcw-MIT.txt | The network that reads Morse, by e04. https://github.com/e04/deepcw-engine
+WSJT-X | GPL 3 | LICENSE-WSJTX-GPL-3.txt | FT8, FT4, FT2 and WSPR, by Joe Taylor K1JT and the WSJT Development Team. OX62 is based on its code for these, with changes, but it isn't WSJT-X. https://github.com/WSJTX/wsjtx
+JS8Core | MIT | LICENSE-JS8Core-MIT.txt | JS8, by Kelly-Shane Fuller and others, from JS8Call by Jordan Sherer KN4CRD. OX62 has changed it. https://github.com/JS8Call-improved/JS8Core
+JS8Core, notices | Various | LICENSE-JS8Core_notice-MIT.txt | Where its parts come from.
+CRC++, in JS8Core | BSD | LICENSE-CRC++-BSD-3-Clause.txt | Finds mistakes in what was read, by Daniel Bahr.
+Eigen, in JS8Core | MPL 2.0 | LICENSE-Eigen-MPL-2.0.txt | Sums with many numbers at once. https://eigen.tuxfamily.org
+PocketFFT, in JS8Core | BSD | LICENSE-PocketFFT-BSD-3-Clause.txt | Takes a sound apart into its tones, by the Max-Planck-Society and others.
+SSTV Next | GPL 3 or later | LICENSE-OX62-GPL-3.txt | Pictures sent over the radio, by HG0MV. https://github.com/hg0mv/SSTV-Next
 dumphfdl | GPL 3 or later | LICENSE-dumphfdl.txt | Messages of airliners on shortwave, by Tomasz Lemiech. https://github.com/szpajder/dumphfdl
 libacars | MIT | LICENSE-libacars.txt | What those messages say, by Tomasz Lemiech. https://github.com/szpajder/libacars
 liquid-dsp | MIT | LICENSE-liquid_dsp.txt | Filters for signals, by Joseph Gaeddert. https://github.com/jgaeddert/liquid-dsp

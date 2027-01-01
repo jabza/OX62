@@ -38,6 +38,25 @@ make -C "$out/$buildroot" O="$out/output" BR2_EXTERNAL="$os" x6200_defconfig
 if [ -n "$before" ] && [ "$before" != "$(everywhere)" ]; then
 	make -C "$out/output" clean
 fi
-# Buildroot doesn't notice that our own programs have changed, so it is told to build those again.
-make -C "$out/output" ox62-reconfigure all "$@"
+# Buildroot doesn't notice either when our own files for Linux and the startup code have changed. What was built from
+# others goes.
+again() {
+	local now made_from=$out/output/$1-made-from
+	now=$(cd "$os" && find "${@:2}" -type f -exec sha256sum {} + | sort)
+	if [ "$now" != "$(cat "$made_from" 2>/dev/null)" ]; then
+		make -C "$out/output" "$1-dirclean"
+		echo "$now" > "$made_from"
+	fi
+}
+again linux board/x6200/{linux,dts} patches/linux
+again uboot board/x6200/{u-boot,dts} patches/uboot
+again x6200-spl package/x6200-spl
+# Our own programs start from nothing each time, so that what has gone from the repository goes from the image too. Only what has
+# changed is really compiled again: ccache has the rest.
+ours=$out/output/build/ox62-local/install_manifest.txt
+if [ -f "$ours" ]; then
+	sed "s|^|$out/output/target|" "$ours" | xargs -d '\n' rm -f
+fi
+make -C "$out/output" ox62-dirclean
+make -C "$out/output" all "$@"
 ls -lh "$out"/output/images/{ox62-*,SHA256SUMS}

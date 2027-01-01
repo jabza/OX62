@@ -28,8 +28,8 @@ public:
     // Its reader and sender are about to go.
     virtual void closed() {}
     // The same mode on another frequency: nobody who was read before is here. What was going out is cut, and
-    // sent() doesn't come for it, but what is armed stays armed. Between bands with LSB-D and USB-D its
-    // reader and sender are new as well.
+    // sent() doesn't come for it. Each part ends what it has armed, as nobody pressed for this frequency.
+    // Between bands with LSB-D and USB-D its reader and sender are new as well.
     virtual void moved() {}
     virtual void turn(const Turn&) {}  // it begins
 

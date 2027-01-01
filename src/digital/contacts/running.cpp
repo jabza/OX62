@@ -94,9 +94,17 @@ std::vector<Spoken> Running::end() {
     return std::exchange(ended_, {});
 }
 
+// Where "de" stands before this word, or 0. "de Q9XYZ Q9XYZ" may only be sure of it the second time.
+size_t Running::behind_de(const std::string& w) const {
+    size_t i = last_.size();
+    while (i > 0 && last_[i - 1] == w) --i;
+    return i > 0 && last_[i - 1] == "DE" ? i : 0;
+}
+
 // After "de". It begins a message when somebody else was speaking, or this one spoke to somebody else.
 void Running::spoken_by(const std::string& call) {
-    const std::string to = last_.size() > 1 ? last_[last_.size() - 2] : "";
+    const size_t de = behind_de(call);
+    const std::string to = de > 1 ? last_[de - 2] : "";
     const bool to_us = same_station(to, me_);
     if (!now_.from.empty() && (!same_station(now_.from, call) || (is_callsign(to) && to_us != now_.to_us))) {
         next();
@@ -108,7 +116,7 @@ void Running::spoken_by(const std::string& call) {
 void Running::word(const std::string& w) {
     const std::string before = last_.empty() ? "" : last_.back();
     if (w == "CQ" && before != "CQ") next();
-    if (before == "DE" && is_callsign(w) && (certain_.count(w) || same_station(w, me_))) {
+    if (behind_de(w) && is_callsign(w) && (certain_.count(w) || same_station(w, me_))) {
         spoken_by(w);
     } else if (same_station(w, me_)) {
         now_.to_us = true;

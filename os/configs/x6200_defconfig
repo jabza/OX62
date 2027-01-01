@@ -9,6 +9,7 @@ BR2_TOOLCHAIN_EXTERNAL=y
 BR2_TOOLCHAIN_EXTERNAL_BOOTLIN=y
 BR2_TOOLCHAIN_EXTERNAL_BOOTLIN_ARMV7_EABIHF_GLIBC_BLEEDING_EDGE=y
 # Without it time ends in January 2038 on a 32-bit processor.
+# C++'s system_clock still ends then, because it's in the ready-made compiler's own library: use clock_gettime.
 BR2_TIME_BITS_64=y
 
 # Harder to break into: a mistake in one program is less likely to give away the radio.
@@ -134,6 +135,7 @@ BR2_PACKAGE_XKEYBOARD_CONFIG=y
 BR2_PACKAGE_JSON_FOR_MODERN_CPP=y
 BR2_PACKAGE_BOOST=y
 BR2_PACKAGE_LIBPNG=y
+BR2_PACKAGE_JPEG=y
 BR2_PACKAGE_LVGL=y
 BR2_PACKAGE_LIBTSM=y
 BR2_PACKAGE_SQLITE=y
@@ -143,6 +145,8 @@ BR2_PACKAGE_FFTW=y
 BR2_PACKAGE_FFTW_SINGLE=y
 BR2_PACKAGE_LIQUID_DSP=y
 BR2_PACKAGE_DUMPHFDL=y
+BR2_PACKAGE_JS8CORE=y
+BR2_PACKAGE_WSJT_CODEC=y
 BR2_PACKAGE_OX62=y
 # One Linux user for each OX62 service, in a list that the ox62 package writes from system/ox62.sysusers. And one for
 # whoever uses SSH or Terminal.
