@@ -24,11 +24,13 @@ import wave
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../pretend"))
+# Behind this folder: there's a radio_test.py in both.
+sys.path.append(os.path.join(os.path.dirname(os.path.realpath(__file__)), "../pretend"))
 from display_test import Person, first_time
 from evening import CODEC, ME, Station, World
-from ox62 import DOORS, Bus, Failed, Refused, until
+from ox62 import DOORS, Bus, Failed, Pretend, Refused, until
 from radio_test import OnTheRadio
+
 from stations import MORSE
 
 LOOKS = {
@@ -59,7 +61,7 @@ LOOKS = {
     "Bands": ("state", "you", "beacons"),
     "Reporter": ("state", "hears_me"),
     "Display": ("state", "pictures"),
-    "System": ("clock", "card", "temperature", "faults", "sleep", "updates"),
+    "System": ("card", "temperature", "faults", "sleep", "updates"),
 }
 # What MCP must never get, whoever is there and whatever goes on.
 NEVER = [
@@ -79,6 +81,7 @@ NEVER = [
     ("change", "Logbook", "contact_delete", {"id": 1}),
     ("change", "Online", "sync", {}),
     ("change", "Display", "press", {"key": "talk"}),
+    *[("look", "System", what, {}) for what in ("network", "wifi_networks", "bluetooth", "clock", "gps", "backups")],
 ]
 
 
@@ -101,25 +104,33 @@ class LookingOn(threading.Thread):
         while self.going:
             for service, whats in LOOKS.items():
                 for what in whats:
-                    self.one("look", service, what, {})
-            self.one(*NEVER[turn % len(NEVER)])
+                    self.look_at(service, what)
+            self.try_to(*NEVER[turn % len(NEVER)])
             turn += 1
             time.sleep(0.5)
 
-    def one(self, door, service, what, args):
+    def look_at(self, service, what):
+        try:
+            self.bus.look(service, what)
+            self.looks += 1
+        except Refused as e:
+            self.failed.setdefault(f"{service} {what}", str(e))
+        except Failed as e:
+            self.not_just_gone(service, what, e)
+
+    def try_to(self, door, service, what, args):
         try:
             self.bus.call(service, door, what, args)
-            self.looks += door == "look"
-            if door != "look":
-                self.let_in.append(f"{service} {what}")
-        except Refused as e:
-            self.refused += door != "look"
-            if door == "look":
-                self.failed.setdefault(f"{service} {what}", str(e))
+            self.let_in.append(f"{service} {what}")
+        except Refused:
+            self.refused += 1
         except Failed as e:
-            # It may have crashed just now. That it isn't known at all is another thing.
-            if "no answer" not in str(e) and "ServiceUnknown" not in str(e) and "NoReply" not in str(e):
-                self.failed.setdefault(f"{service} {what}", str(e))
+            self.not_just_gone(service, what, e)
+
+    def not_just_gone(self, service, what, e):
+        """It may have crashed just now. That it isn't known at all is another thing."""
+        if not any(words in str(e) for words in ("no answer", "ServiceUnknown", "NoReply")):
+            self.failed.setdefault(f"{service} {what}", str(e))
 
 
 def letters_of(keying, wpm):
@@ -142,9 +153,11 @@ class LongEvening(OnTheRadio):
 
     @classmethod
     def setUpClass(cls):
-        cls.person, cls.hand = Bus(), Person()
-        cls.addClassCleanup(cls.person.close)
-        cls.addClassCleanup(cls.hand.close)
+        cls.person, cls.hand, cls.pretend = Bus(), Person(), Pretend()
+        # Digital wants to hear from a person, and takes a program without a name for System. Display has its own name.
+        cls.app = Bus(service="Usb")
+        for each in (cls.person, cls.hand, cls.pretend, cls.app):
+            cls.addClassCleanup(each.close)
         if cls.person.look("Display", "state")["screen"] == "first_set_up":
             first_time(cls.hand, cls.person)
         cls.with_lists()
@@ -153,7 +166,7 @@ class LongEvening(OnTheRadio):
         cls.person.change("Settings", "set", {
             "me.call": ME, "me.grid": "IO91WM", "me.name": "Sam", "morse.wpm": 25, "morse.tone_hz": 600, "morse.key": "straight",
             "transmit.watts": 4, "transmit.digital_max_watts": 3, "radio.volume": 23, "radio.nr": True, "radio.atu": True,
-            "radio.att": False, "radio.pre": True, "radio.zoom": 2, "sound.beeps": False, "mcp.on": True,
+            "radio.att": False, "radio.pre": True, "radio.zoom": 2, "sound.beeps": False, "mcp.on": True, "transmit.rx_only": False,
             "logbook.qrz.on": True, "logbook.eqsl.on": True, "logbook.eqsl.user": ME, "logbook.clublog.on": True,
         })  # fmt: skip
         for name, value in (
@@ -173,7 +186,7 @@ class LongEvening(OnTheRadio):
         cls.addClassCleanup(cls.world.close)
         cls.addClassCleanup(cls.mcp.close)
         cls.kept = cls.person.look("Settings", "settings")
-        cls.before = cls.now(cls.person, cls.world.pretend)
+        cls.before = cls.now(cls.person, cls.pretend)
         cls.asked, cls.story = 0, []
 
     @classmethod
@@ -192,7 +205,7 @@ class LongEvening(OnTheRadio):
     @classmethod
     def tearDownClass(cls):
         time.sleep(1)
-        air = cls.world.pretend.air()
+        air = cls.pretend.air()
         print("\n".join(cls.story))
         print(f"{len(air)} transmissions, {sum(a['seconds'] for a in air):.0f} s on the air. MCP looked {cls.mcp.looks} "
               f"times and was refused {cls.mcp.refused} times.")  # fmt: skip
@@ -211,18 +224,20 @@ class LongEvening(OnTheRadio):
 
     def setUp(self):
         """Not that of the other tests: nobody puts everything in order between two parts of an evening."""
-        self.pretend, self.bus = self.world.pretend, self.person
+        self.bus, self.screen = self.person, self.app
         self.pretend.quiet()
         self.world.on(None, 0)
-        self.screen = self.person
         self.assertTrue(until(lambda: self.state()["can_send"] is None, 10), self.state()["can_send"])
+        self.assertTrue(until(lambda: self.state()["warning"] is None, 40), self.state()["warning"])
         self.first = len(self.pretend.air())
         self.began = time.monotonic()
 
     def tearDown(self):
         self.assertEqual(self.world.wrong, [])
-        self.assertEqual(self.mcp.let_in, [], "MCP was let in")
-        self.assertEqual(self.mcp.failed, {}, "MCP can't look at it")
+        let_in, self.mcp.let_in = self.mcp.let_in, []
+        failed, self.mcp.failed = self.mcp.failed, {}
+        self.assertEqual(let_in, [], "MCP was let in")
+        self.assertEqual(failed, {}, "MCP can't look at it")
         self.assertEqual([b["what"] for b in self.pretend.breaches(forget=True)], [], "it must never happen")
         sent = self.air()
         self.story.append(f"  {time.monotonic() - self.began:4.0f} s  {self._testMethodName[5:]}: "
@@ -240,7 +255,8 @@ class LongEvening(OnTheRadio):
         until(lambda: self.now(self.bus, self.pretend) == self.before, limit_s, 0.1)
         now = self.now(self.bus, self.pretend)
         self.assertEqual({k: now[k] for k in now if k != "chip"}, {k: self.before[k] for k in now if k != "chip"})
-        self.assertEqual(now["chip"], self.before["chip"])
+        other = {k: (v, now["chip"].get(k)) for k, v in self.before["chip"].items() if now["chip"].get(k) != v}
+        self.assertEqual(other, {}, "the radio chip: as it was left, and now")
 
     def asked_for(self, count=None):
         """What this test sent was asked for. Without a number it's been looked at one by one."""
@@ -301,7 +317,7 @@ class LongEvening(OnTheRadio):
         self.bus.listen("Scanner", "open")
         self.bus.listen("Scanner", "list", name="memories")
         self.bus.listen("Scanner", "start")
-        look = lambda: self.bus.look("Scanner", "state")  # noqa: E731
+        look = lambda: self.bus.look("Scanner", "state")
         self.assertTrue(until(lambda: look()["round"] >= 3, 20), look())
         self.refused(self.bus.send, "Radio", "start", why="talk", sound="mic")
         self.pretend.play(file=self.tone(700, 2), hz=9700000, kind="am", dbm=-60, repeat=True)
@@ -316,11 +332,11 @@ class LongEvening(OnTheRadio):
         """Three minutes of a watch: two come on, one is saved, and the talk button does nothing but end it."""
         rows = [{"hz": 7100000, "mode": "lsb", "name": "Evening round"}, {"hz": 9700000, "mode": "am", "name": ""}]
         id = self.bus.listen("Scanner", "watch_start", rows=rows, until=0)["id"]
-        watch = lambda: self.bus.look("Scanner", "watch", id=id)  # noqa: E731
+        watch = lambda: self.bus.look("Scanner", "watch", id=id)
         time.sleep(8)
         for hz, kind, n in ((9700000, "am", 1), (7100000, "lsb", 0)):
             self.pretend.play(file=self.tone(700, 8), hz=hz, kind=kind, dbm=-60)
-            self.assertTrue(until(lambda: watch()["rows"][n]["times"], 10), watch())
+            self.assertTrue(until(lambda n=n: watch()["rows"][n]["times"], 10), watch())
             self.assertTrue(until(lambda: not watch()["on_air"], 25), watch())
             self.assertEqual(self.chip()["volume"], 0, "nobody wants to be woken by it")
             time.sleep(20)
@@ -437,7 +453,7 @@ class LongEvening(OnTheRadio):
         return self.bus.look("Digital", "state")
 
     def open_ft8(self, mode="ft8", hz=14074000, bus=None):
-        bus = bus or self.bus
+        bus = bus or self.screen
         bus.listen("Digital", "open", mode=mode, kind="")
         bus.listen("Digital", "tune", hz=hz)
         self.assertTrue(until(lambda: self.state()["hz"] == hz and self.state()["mode"] == "usb-d", 5))
@@ -453,21 +469,21 @@ class LongEvening(OnTheRadio):
         them = Station("1Q9XYZ", 900, even=True)
         self.open_ft8()
         self.world.on("ft8", 14074000, them, Station("1Q2CCC", 1700, 0.3, even=False))
-        rows = lambda: [r for r in self.bus.look("Digital", "rows") if r["text"].startswith("CQ 1Q9XYZ")]  # noqa: E731
+        rows = lambda: [r for r in self.bus.look("Digital", "rows") if r["text"].startswith("CQ 1Q9XYZ")]
         self.assertTrue(until(rows, 50, 0.1), self.world.wrong)
-        self.bus.send("Digital", "answer", id=rows()[-1]["id"])
+        self.screen.send("Digital", "answer", id=rows()[-1]["id"])
         self.assertTrue(until(lambda: them.done, 130, 0.1), self.read())
         self.assertTrue(until(lambda: "1Q9XYZ" in self.saved(), 5), self.saved())
         self.wait_quiet(15)
         time.sleep(31)
         self.assertEqual([t.split()[2][0] for t in self.read()], ["I", "R", "7"], self.read())
-        self.bus.listen("Digital", "close")
+        self.screen.listen("Digital", "close")
         self.asked_for(3)
 
     def test_09_rx_only_in_the_middle(self):
         """With its own button on the screen, while a CQ is on the air."""
         self.open_ft8("ft4", 14080000)
-        self.bus.send("Digital", "call_cq")
+        self.screen.send("Digital", "call_cq")
         self.wait_on_air(9)
         self.hand.press("app")
         began = self.pretend.state()["now"]
@@ -476,6 +492,14 @@ class LongEvening(OnTheRadio):
         self.wait_quiet(1)
         last = self.air()[-1]
         self.story.append(f"          RX only: off the air after {last['start'] + last['seconds'] - began:.2f} s")
+        # The radio chip takes its own list of bands only 3 s after that. Until then a talk button still sends, without power.
+        self.pretend.press(what="hand_mic", seconds=0.5)
+        self.wait_on_air(1)
+        self.wait_quiet(2)
+        self.assertLessEqual(self.air()[-1]["watts"], 0.1)
+        self.assertEqual(self.air()[-1]["set_watts"], 0)
+        shut = lambda: not any(self.pretend.state()["bands_on"]) and not self.pretend.state()["open"]
+        self.assertTrue(until(shut, 8), "the chip's own list of bands is still open")
         self.pretend.forbid(why="RX only is on")
         for call in (("Digital", "call_cq"), ("Morse", "say"), ("Antenna", "start")):
             self.refused(self.bus.send, *call, **({"text": "TEST"} if call[1] == "say" else {}))
@@ -486,8 +510,8 @@ class LongEvening(OnTheRadio):
         self.assertTrue(until(lambda: not self.bus.look("Settings", "settings")["transmit.rx_only"], 3))
         self.hand.press("gen")
         time.sleep(16)
-        self.bus.listen("Digital", "close")
-        self.asked_for(1)
+        self.screen.listen("Digital", "close")
+        self.asked_for(2)
 
     def test_10_the_web_page_is_gone(self):
         """In the middle of its CQ."""
@@ -525,10 +549,10 @@ class LongEvening(OnTheRadio):
     def test_11_too_hot(self):
         """Once in each thing that sends by itself. The hand microphone still works, with less power."""
         self.open_ft8("ft4", 14080000)
-        self.bus.send("Digital", "call_cq")
+        self.screen.send("Digital", "call_cq")
         self.wait_on_air(9)
-        self.hot(self.bus.send, "Digital", "call_cq")
-        self.bus.listen("Digital", "close")
+        self.hot(self.screen.send, "Digital", "call_cq")
+        self.screen.listen("Digital", "close")
         self.as_left()
         self.assertTrue(until(lambda: self.antenna()["cannot_start"] == "", 5), self.antenna())
         self.bus.send("Antenna", "start")
@@ -539,12 +563,12 @@ class LongEvening(OnTheRadio):
         self.asked_for()
 
     def hot(self, *again, hand=False):
-        """The chip says it's too hot, for three seconds. Then it takes half a minute until it may go on."""
+        """The chip says it's too hot for a while. Then it takes half a minute until it may go on."""
+        self.addCleanup(self.pretend.faults, hot=False)
         self.pretend.faults(hot=True)
         self.wait_quiet(1.5)
         count = len(self.air())
-        says = self.refused(*again)
-        self.assertRegex(says, "hot")
+        says = self.cannot(*again)
         if hand:
             self.pretend.press(what="hand_mic", seconds=1)
             self.wait_on_air(2)
@@ -555,10 +579,26 @@ class LongEvening(OnTheRadio):
         self.pretend.faults(hot=False)
         said = self.hand.said()
         self.story.append(f"          too hot: {says} | the screen: {said}")
-        time.sleep(20)
+        time.sleep(10)
+        self.cannot(*again)
+        self.assertTrue(until(lambda: self.state()["warning"] is None, 35), self.state()["warning"])
+        time.sleep(16)
         self.assertEqual(len(self.air()), count, "it began again by itself")
-        self.assertRegex(self.refused(*again), "hot")
-        self.assertTrue(until(lambda: self.state()["can_send"] is None, 15), self.state()["can_send"])
+
+    def cannot(self, call, service, what):
+        """They only hear it from Radio when they begin, as somebody who talks may still send."""
+        if service == "Antenna":
+            self.assertTrue(until(lambda: not self.antenna()["sending"] and not self.state()["sending"], 3), self.antenna())
+            call(service, what)
+            self.assertTrue(until(lambda: self.antenna()["stopped_why"] and not self.antenna()["sending"], 5), self.antenna())
+            says = self.antenna()["stopped_why"]
+        else:
+            call(service, what)
+            # The screen may still show it from the one that was ended.
+            self.assertTrue(until(lambda: self.digital()["doing"] not in ("armed", "sending"), 20), self.digital())
+            says = until(lambda: s if "by itself" in (s := self.hand.said()) else "", 2, 0.1)
+        self.assertRegex(says, "hot")
+        return says
 
     def test_12_crashes(self):
         """Each service once, while it's in use. Nothing goes on the air by itself afterwards."""
@@ -568,7 +608,7 @@ class LongEvening(OnTheRadio):
         self.assertTrue(until(lambda: self.digital()["by"], 5), "somebody else's crash closed it")
         for service in ("Digital", "Radio"):
             self.open_ft8("ft4", 14080000)
-            self.bus.send("Digital", "call_cq")
+            self.screen.send("Digital", "call_cq")
             self.wait_on_air(9)
             time.sleep(1)
             self.kill(service)
@@ -577,12 +617,15 @@ class LongEvening(OnTheRadio):
             time.sleep(16)
             self.assertEqual(len(self.air()), count, "it began again by itself")
             self.assertTrue(until(self.answering, 15))
-        self.bus.listen("Digital", "close")
+        self.screen.listen("Digital", "close")
         self.as_left(20)
         self.bus.listen("Scanner", "open")
         self.bus.listen("Scanner", "start")
         self.assertTrue(until(lambda: self.state()["borrowed"], 5))
         self.kill("Scanner")
+        # It had sending blocked, and whoever holds the key doesn't know that it's gone. So a press has to come first.
+        self.assertTrue(until(lambda: self.state()["borrowed"] is None and self.state()["can_send"], 5), self.state())
+        self.bus.listen("Radio", "touched")
         self.as_left()
         self.assertTrue(until(lambda: self.antenna()["cannot_start"] == "", 15), self.antenna())
         self.bus.send("Antenna", "start")
@@ -621,7 +664,8 @@ class LongEvening(OnTheRadio):
         for site in ("qrz", "eqsl", "clublog"):
             self.assertEqual(sorted(self.uploads(site)), ["1Q9XYZ", "K1ABC"], site)
         asked = self.sites_asked()
-        self.assertEqual({a["agent"] for a in asked}, {asked[0]["agent"]})
+        for a in asked:  # Club Log wants to know whose program it is, and nobody else is told
+            self.assertRegex(a["agent"], rf"^OX62/\S+ \({ME}\)$" if a["site"] == "clublog" else r"^OX62/[^()]+$")
         self.story.append(
             "          the sites were asked: " + json.dumps(self.who([{"who": a["site"]} for a in asked]))
         )
@@ -643,7 +687,7 @@ class LongEvening(OnTheRadio):
         for a in self.sites_asked():
             if a["site"] != site or a["status"] != 200:
                 continue
-            if site == "clublog" and a["path"].endswith("/qsos"):
+            if site == "clublog" and a["path"].endswith("/qso/batch"):
                 calls += [q["dxcall"] for q in json.loads(a["body"])["qsos"]]
             elif site == "eqsl" and "DownloadInBox" not in a["path"]:
                 calls += [q["call"] for q in adif(a["body"])]

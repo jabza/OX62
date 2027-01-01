@@ -268,8 +268,8 @@ void SoundService::play(const json& args) {
 // The receiver is gone while the speaker plays something else, so a beep never comes between it and a
 // decoder.
 void SoundService::beep() {
-    const bool busy = sending_.n() || dictation_.n() || recordings_.running() || playback_.running() ||
-                      !radio_state_.value("sending", json()).is_null();
+    const bool busy = sending_.n() || dictation_.n() || recordings_.running() || watch_.running() ||
+                      playback_.running() || !radio_state_.value("sending", json()).is_null();
     if (busy || !settings_.get("sound.beeps", false)) return;
     if (!speaker_.headset() && speaker_.receiver_in_use()) return;
     const double volume = settings_.get("sound.beep_volume", 50) / 100.0;

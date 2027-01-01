@@ -20,6 +20,12 @@ namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
 
 namespace {
+// MCP hears it in its own words, because every service refuses it all that changes something.
+bool turned_away(const Answer& a) {
+    return a.error == "That isn't for this program." ||
+           a.error == "MCP can't do this. It's for the person who uses the radio.";
+}
+
 class Program {
 public:
     explicit Program(const std::string& log = "") {
@@ -264,7 +270,6 @@ void test_who_may_change() {
          {"logbook.clublog.token", "logbook.eqsl.password", "logbook.hamqth.password",
           "logbook.lotw.certificate", "logbook.lotw.password", "logbook.qrz.key"}},
     };
-    const std::string no = "That isn't for this program.";
     Loop loop;
     Program program(test_folder("log") + "who");
     {
@@ -280,9 +285,10 @@ void test_who_may_change() {
         pretend.start();
         Client settings(bus, "Settings");
         const bool person = name == "Display" || name == "Web", system = name == "System";
-        // D-Bus itself doesn't let MCP, Sound and Stations through at all. Here they may knock.
+        // D-Bus itself doesn't let MCP, Sound and Stations through at all. Here they may knock, and MCP
+        // is turned away all the same.
         const auto may = [&](const char* action, const json& args, bool expected) {
-            const bool got = settings.wait(Door::change, action, args).error != no;
+            const bool got = !turned_away(settings.wait(Door::change, action, args));
             if (got != expected)
                 check_that(false, (name + (got ? " may " : " may not ") + action + " " + args.dump()).c_str(),
                            __FILE__, __LINE__);
@@ -303,8 +309,8 @@ void test_who_may_change() {
         }
         const std::string user =
             name == "Activity" ? "online" : std::string(1, char(std::tolower(name[0]))) + name.substr(1);
-        may("keep", {{"name", user}, {"value", 1}}, true);
-        may("keep", {{"name", user + ".more"}, {"value", 1}}, true);
+        may("keep", {{"name", user}, {"value", 1}}, name != "Mcp");
+        may("keep", {{"name", user + ".more"}, {"value", 1}}, name != "Mcp");
         for (const std::string& another :
              std::vector<std::string>{"somebody", "somebody." + user, user + "s"})
             may("keep", {{"name", another}, {"value", 1}}, system);
@@ -370,7 +376,6 @@ void test_who_writes_in_the_log() {
         {{"entries", {{{"call", "Silver Fox"}, {"hz", 27'205'000}, {"mode", "am"}, {"at", 1'700'000'000}}}}});
     const int64_t mine = me.wait(Door::look, "heard").value["heard"][0]["id"];
 
-    const std::string no = "That isn't for this program.";
     struct Try {
         Door door;
         const char* what;
@@ -402,7 +407,7 @@ void test_who_writes_in_the_log() {
         Client client(theirs, "Logbook");
         for (const auto& t : tries)
             check_that(
-                (client.wait(t.door, t.what, t.args).error != no) == (t.who.find(name) != std::string::npos),
+                turned_away(client.wait(t.door, t.what, t.args)) == (t.who.find(name) == std::string::npos),
                 (name + " " + t.what).c_str(), __FILE__, __LINE__);
     }
     CHECK_EQ(me.wait(Door::look, "contact", {{"id", id}}).value["name"], json("Anna"));
@@ -415,7 +420,7 @@ void test_who_writes_in_the_log() {
         Service them(theirs, name);
         them.start();
         Client client(theirs, "Logbook");
-        CHECK_EQ(client.wait(Door::change, "contact_change", anothers).error, no);
+        CHECK_EQ(client.wait(Door::change, "contact_change", anothers).error, "That isn't for this program.");
         json own = contact;
         own["call"] = name == "Morse" ? "EA0CALL" : "F1CALL";
         own = client.wait(Door::change, "contact_add", own).value;

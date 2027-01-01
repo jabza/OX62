@@ -85,6 +85,8 @@ void names() {
     Person mcp(h.loop, "Online", "Mcp");
     CHECK_EQ(mcp.ask(ox::Door::look, "callbook", {{"call", "K1ABC"}}).error,
              "MCP can't do this. It's for the person who uses the radio.");
+    CHECK_EQ(mcp.ask(ox::Door::change, "sync", ox::json::object()).error,
+             "MCP can't do this. It's for the person who uses the radio.");
 }
 
 // A token that ends early is asked for again, but only once.

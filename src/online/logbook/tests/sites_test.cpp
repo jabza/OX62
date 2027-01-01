@@ -473,6 +473,10 @@ void no_login_in_a_reason() {
     h.says("lotw/lotw/upload",
            "<html><!-- .UPL. rejected --><!-- .UPLMESSAGE. " + longer + " hunter2 lotw --></html>");
     CHECK_EQ(h.send(*h.lotw), "refused: LoTW didn't take it: " + longer + " ...");
+    // The same password with something after it at another site.
+    new_secret("eqsl.password", "hunter2");
+    h.says("lotw/lotw/upload", "<html><!-- .UPL. rejected --><!-- .UPLMESSAGE. bad hunter2 lotw --></html>");
+    CHECK_EQ(h.send(*h.lotw), "refused: LoTW didn't take it: bad ...");
 }
 
 // ---- Club Log

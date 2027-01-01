@@ -428,6 +428,15 @@ static void pressed_for_another_frequency(Table& t) {
 static void mcp_asks(Table& t) {
     const int starts = t.radio.starts;
     CHECK(!t.sound.ask(Door::send, "message_send", {{"n", 1}, {"user", "ox62-mcp"}}).ok);
+    // By itself, as if D-Bus had let it through.
+    Bus its_own(t.loop);
+    Service mcp(its_own, "Mcp");
+    mcp.start();
+    std::optional<Answer> answer;
+    Client sound(its_own, "Sound");
+    sound.send("message_send", {{"n", 1}}, [&](const Answer& a) { answer = a; });
+    CHECK(t.wait(2000, [&] { return answer.has_value(); }));
+    CHECK(answer && answer->error == "MCP can't do this. It's for the person who uses the radio.");
     CHECK(!t.wait(1000, [&] { return t.radio.starts > starts; }));
     t.sound.ask(Door::send, "message_stop");
     CHECK(t.idle());

@@ -71,9 +71,14 @@ void records(Table& t) {
     CHECK(t.sound.ask(Door::listen, "record_stop").ok);
     for (const json& r : t.sound.ask(Door::look, "recordings").value) CHECK(r["file"] != "2.wav");
 
-    // Scanner is gone in the middle of one.
+    // Scanner is gone in the middle of one. Until then a button doesn't beep, as that would be a hole in it.
+    t.settings.set({{"sound.beeps", true}});
+    t.wait(200);
+    t.radio.plays.clear();
     CHECK_EQ(scanner->record("3.wav", 60), "");
+    CHECK(t.sound.ask(Door::listen, "beep", {{"kind", "press"}}).ok);
     t.wait(500);
+    CHECK(t.radio.plays.empty());
     scanner.reset();
     t.wait(500);
     const double was = seconds("3.wav");

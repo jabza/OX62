@@ -64,11 +64,14 @@ std::string Logins::get(const std::string& name) const {
 }
 
 // A site may say it with other capitals, or as it came in an address. It's only cut off afterwards, as half a
-// password would be left otherwise.
+// password would be left otherwise, and so would the rest of one that begins with another one.
 std::string Logins::hide(const std::string& text, size_t most) const {
-    std::string out = clean(text, 2000);
+    std::vector<std::string> forms;
     for (const auto& [name, secret] : secrets_)
-        for (const std::string& form : {clean(secret, 2000), url_encoded(secret)}) take_out(out, form);
+        forms.insert(forms.end(), {clean(secret, 2000), url_encoded(secret)});
+    std::sort(forms.begin(), forms.end(), [](const auto& a, const auto& b) { return a.size() > b.size(); });
+    std::string out = clean(text, 2000);
+    for (const std::string& form : forms) take_out(out, form);
     return clean(out, most);
 }
 }  // namespace ox::online::logbook

@@ -276,6 +276,8 @@ void one_at_a_time() {
         Person other(s.loop, "Activity");
         CHECK_EQ(other.change("practice_open"), "");
         CHECK(s.is("practice", "open", true));
+        // Or what Chat gives back is taken for what this one does.
+        CHECK(s.until(3000, [&] { return s.radio.last("borrow")["why"] == "Practice"; }));
     }
     CHECK(s.is("practice", "open", false));
     CHECK(s.until(1000, [&] { return s.radio.state["borrowed"].is_null(); }));

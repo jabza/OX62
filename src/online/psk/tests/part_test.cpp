@@ -86,17 +86,14 @@ void five_minutes_apart() {
     int n = 0;
     const double end = h.time.now() + 32 * 60;
     double next = 0;
-    h.until(
-        [&] {
-            if (h.time.now() > next) {  // ten new ones each turn, which is more than fits
-                next = h.time.now() + 15;
-                for (int i = 0; i < 10; ++i)
-                    h.logbook.hear("1Q" + std::to_string(n++) + "A", "20m", 14'075'000, h.time.now());
-                h.logbook.tell();
-            }
-            return h.time.now() > end;
-        },
-        30'000);
+    const auto hear = [&] {
+        if (h.time.now() <= next) return;  // ten new ones each turn, which is more than fits
+        next = h.time.now() + 15;
+        for (int i = 0; i < 10; ++i)
+            h.logbook.hear("1Q" + std::to_string(n++) + "A", "20m", 14'075'000, h.time.now());
+        h.logbook.tell();
+    };
+    h.until([&] { return hear(), h.time.now() > end; }, 30'000);
     Known known;
     std::set<std::string> once;
     size_t reports = 0;
@@ -120,7 +117,8 @@ void five_minutes_apart() {
     h.screen.reset();
     h.end();
     h.go();
-    CHECK(h.until([&] { return h.site.packets().size() > packets.size(); }));
+    // Somebody still has to be heard, as five minutes are half a second here and then it's no news any more.
+    CHECK(h.until([&] { return hear(), h.site.packets().size() > packets.size(); }));
     Known fresh;
     const Packet next_one = *read_packet(h.site.packets().back(), fresh);
     CHECK(next_one.time - last >= 300);

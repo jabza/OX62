@@ -560,13 +560,16 @@ void strange_files() {
         << R"({"from": 3000, "until": 0, "by_mcp": false, "rows": [{"hz": 7100000, "mode": "lsb", "name": "a"}]})"
         << "\n"
         << R"({"mark": {"n": 1, "row": 7, "from": 3001, "seconds": 5, "peak_dbm": -90, "file": ""}})" << "\n"
+        << R"({"mark": {"n": 3, "row": 0, "from": "3001", "seconds": 5, "peak_dbm": -90, "file": ""}})"
+        << "\n"
+        << R"({"here": "late", "state": 7})" << "\n"
         << R"({"mark": {"n": 2, "row": 0, "from": 3001, "seconds": 5, "peak_dbm": -90, "file": "2.wav"}})"
         << "\n";
     WatchStore store(folder(), [] { return gigabyte; });
     CHECK(!fs::exists(folder() + "/1000"));
     CHECK(fs::exists(folder() + "/buzz"));
-    CHECK_EQ(store.all().size(), 1u);
-    CHECK_EQ(store.all()[0].marks.size(), 1u);
+    if (!CHECK_EQ(store.all().size(), 1u)) return;
+    CHECK_EQ(store.all()[0].marks.size(), 1u);    // a damaged line costs that line
     CHECK(store.all()[0].marks[0].file.empty());  // its recording isn't there
     // No name from outside leads anywhere else.
     for (const char* id : {"..", "../settings", "", "9999"}) {

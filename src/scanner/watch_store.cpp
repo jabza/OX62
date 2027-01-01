@@ -115,7 +115,11 @@ std::optional<Watch> WatchStore::read(const std::string& id) {
     for (size_t to; (to = all.find('\n', at)) != all.npos; at = to + 1) {
         const json line = json::parse(all.begin() + static_cast<std::ptrdiff_t>(at),
                                       all.begin() + static_cast<std::ptrdiff_t>(to), nullptr, false);
-        if (line.is_object()) take_line(w, line);
+        try {
+            if (line.is_object()) take_line(w, line);
+        } catch (const json::exception&) {
+            log_warning("a line of watch " + id + " can't be read, so it's left out");  // and not the night
+        }
     }
     if (w.rows.empty()) return {};
     for (WatchMark& m : w.marks) {

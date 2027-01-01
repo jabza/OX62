@@ -29,7 +29,7 @@ def stamp(ago=0.0, form="%Y-%m-%dT%H:%M:%SZ"):
 def adif(text):
     """The contacts in a text of ADIF, each with its fields in small letters."""
     contacts, at, fields = [], 0, {}
-    while m := re.compile(r"<([a-z0-9_]+)(?::(\d+)(?::\w)?)?>", re.I).search(text, at):
+    while m := re.compile(r"<([a-z0-9_]+)(?::(\d+)(?::\w)?)?>", re.IGNORECASE).search(text, at):
         name, size = m[1].lower(), int(m[2] or 0)
         at = m.end() + size
         if name == "eoh":
@@ -46,9 +46,9 @@ def adif(text):
 
 
 def hamqth(path, _, __):
-    spot = lambda call, khz, mode, ago: {  # noqa: E731
-        **{"spotter": "1Q5XYZ", "dxcall": call, "freq": khz, "band": "20M", "mode": mode, "comment": "", "dxcc": 230},
-        **{"time": stamp(ago), "country": "Somewhere", "continent": "EU", "lotw": False, "eqsl": True},
+    spot = lambda call, khz, mode, ago: {
+        "spotter": "1Q5XYZ", "dxcall": call, "freq": khz, "band": "20M", "mode": mode, "comment": "", "dxcc": 230,
+        "time": stamp(ago), "country": "Somewhere", "continent": "EU", "lotw": False, "eqsl": True,
     }
     if path.startswith("/api/v2/rbn"):
         heard = [{"dxcall": f"1Q{n}ABC", "band": "20M", "mode": "CW", "freq": 14010 + n, "age": 60 * n,
@@ -67,15 +67,15 @@ def spothole(*_):
         "longitude": -3.2,
     }
     return 200, json.dumps([{
-        **{"dx_call": "1Q3ABC/P", "dx_continent": "EU", "de_call": "1Q5XYZ", "de_continent": "EU", "mode": "SSB"},
-        **{"mode_type": "PHONE", "freq": 14285000.0, "band": "20m", "comment": "tnx", "qrt": False},
-        **{"activities": ["SOTA"], "time": time.time() - 90, "activity_refs": [hill], "source": "SOTA"},
+        "dx_call": "1Q3ABC/P", "dx_continent": "EU", "de_call": "1Q5XYZ", "de_continent": "EU", "mode": "SSB",
+        "mode_type": "PHONE", "freq": 14285000.0, "band": "20m", "comment": "tnx", "qrt": False,
+        "activities": ["SOTA"], "time": time.time() - 90, "activity_refs": [hill], "source": "SOTA",
     }])  # fmt: skip
 
 
 def noaa(path, *_):
     if "solar-cycle" in path:
-        now = datetime.date.today()
+        now = datetime.datetime.now(datetime.UTC).date()
         months = [(now.year + (now.month - 7 + m) // 12, (now.month - 7 + m) % 12 + 1) for m in range(36)]
         return 200, json.dumps(
             [{"time-tag": f"{y}-{m:02}", "predicted_ssn": 80 - n} for n, (y, m) in enumerate(months)]
@@ -84,11 +84,11 @@ def noaa(path, *_):
         return 200, json.dumps([{"flux": 140, "time_tag": stamp(7200, "%Y-%m-%dT%H:%M:%S")}])
     if "k-index" in path:
         return 200, json.dumps([{"time_tag": stamp(7200, "%Y-%m-%dT%H:00:00"), "Kp": 2.33, "a_running": 9}])
-    return 200, json.dumps([{"time_tag": stamp(60), "max_time": stamp(3600), "max_class": "C4.1", "end_class": "C1.0"}])
+    return 200, json.dumps([{"time_tag": stamp(60), "max_time": stamp(3600), "max_class": "C4.1", "current_class": "C1.0"}])
 
 
 def open_meteo(*_):
-    days = [(datetime.date.today() + datetime.timedelta(days=n)).isoformat() for n in range(6)]
+    days = [(datetime.datetime.now(datetime.UTC).date() + datetime.timedelta(days=n)).isoformat() for n in range(6)]
     now = {"time": stamp(0, "%Y-%m-%dT%H:%M"), "interval": 900, "weather_code": 51, "is_day": 1, "temperature_2m": 4.5,
            "apparent_temperature": 0.8, "relative_humidity_2m": 83, "cloud_cover": 100, "precipitation": 0.1,
            "pressure_msl": 987.4, "wind_speed_10m": 12.6, "wind_gusts_10m": 25.9, "wind_direction_10m": 118,

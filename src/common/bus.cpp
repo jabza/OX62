@@ -9,6 +9,7 @@
 #include <system_error>
 
 #include "log.hpp"
+#include "who.hpp"
 
 namespace ox {
 namespace {
@@ -283,6 +284,8 @@ int Service::on_call(sd_bus_message* m, void* data, sd_bus_error* error) noexcep
                                  what);
     try {
         const Caller caller{sd_bus_message_get_sender(m), self->user(m)};
+        // D-Bus stops it before. This is the second lock, and it holds for every action that is ever added.
+        if (door == Door::change || door == Door::send) not_from_mcp(caller);
         const json args = *text ? read_json(text, most_in_a_question) : json::object();
         if (args.is_discarded())
             return sd_bus_error_setf(error, SD_BUS_ERROR_INVALID_ARGS, "%s: that isn't JSON", what);
