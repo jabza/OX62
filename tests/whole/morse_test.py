@@ -48,6 +48,7 @@ class OnTheKey(OnTheRadio):
         self.assertAlmostEqual(self.morse("chat")["off_hz"] or -above_hz, -above_hz, delta=5)
         self.assertTrue(until(lambda: self.lines()[-1].endswith(text[-12:]), seconds + 5), self.lines())
         self.assertTrue(until(lambda: self.morse("contact")["call"] == "Q1ABC", 3), self.lines())
+        time.sleep(1.1)  # for a second after the callsign has changed, Send only says so
 
     def message_is_out(self):
         self.assertTrue(until(lambda: self.morse("chat")["sending"] is None, 30))
