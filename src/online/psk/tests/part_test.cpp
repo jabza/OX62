@@ -94,6 +94,9 @@ void five_minutes_apart() {
         h.logbook.tell();
     };
     h.until([&] { return hear(), h.time.now() > end; }, 30'000);
+    h.screen.reset();
+    h.end();
+    h.until([] { return false; }, 100);  // one may still have been on its way
     Known known;
     std::set<std::string> once;
     size_t reports = 0;
@@ -108,14 +111,13 @@ void five_minutes_apart() {
         if (i) CHECK(p.time - last >= 300);
         id = p.id;
         last = p.time;
-        CHECK(p.senders.size() > 20);
+        // The first one goes at a moment by chance in the first five minutes, perhaps after one turn only.
+        CHECK(p.senders.size() > (i ? 20u : 0u));
         for (const Record& s : p.senders) CHECK(once.insert(s.at(1)).second);
         reports += p.senders.size();
     }
 
     // A new start doesn't send at once, and nobody twice.
-    h.screen.reset();
-    h.end();
     h.go();
     // Somebody still has to be heard, as five minutes are half a second here and then it's no news any more.
     CHECK(h.until([&] { return hear(), h.site.packets().size() > packets.size(); }));
