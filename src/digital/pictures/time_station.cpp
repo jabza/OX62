@@ -35,12 +35,14 @@ public:
     Ears(TimeStation& to, Loop& loop) : to_(to), worker_(loop) { moved(); }
 
     void hear(const Sound& piece) override {
-        worker_.work([this, time = piece.time, anew = piece.anew, samples = plain(piece.samples)] {
-            if (anew) ear_.emplace(group_, clock_is_set_);
-            ear_->hear(time, samples);
-            if (ear_->heard().clear_db)
-                worker_.tell([this, dial = dial_, h = ear_->heard()] { to_.heard(dial, h); });
-        });
+        worker_.hear(
+            [this, time = piece.time, anew = piece.anew, samples = plain(piece.samples)] {
+                if (anew) ear_.emplace(group_, clock_is_set_);
+                ear_->hear(time, samples);
+                if (ear_->heard().clear_db)
+                    worker_.tell([this, dial = dial_, h = ear_->heard()] { to_.heard(dial, h); });
+            },
+            [this] { moved(); });
     }
     void moved() override {
         const Open* open = to_.digital_.open_now();

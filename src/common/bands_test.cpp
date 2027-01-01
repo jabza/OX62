@@ -102,6 +102,24 @@ static void buttons() {
         "11m 10m 6m fm airband ");
 }
 
+// They are only for listening: the list of what the radio may send on knows nothing of them.
+static void with_a_wr12() {
+    for (int region = 1; region <= 3; ++region) {
+        int64_t end = 137'000'000;
+        for (const Band& b : wr12_bands(region)) {
+            CHECK(b.from_hz >= (b.name == "4m" ? 55'000'000 : end) && b.to_hz <= 1'000'000'001);
+            CHECK(b.start_hz >= b.from_hz && b.start_hz < b.to_hz && b.ham_button && b.all_button);
+            CHECK(!in_ham_band(b.from_hz) && !in_ham_band(b.start_hz) && !in_ham_band(b.to_hz - 1));
+            CHECK_EQ(usual(b.start_hz, region), "fm");
+            CHECK_EQ(name_at(b.start_hz, region), b.name);
+            if (b.name != "4m") end = b.to_hz;
+        }
+    }
+    CHECK_EQ(usual(156'800'000, 1), "fm");
+    CHECK_EQ(usual(54'500'000, 1), "none");
+    CHECK_EQ(name_at(222'500'000, 1), "none");
+}
+
 int main() {
     for (const char* name : {"lsb", "usb", "lsb-d", "usb-d", "cw", "cw-r", "am", "sam", "fm", "wfm"}) {
         const auto mode = mode_from(name);
@@ -114,5 +132,6 @@ int main() {
     only_at_the_border();
     names();
     buttons();
+    with_a_wr12();
     return checks_failed();
 }

@@ -18,12 +18,14 @@ constexpr int64_t gap_from = 55'000'000, gap_to = 87'500'000;
 std::vector<int> steps_of(const std::string& name) {
     std::vector<int> steps{10, 100, 500, 1000, 5000, 10000, 25000, 100000};
     if (name == "radio.step_am_hz") steps.insert(steps.begin() + 5, 9000);
+    if (name == "radio.step_fm_hz") steps.insert(steps.begin() + 6, 12500);
     return steps;
 }
 
 // A mode that can work there. FM radio's only does on its own band.
 Mode fitting(Mode mode, int64_t hz) {
     if (mode != Mode::wfm || (hz >= 87'500'000 && hz <= 108'000'000)) return mode;
+    if (needs_wr12(hz)) return Mode::fm;
     if (hz > 108'000'000) return Mode::am;
     return hz < 10'000'000 ? Mode::lsb : Mode::usb;
 }
@@ -67,28 +69,60 @@ int Tuning::next_step(int by) const {
     return steps[static_cast<size_t>(i)];
 }
 
-std::optional<Transverter> Tuning::transverter(int64_t hz) const {
+std::vector<Transverter> Tuning::transverters() const {
+    std::vector<Transverter> all;
     for (const char* n : {"1", "2"}) {
         const std::string name = "transverter." + std::string(n) + ".";
         const Transverter t{
             options_->get(name + "from_hz", int64_t{0}), options_->get(name + "to_hz", int64_t{0}),
             options_->get(name + "shift_hz", int64_t{0}), options_->get(name + "max_watts", 0.5)};
-        if (options_->get(name + "on", false) && t.shift_hz > 0 && hz >= t.from_hz && hz <= t.to_hz) return t;
+        if (options_->get(name + "on", false) && t.shift_hz > 0) all.push_back(t);
     }
+    return all;
+}
+
+std::optional<Transverter> Tuning::transverter(int64_t hz) const {
+    for (const Transverter& t : transverters())
+        if (hz >= t.from_hz && hz <= t.to_hz) return t;
     return {};
+}
+
+// Who has a box for a band transmits there too, so that one goes first.
+bool Tuning::on_wr12(int64_t hz) const {
+    return needs_wr12(hz) && !transverter(hz);
 }
 
 int64_t Tuning::chip_hz(int64_t hz) const {
     const auto t = transverter(hz);
-    return t ? hz - t->shift_hz : hz;
+    return t ? hz - t->shift_hz : needs_wr12(hz) ? wr12_if_hz : hz;
+}
+
+bool Tuning::hears(int64_t hz) const {
+    return can_receive(hz) || (wr12 && needs_wr12(hz));
+}
+
+std::vector<Range> Tuning::ranges() const {
+    std::vector<Range> all{{100'000, gap_from}, {gap_to, 137'000'000}};
+    if (wr12) all = {{100'000, 1'000'000'000}};
+    for (const Transverter& t : transverters()) all.push_back({t.from_hz, t.to_hz});
+    std::sort(all.begin(), all.end(), [](const Range& a, const Range& b) { return a.from_hz < b.from_hz; });
+    std::vector<Range> apart;
+    for (const Range& r : all)
+        if (apart.empty() || r.from_hz > apart.back().to_hz)
+            apart.push_back(r);
+        else
+            apart.back().to_hz = std::max(apart.back().to_hz, r.to_hz);
+    return apart;
 }
 
 void Tuning::check(int64_t hz) const {
     if (transverter(hz)) {
         if (chip_hz(hz) < 100'000 || chip_hz(hz) > gap_from)
             throw Refused("The radio itself can't tune there. Check the transverter's shift in Settings.");
-    } else if (!can_receive(hz)) {
-        throw Refused("The radio tunes 0.1 to 55 MHz and 87.5 to 137 MHz.");
+    } else if (!hears(hz)) {
+        if (wr12) throw Refused("The radio tunes 0.1 MHz to 1 GHz.");
+        throw Refused(needs_wr12(hz) ? "Only a WR12 can hear that, and none is ready."
+                                     : "The radio tunes 0.1 to 55 MHz and 87.5 to 137 MHz.");
     }
 }
 
@@ -109,6 +143,7 @@ void Tuning::move(Who who, Spot to, bool new_mode) {
     if (hz() != to.hz) rit_hz_ = 0;
     const int on = vfo();
     Spot& own = place.vfos[at()];
+    remember_without_wr12(at(), to.hz);
     if (band_at(own.hz, region) != band_at(to.hz, region)) leave(own);
     // Where a person turned the knob is the person's place, also when a borrower had moved it before.
     over_.vfo.reset();
@@ -133,7 +168,8 @@ void Tuning::tune(Who who, int64_t hz, std::optional<Mode> mode, std::optional<i
         return;
     }
     const Mode before = this->mode();
-    const auto usual = usual_.tuned(hz, region);
+    // On a band with a transverter people talk in SSB as well, so there it stays as it was.
+    const auto usual = needs_wr12(hz) && transverter(hz) ? std::nullopt : usual_.tuned(hz, region);
     const Mode now = fitting(usual.value_or(before), hz);
     // A mode that a borrower holds stays, as it needs it.
     move(who, {hz, now}, usual || now != before);
@@ -144,11 +180,12 @@ void Tuning::tune_other(int64_t hz, std::optional<Mode> mode) {
     UsualMode crossing;
     crossing.moved(other.hz, region);
     if (!mode) mode = crossing.tuned(hz, region);
+    remember_without_wr12(1 - at(), hz);
     other = {hz, fitting(mode.value_or(other.mode), hz)};
 }
 
 int64_t Tuning::past_the_gap(int64_t hz, int64_t from) const {
-    if (transverter(from) || transverter(hz) || hz <= gap_from || hz >= gap_to) return hz;
+    if (wr12 || transverter(from) || transverter(hz) || hz <= gap_from || hz >= gap_to) return hz;
     return from <= gap_from ? gap_to : gap_from;
 }
 
@@ -173,7 +210,7 @@ void Tuning::nudge(Who who, int clicks, bool fast, std::chrono::steady_clock::ti
     const int64_t below = from / step * step;
     const int64_t base = steps < 0 && below != from ? below + step : below;
     const int64_t to = past_the_gap(base + steps * step, from);
-    if (!transverter(from) && !can_receive(to)) return;  // the end of the dial
+    if (!transverter(from) && !hears(to)) return;  // the end of the dial
     if (transverter(from) && !transverter(to)) return;
     tune(who, to);
 }
@@ -201,11 +238,21 @@ void Tuning::go(Who who, const Band& band) {
     tune(who, to.hz, to.mode);
 }
 
+std::vector<const Band*> Tuning::all_bands() const {
+    std::vector<const Band*> all;
+    for (const Band& b : bands(region)) all.push_back(&b);
+    if (wr12)
+        for (const Band& b : wr12_bands(region)) all.push_back(&b);
+    std::stable_sort(all.begin(), all.end(),
+                     [](const Band* a, const Band* b) { return a->from_hz < b->from_hz; });
+    return all;
+}
+
 void Tuning::next_band(Who who, int by) {
     const bool all = options_->get<std::string>("radio.band_buttons", "ham") == "all";
     std::vector<const Band*> stops;
-    for (const Band& b : bands(region))
-        if (all ? b.all_button : b.ham_button) stops.push_back(&b);
+    for (const Band* b : all_bands())
+        if (all ? b->all_button : b->ham_button) stops.push_back(b);
     const Band* here = band();
     // The nearest that way, and round from the last to the first. Two stops can share a stretch, so a band is
     // told from another by itself and not only by where it is.
@@ -228,8 +275,8 @@ void Tuning::next_band(Who who, int by) {
 void Tuning::go_to_band(Who who, const std::string& name) {
     const Band* found = nullptr;
     // Two have the name 15m and two 60m: the ham one, unless the other is asked for by its whole name.
-    for (const Band& b : bands(region))
-        if (b.key() == name || (b.name == name && !found)) found = &b;
+    for (const Band* b : all_bands())
+        if (b->key() == name || (b->name == name && !found)) found = b;
     if (!found) throw Refused("There is no band called " + name + ".");
     go(who, *found);
 }
@@ -251,6 +298,7 @@ void Tuning::use_vfo(Who who, int vfo) {
 }
 
 void Tuning::copy_vfo() {
+    remember_without_wr12(1 - at(), hz());
     place.vfos[1 - at()] = {hz(), mode()};
 }
 
@@ -288,12 +336,39 @@ void Tuning::give_back(bool stay) {
         // On the person's own VFO, wherever the borrower was.
         Spot& own = place.vfos[static_cast<size_t>(place.vfo)];
         if (band_at(own.hz, region) != band_at(there.hz, region)) leave(own);
+        remember_without_wr12(static_cast<size_t>(place.vfo), there.hz);
         own = there;
         rit_hz_ = 0;
     } else if (stay && over_.mode) {
         place.vfos[at()].mode = *over_.mode;
     }
     over_ = {};
+    usual_.moved(hz(), region);
+}
+
+// ---- The WR12
+
+// Before the VFO goes to hz.
+void Tuning::remember_without_wr12(size_t vfo, int64_t hz) {
+    std::optional<Spot>& before = place.without_wr12[vfo];
+    if (!on_wr12(hz))
+        before.reset();
+    else if (!before)
+        before = place.vfos[vfo];
+}
+
+void Tuning::leave_wr12() {
+    if (over_.hz && on_wr12(*over_.hz)) {
+        over_.hz.reset();
+        over_.mode.reset();
+    }
+    for (size_t i = 0; i < 2; ++i) {
+        Spot& own = place.vfos[i];
+        if (!on_wr12(own.hz)) continue;
+        leave(own);
+        own = std::exchange(place.without_wr12[i], {}).value_or(Spot{});
+    }
+    rit_hz_ = 0;
     usual_.moved(hz(), region);
 }
 }  // namespace ox::radio

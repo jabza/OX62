@@ -13,7 +13,8 @@ MORSE = {
     "A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".", "F": "..-.", "G": "--.", "H": "....", "I": "..",
     "J": ".---", "K": "-.-", "L": ".-..", "M": "--", "N": "-.", "O": "---", "P": ".--.", "Q": "--.-", "R": ".-.",
     "S": "...", "T": "-", "U": "..-", "V": "...-", "W": ".--", "X": "-..-", "Y": "-.--", "Z": "--..",
-    "0": "-----", "5": ".....", "7": "--...", "9": "----.", "/": "-..-.", "=": "-...-", "?": "..--..",
+    "0": "-----", "1": ".----", "2": "..---", "3": "...--", "4": "....-", "5": ".....", "6": "-....", "7": "--...",
+    "8": "---..", "9": "----.", "/": "-..-.", "=": "-...-", "?": "..--..", ".": ".-.-.-", ",": "--..--",
 }  # fmt: skip
 
 
@@ -115,18 +116,23 @@ def fm_broadcast(seed):
     return np.exp(2j * np.pi * np.cumsum(shift) / FM_RATE).astype(np.complex64)
 
 
-@functools.cache
-def morse(wpm, text=CALLING):
-    dot = 1.2 / wpm
-    keyed = []
+def keyed(text):
+    """The key for each dot's length: 1 is down."""
+    steps = []
     for word in text.split():
         for letter in word:
             for sign in MORSE.get(letter, ""):
-                keyed += [1] * (1 if sign == "." else 3) + [0]
-            keyed += [0, 0]
-        keyed += [0] * 4
-    keyed += [0] * int(4 / dot)  # listens for an answer
-    down = np.repeat(np.array(keyed, float), int(dot * RATE))
+                steps += [1] * (1 if sign == "." else 3) + [0]
+            steps += [0, 0]
+        steps += [0] * 4
+    return steps
+
+
+@functools.cache
+def morse(wpm, text=CALLING):
+    dot = 1.2 / wpm
+    steps = keyed(text) + [0] * int(4 / dot)  # listens for an answer
+    down = np.repeat(np.array(steps, float), int(dot * RATE))
     return smooth(down, RATE * 0.005).astype(np.complex64)
 
 

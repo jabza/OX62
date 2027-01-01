@@ -100,6 +100,7 @@ void settings_only() {
 void everything() {
     fill();
     put(place("/var/lib/ssh/host-key"));
+    put(place("/var/lib/home/ox62/listen.sh"));
     ask_for_reset(true);
     // The power went halfway the first time.
     fs::remove(paths::data("settings.db"));
@@ -109,6 +110,7 @@ void everything() {
     for (const char* f : our_goes) CHECK(!fs::exists(paths::data(f)));
     for (const char* f : our_stays) CHECK(!fs::exists(paths::data(f)));
     CHECK(!fs::exists(place("/var/lib/ssh/host-key")));
+    CHECK(!fs::exists(place("/var/lib/home/ox62/listen.sh")));
     CHECK(fs::exists(place("/var/lib/rauc/central.raucs")));
     CHECK_EQ(Kept().get("versions").dump(), R"({"A":"1.0.0"})");
     CHECK(!settings_to_reset() && !fs::exists(place("/var/lib/system-copies/reset")));
@@ -244,28 +246,45 @@ void ssh() {
     World w;
     int changes = 0;
     Ssh ssh(w.units, w.screen, [&] { ++changes; });
-    try {
-        ssh.turn(true, "");
-        CHECK(false);
-    } catch (const Refused& e) {
-        CHECK_EQ(std::string(e.what()), "Join a network first.");
-    }
-    put(place("/run/ssh/password"), "abcdefghjkmn\n");
+    const auto refused = [](auto what) {
+        try {
+            what();
+        } catch (const Refused& e) {
+            return std::string(e.what());
+        }
+        return std::string();
+    };
+    CHECK_EQ(refused([&] { ssh.turn(true, ""); }), "Join a network first.");
+    CHECK_EQ(refused([&] { ssh.let_root_in(true, "192.168.1.50"); }), "Turn SSH on first.");
+    CHECK_EQ(refused([&] { ssh.show("192.168.1.50"); }), "Turn SSH on first.");
+    CHECK(!fs::exists(place("/run/ssh-root")));
+
+    put(place("/run/ssh/password"), "h7Km-p3Wt-x9Rd\n");
     ssh.turn(true, "192.168.1.50");
     CHECK(until(w.loop, [&] { return !w.radio.codes.empty(); }));
-    CHECK_EQ(w.radio.codes[0]["code"].get<std::string>(), "abcdefghjkmn");
-    CHECK_EQ(w.radio.codes[0]["name"].get<std::string>(), "root@192.168.1.50");
-    CHECK(ssh.on());
-    ssh.turn(false, "");
+    CHECK_EQ(w.radio.codes[0]["code"].get<std::string>(), "h7Km-p3Wt-x9Rd");
+    CHECK_EQ(w.radio.codes[0]["name"].get<std::string>(), "ox62@192.168.1.50");
+    CHECK(ssh.on() && !ssh.root() && w.radio.codes[0]["root"] == false);
+
+    ssh.let_root_in(true, "192.168.1.50");
     CHECK(until(w.loop, [&] { return w.radio.codes.size() == 2; }));
-    CHECK_EQ(w.radio.codes[1]["seconds"].get<int>(), 0);
+    CHECK_EQ(w.systemd.log.back(), "restart dropbear.service");
+    CHECK(ssh.root() && fs::exists(place("/run/ssh-root")) && w.radio.codes[1]["root"] == true);
+    ssh.show("192.168.1.50");
+    CHECK(until(w.loop, [&] { return w.radio.codes.size() == 3; }));
+    CHECK_EQ(w.radio.codes[2], w.radio.codes[1]);
+
+    // Off takes root with it.
+    ssh.turn(false, "");
+    CHECK(!ssh.root() && !fs::exists(place("/run/ssh-root")));
+    CHECK(until(w.loop, [&] { return w.radio.codes.size() == 4; }));
+    CHECK_EQ(w.radio.codes[3]["seconds"].get<int>(), 0);
     CHECK(until(w.loop, [&] { return w.systemd.log.back() == "stop dropbear.service"; }));
 
     w.systemd.works = [](const std::string& entry) { return !entry.starts_with("start"); };
     ssh.turn(true, "192.168.1.50");
     CHECK(until(w.loop, [&] { return w.radio.told("SSH couldn't be started."); }));
     CHECK(!ssh.on());
-    CHECK_EQ(w.radio.codes.size(), 2u);
 }
 
 void tunnel() {

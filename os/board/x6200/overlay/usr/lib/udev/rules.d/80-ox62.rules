@@ -3,6 +3,9 @@ KERNEL=="i2c-0", SUBSYSTEM=="i2c-dev", OWNER="ox62-radio"
 KERNEL=="ttyS1", OWNER="ox62-radio"
 KERNEL=="gpiochip*", SUBSYSTEM=="gpio", OWNER="ox62-radio"
 
+# The WR12. Some GPS receivers have the same id: those System reads, which is root.
+KERNEL=="ttyACM*", SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5740", OWNER="ox62-radio"
+
 # The serial line on the USB cable.
 KERNEL=="ttyS2", OWNER="ox62-usb"
 

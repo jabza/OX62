@@ -204,6 +204,45 @@ void bringing_back() {
     CHECK(next.kept.get("brought_back").is_null());  // said once
 }
 
+// Sound owns the folder of the messages, and Settings the one above it. System is root, so a link there
+// mustn't lead it to a file of somebody else's.
+void never_through_a_link() {
+    const std::string elsewhere = place("/elsewhere"), messages = paths::data("messages");
+    put(messages + "/2.wav", "voice");
+    std::string id;
+    {
+        World w;
+        w.save();
+        id = w.files()[0]["id"];
+    }
+    put(elsewhere, "not yours");
+    fs::remove(messages + "/2.wav");
+    fs::create_symlink(elsewhere, messages + "/2.wav");
+    fs::create_symlink(elsewhere, messages + "/2.wav.part");
+    {
+        World w;
+        CHECK_EQ(w.bring_back(id, false), "restarts");
+    }
+    CHECK_EQ(read_file(elsewhere), "not yours");
+    CHECK(!fs::is_symlink(messages + "/2.wav") && !fs::exists(fs::symlink_status(messages + "/2.wav.part")));
+    CHECK_EQ(read_file(messages + "/2.wav"), "voice");
+
+    fs::remove(elsewhere);
+    fs::rename(messages, elsewhere);
+    fs::create_directory_symlink(elsewhere, messages);
+    put(elsewhere + "/2.wav", "not yours");
+    bool written = true;
+    try {
+        write_file(messages + "/2.wav", "voice", 0600);
+    } catch (const std::system_error&) {
+        written = false;
+    }
+    CHECK(!written);
+    CHECK_EQ(read_file(elsewhere + "/2.wav"), "not yours");
+    fs::remove(messages);
+    fs::remove_all(elsewhere);
+}
+
 json about(const std::string& version, const std::vector<TarFile>& parts) {
     json sums = json::object();
     for (const auto& [name, content] : parts) sums[name] = sha256(content);
@@ -280,21 +319,21 @@ void from_the_web_page() {
         }
         return std::string();
     };
-    put(paths::run("upload"), made("1.0.0", {{"settings.db", "x"}}));
+    put(paths::run("web/upload"), made("1.0.0", {{"settings.db", "x"}}));
     CHECK_EQ(add("upload"), "");
     CHECK(until(w.loop, [&] { return w.files().size() == 1; }));
     CHECK_EQ(w.files()[0]["time"].get<int>(), 1798718400);
-    CHECK(!fs::exists(paths::run("upload")));
-    put(paths::run("upload"), "Dear diary");
+    CHECK(!fs::exists(paths::run("web/upload")));
+    put(paths::run("web/upload"), "Dear diary");
     CHECK_EQ(add("upload"), "This file is damaged.");
-    CHECK(!fs::exists(paths::run("upload")));
+    CHECK(!fs::exists(paths::run("web/upload")));
     for (const char* name : {"", "..", "../../secret", "none"}) CHECK_EQ(add(name), "This file is damaged.");
 }
 }  // namespace
 
 int main() {
-    for (const auto test : {tars, saving, to_a_stick, bringing_back, files_that_are_not_right,
-                            settings_says_no, no_restart_now, from_the_web_page}) {
+    for (const auto test : {tars, saving, to_a_stick, bringing_back, never_through_a_link,
+                            files_that_are_not_right, settings_says_no, no_restart_now, from_the_web_page}) {
         new_root();
         fs::create_directories(place("/"));
         test();

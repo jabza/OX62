@@ -30,7 +30,7 @@ The list doesn't change under your hand: a new one comes only with More ideas, S
 
 ## Data and actions
 
-Explore (a name of its own in `ox62-online`), Look `explore {show, skip}` answers {`time`, `ideas` [{`id`, `name`, `hears`, `text`, `hz`, `mode`, `iso`, `bars` (1 to 4, 0 not known), `kind`, `until`, `app`, `page`}, …], `more`}. MCP may ask it: "what's worth hearing right now?" Listen `explored {id}` remembers that you went there.
+Every field and action is in `docs/services.md`, Explore. It's a name of its own in `ox62-online`. MCP may ask it: "what's worth hearing right now?" What MCP finds doesn't count as somewhere you went.
 
 **Remembered:** Show, for good; what you tuned to, seven days. **Borrows** nothing. **Never** transmits, tunes by itself, or suggests a frequency the radio can't receive.
 

@@ -46,7 +46,9 @@ A line of the last minute, in S units, with the strength now at the top right. T
 
 ## Data and actions
 
-ox62-scanner. Look `noise` {`bands` [{`band`, `hz`, `dbm`, `before_dbm`}, …], `measured`, `kept`, `kind`, `why`, `sure`, `state`, `percent`}, `hunt` {`hz`, `dbm`, `trend`, `loudest`, `marks`}, sent as it changes. Listen `noise_measure`, `noise_keep`, `noise_stop`, `hunt {band}`, `hunt_mark`, `hunt_clear`. MCP may use all of them.
+Every field and action is in `docs/services.md`, Scanner. MCP may use all of them.
+
+**It can say no:** "Watch is running. Stop it first.", "The search for birdies is running. Stop it first.", "Wait until the radio has finished sending.", "This is the highest band.", "There are nine marks. Clear them first.", "Nothing is measured yet. Try again in a moment."
 
 **Borrows** frequency, mode, filter, PRE and ATT (and the speaker while measuring), with sending blocked; everything goes back on leaving. **Remembered:** the kept measurement, for good, with its date. **Never** transmits, or says it is certain.
 

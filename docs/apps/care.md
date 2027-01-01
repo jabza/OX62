@@ -174,6 +174,8 @@ System asks Digital (Listen `time_station_start`), which borrows with `speaker` 
 
 Any button but 5 does nothing, and the knobs work. No battery reported: never.
 
+**The power button**, pressed shortly: the screen goes dark at once, and everything else goes on. Any knob, key or button brings it back, and that first press does nothing else, except that Stop, talk and the volume work at once. It also comes back for a code, an empty battery, something that went wrong, and when somebody talks or keys at the radio. What sends by itself doesn't bring it back.
+
 **The power button**, held for 1 second: "Switching off..." on a dark screen, at most 10 s, then the power goes. While updating: "Updating. Switching off in a moment." and it stops at a safe place. While the chip is written: nothing. If Linux itself hangs, its timer restarts the radio after 30 s and the button works again.
 
 In order: stop sending and give back the radio, end recordings, save where you are, stop every part, card read-only, screen dark, charging on (unless it's off in Settings and the battery isn't empty), then the chip is told to cut the power (`radio-chip.md` 12.2).

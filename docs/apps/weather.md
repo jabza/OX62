@@ -285,6 +285,8 @@ Nearest country first. Those that speak at fixed minutes do so for 5 minutes. Th
 | No Volmet in the list on air | It's never empty: those off air say when | |
 | Receive while transmitting | "Wait until the radio has finished sending." | message |
 | The clock isn't set | Receive on Auto: "Set the clock first, in Settings, System." | message |
+| The radio or Digital modes has only just started | "The radio isn't ready yet. Try again in a moment." or "Digital modes can't read this now. Try again in a minute." | message |
+| A person opened Digital modes | "Digital modes has the radio." Receive is then off | second status line |
 | Another app or MCP had the radio | It gives way: what you press wins | |
 | Its part isn't up yet, or has restarted | as in notices.md, section 5. Receive is then off | |
 
@@ -300,20 +302,9 @@ Receive borrows the frequency, mode and filter, with sending blocked. When it en
 
 ## Data and actions
 
-**Weather**, Look. Units are always metric here; screens turn them into yours.
+Every field and action is in `docs/services.md`, Weather. Units are always metric there; screens turn them into yours. A chart is a grey PNG, 1809 dots wide. The one coming in is a file that grows, with `lines` saying how far.
 
-| What | Fields |
-|---|---|
-| `forecast` | `state` (`ok`, `asking`, `no_place`, `no_internet`, `no_answer`), `updated` (UTC s), `again` (UTC s), `place` (text), `credit`; `now` {`temp_c`, `feels_c`, `code`, `day` (yes or no), `humidity`, `cloud` (percent), `rain_mm`, `pressure_hpa`, `wind_kmh`, `gust_kmh`, `wind_from` (degrees), `uv`, `visibility_km`}; `days[]` {`date`, `code`, `high_c`, `low_c`, `rain_mm`, `rain_percent`, `wind_kmh`, `gust_kmh`, `wind_from`, `uv`, `sunrise`, `sunset`}; `take_care` null or {`what` (`gusts`, `rain`, `thunder`, `heat`, `cold`, `uv`), `day`, `value`, `serious`} |
-| `charts` | `area`, `frequency` (0 for Auto), `rows[]` {`name`, `next` (UTC s, 0 not known), `charts[]` {`id`, `title`, `station`, `hz`, `time`, `mark`, `file`}}, `coming_in` null or {`row`, `title`, `station`, `hz`, `percent`, `lines`}, `next` {`title`, `station`, `hz`, `time`} |
-| `ships` | `channel_hz`, `messages[]` {`id`, `time`, `kind`, `station`, `letter`, `number`, `text`, `missing`, `opened`} |
-| `receiving` | empty, `charts` or `ships` |
-
-A chart is a grey PNG, 1809 dots wide. The one coming in is a file that grows, with `lines` saying how far.
-
-Listen: `open`, `close`, `update`, `receive {what}`, `area {name}`, `frequency {hz}`, `channel {hz}`, `straighten {station, slide, lean}`, `opened {id}`. Change: `chart_delete {id}`, for Logbook's Pictures.
-
-**From others:** Digital decodes both, through Listen only. Radio: `borrow {why: "weather", touch: "end", no_sending: true}`, `tune`, `give_back`, `state`. Stations: `place`, the nearest town, and `volmet` with rows {`name`, `iso`, `country`, `freqs[]` {`hz`, `mode`, `slots`, `on`, `next` (UTC s)}}. Settings: units, `memory_add`. Both are built in Stations but not yet in the table of `docs/services.md`.
+**From others:** Digital decodes both, through Listen only. Radio: `borrow {why: "weather", touch: "end", no_sending: true}`, `tune`, `give_back`, `state`. Stations: `place`, the nearest town, and `volmet`. Settings: units, `memory_add`.
 
 ## On the web page
 

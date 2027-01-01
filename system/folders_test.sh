@@ -9,22 +9,25 @@ if [ -z "${OX62_INSIDE:-}" ]; then
 	exec unshare --mount --map-root-user --map-auto "$0" "$@"
 fi
 source=$1
-dir=$(mktemp -d)
-trap 'umount "$dir"; rmdir "$dir"' EXIT
+# Seen by this test alone, and where every user can get to, unlike the folder for temporary files perhaps.
+dir=/mnt
 mount -t tmpfs -o mode=755 tmpfs "$dir"
-mkdir -p "$dir/etc" "$dir/var/lib" "$dir/run"
+mkdir -p "$dir/etc" "$dir/var/lib/home" "$dir/run"
 printf 'root:x:0:0::/:/bin/sh\npipewire:x:800:800::/:/bin/sh\n' > "$dir/etc/passwd"
-printf 'root:x:0:\npipewire:x:800:\n' > "$dir/etc/group"
+printf 'root:x:0:\nusers:x:100:\npipewire:x:800:\n' > "$dir/etc/group"
+# The person at the Terminal, who is no service: os/board/x6200/users.
+awk '{ print $1 ":x:" $2 ":" $4 "::" $6 ":" $7 }' "$source/os/board/x6200/users" >> "$dir/etc/passwd"
 systemd-sysusers --root="$dir" "$source/system/ox62.sysusers"
 
 wrong=0
 for start in first second; do
-	said=$(systemd-tmpfiles --root="$dir" --create "$source/system/ox62.tmpfiles" 2>&1) || wrong=1
+	said=$(systemd-tmpfiles --root="$dir" --create "$source/system/ox62.tmpfiles" "$source"/os/board/x6200/overlay/usr/lib/tmpfiles.d/*.conf 2>&1) || wrong=1
 	[ -z "$said" ] || { echo "At the $start start: $said" && wrong=1; }
 done
 
 can() { # USER TEST FOLDER
-	setpriv --reuid="$(sed -n "s/^$1:x:\([0-9]*\):.*/\1/p" "$dir/etc/passwd")" --regid=900 --clear-groups test "$2" "$dir$3"
+	numbers=$(sed -n "s/^$1:x:\([0-9]*\):\([0-9]*\):.*/--reuid=\1 --regid=\2/p" "$dir/etc/passwd")
+	setpriv $numbers --clear-groups test "$2" "$dir$3"
 }
 tried=0
 for unit in "$source"/src/*/*.service; do
@@ -36,14 +39,40 @@ for unit in "$source"/src/*/*.service; do
 		can "${user:-root}" -w "$folder" || { echo "$(basename "$unit") can't write in $folder" && wrong=1; }
 	done
 done
-[ "$tried" -gt 4 ] || { echo "Only $tried folders were found in the units" && wrong=1; }
+[ "$tried" -gt 6 ] || { echo "Only $tried folders were found in the units" && wrong=1; }
 
-# What nobody else may look at, MCP least of all.
-can ox62-settings -w /run/ox62/settings || { echo "Settings can't write in its own folder" && wrong=1; }
-for folder in /run/ox62/settings /var/lib/ox62/backup /var/lib/ox62/system /var/lib/system-copies /var/lib/NetworkManager/system-connections; do
-	for user in ox62-mcp ox62-web ox62-radio; do
-		if can $user -r "$folder" || can $user -w "$folder"; then echo "$user gets into $folder" && wrong=1; fi
+must() { can "$@" || { echo "$1 has to pass test $2 $3" && wrong=1; }; }
+never() { if can "$@"; then echo "$1 passes test $2 $3" && wrong=1; fi; }
+own=/var/lib/ox62
+everyone="ox62 $(sed -n 's/^\(ox62-[a-z]*\):.*/\1/p' "$dir/etc/passwd")"
+[ "$(echo "$everyone" | wc -w)" -ge 14 ] || { echo "Only these users: $everyone" && wrong=1; }
+for user in $everyone; do
+	# What only System, or only the one it belongs to, may look at.
+	for folder in $own/system $own/updates $own/firmware /var/lib/system-copies /var/lib/NetworkManager/system-connections; do
+		never $user -r $folder
+	done
+	[ $user = ox62-settings ] || never $user -r $own/backup
+	[ $user = ox62-sound ] || never $user -r $own/messages
+	[ $user = ox62 ] || never $user -x /var/lib/home/ox62
+	# For you to download on the web page. MCP hands what it reads to somebody else's computer.
+	[ $user = ox62-web ] || { never $user -r $own/faults && never $user -r $own/backups; }
+	[ $user = ox62-settings ] || never $user -w $own
+	# Whatever is on the screen, on Logbook's lists and in the Terminal. Written by one alone.
+	for one in recordings:sound screenshots:display pictures:digital; do
+		must $user -r "$own/${one%:*}"
+		[ $user = "ox62-${one#*:}" ] || never $user -w "$own/${one%:*}"
+	done
+	must $user -r $own/watch
+	# What the web page brings is found by name alone.
+	[ $user = ox62-web ] || { never $user -r /run/ox62/web && never $user -w /run/ox62/web; }
+	for one in settings radio; do
+		[ $user = ox62-$one ] || never $user -x /run/ox62/$one
 	done
 done
-if can ox62-mcp -w /var/lib/ox62; then echo "ox62-mcp can write in /var/lib/ox62" && wrong=1; fi
+must ox62-web -r $own/faults
+must ox62-web -r $own/backups
+must ox62 -w /var/lib/home/ox62
+# The spectrum is there for the ox62 command too.
+must ox62 -x /run/ox62
+never ox62 -w /run/ox62
 exit $wrong

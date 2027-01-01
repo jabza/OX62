@@ -72,7 +72,7 @@ A page: `id`, `title`, `line` (for the chapter's list), `text` (paragraphs), `pi
 
 **Remembered** (Settings, not shown there): `guide.tab`, `guide.page`, `guide.sheet`. **Example** is played by Sound, as a recording is; it borrows the speaker the same way. **Hear it** is Radio's `tune {hz, mode}`: you picked somewhere to go, so you stay there.
 
-**On the web page:** all of it, as pages with links, and a box to search. **Claude** doesn't need it.
+**On the web page:** all of it, as pages with links, and a box to search. **MCP** doesn't need it.
 
 **It never** transmits, needs the internet, or keeps score.
 

@@ -1,7 +1,6 @@
 #include "trial.hpp"
 
 #include <algorithm>
-#include <filesystem>
 
 #include "files.hpp"
 
@@ -58,15 +57,29 @@ void Trial::at_start() {
         return;
     // It was to start, and yet this one did. A little later, as Display has to be there to show it.
     kept_.set("trying", nullptr);
+    kept_.set("failed", other());
     const std::string words =
         "OX62 " + text_in(trying, "version") + " didn't start properly, so " + version_ + " is back.";
     loop_.after(std::min(proof_, Millis(20'000)), [this, words] { screen_.tell(words, "warn"); });
 }
 
-void Trial::installed(const std::string& version) {
+void Trial::on_other(const std::string& version) {
     json versions = kept_.get("versions", json::object());
     versions[other()] = version;
     kept_.set("versions", versions);
+}
+
+bool Trial::other_failed() const {
+    return kept_.get("failed") == json(other());
+}
+
+void Trial::other_starts_next() {
+    kept_.set("failed", nullptr);
+}
+
+void Trial::installed(const std::string& version) {
+    on_other(version);
+    kept_.set("failed", nullptr);
     // This start is still the old one's, however often this service begins again.
     kept_.set("trying", {{"copy", other()}, {"version", version}, {"start", this_start()}});
 }
@@ -93,8 +106,6 @@ void Trial::proved() {
                        return;
                    }
                    done_ = true;
-                   std::error_code e;
-                   std::filesystem::remove(place("/var/lib/system-copies/on-trial"), e);
                    if (text_in(kept_.get("trying"), "copy") == mine_) {
                        screen_.tell("OX62 " + version_ + " is working.", "ok");
                        kept_.set("trying", nullptr);

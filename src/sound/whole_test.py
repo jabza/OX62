@@ -81,14 +81,18 @@ class Messages(OnTheRadio):
 
     def record(self, seconds):
         self.change("message_record", n=1)
-        self.assertTrue(until(lambda: self.chip()["voice_recorder"] == 1, 3), "the microphone doesn't come in")
+        # The screen says "Talk now..." then.
+        records = lambda: (self.bus.look("Sound", "state")["message"] or {}).get("state") == "recording"
+        self.assertTrue(until(records, 3), "the microphone doesn't come in")
         self.pretend.press(what="speak", seconds=seconds)
         time.sleep(seconds + 0.5)
         self.change("message_record_stop", keep=True)
         self.assertTrue(until(lambda: self.chip()["voice_recorder"] == 0, 3), "the receiver didn't come back")
         self.assertEqual(self.air(), [], "recording a message was on the air")
-        length = self.bus.look("Sound", "messages")[0]["seconds"]
-        self.assertGreater(length, seconds - 0.5)
+        length, spoken = self.bus.look("Sound", "messages")[0]["seconds"], self.pretend.state()["spoken_s"]
+        self.assertGreater(spoken, seconds / 2)
+        # A tenth of a second of quiet stays at each end, where there was some.
+        self.assertGreater(length, spoken, "some of what was said isn't in it")
         return length
 
     def test_voice_goes_out_whole(self):

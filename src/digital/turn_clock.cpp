@@ -4,6 +4,8 @@
 #include <cmath>
 #include <vector>
 
+#include "common/clock.hpp"
+
 namespace ox::digital {
 namespace {
 constexpr double day_s = 86400;
@@ -14,8 +16,7 @@ constexpr float place_hz = 20;
 }  // namespace
 
 double Clock::now() const {
-    using namespace std::chrono;
-    return now_ ? now_() : duration<double>(system_clock::now().time_since_epoch()).count();
+    return now_ ? now_() : static_cast<double>(utc_us()) / 1e6;
 }
 
 // Both clocks have to be read at the same moment, and Linux may put us aside in between.

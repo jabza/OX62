@@ -38,16 +38,18 @@ uint32_t LeftAlone::untouched_ms() const {
 
 void LeftAlone::wake() {
     touched_ = now_ms();
+    darkened_ = false;
 }
 
 bool LeftAlone::tick(const Wishes& w, bool busy) {
-    if (busy) wake();
+    // What went on already when somebody made it dark doesn't bring the light back. Something new does.
+    if (const bool was = std::exchange(was_busy_, busy); busy && !(darkened_ && was)) wake();
     const auto after = [this](int minutes) {
         return minutes > 0 && untouched_ms() >= uint32_t(minutes) * a_minute;
     };
-    const Shows before = std::exchange(shows_, after(w.dark_min)   ? Shows::dark
-                                               : after(w.rain_min) ? Shows::rain
-                                                                   : Shows::screen);
+    const Shows before = std::exchange(shows_, darkened_ || after(w.dark_min) ? Shows::dark
+                                               : after(w.rain_min)            ? Shows::rain
+                                                                              : Shows::screen);
     dimmed_ = after(w.dim_min) && w.dim_to < w.light;
     light_ = shows_ == Shows::dark ? 0 : dimmed_ ? w.dim_to : w.light;
     if (shows_ == Shows::rain && before != Shows::rain) rain_.start(w.slow);

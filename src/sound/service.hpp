@@ -11,6 +11,7 @@
 #include "recordings.hpp"
 #include "sending.hpp"
 #include "speaker.hpp"
+#include "watch_recorder.hpp"
 
 namespace ox {
 class SoundService {
@@ -21,6 +22,7 @@ public:
 private:
     void open_doors();
     void open_message_doors();
+    void open_watch_doors();
     void follow_others();
 
     json state();
@@ -42,6 +44,7 @@ private:
     Client radio_, stations_, system_, display_;
     Messages messages_;
     Recordings recordings_;
+    WatchRecorder watch_;
     Speaker speaker_;
     Playback playback_;
     Dictation dictation_;
@@ -51,6 +54,7 @@ private:
     int offset_s_ = 0;  // the radio's own time is this much ahead of UTC
     bool recorded_by_mcp_ = false;
     Loop::Id ticking_ = 0;
+    Bus::Watch scanner_;  // it ends with the one who began it
     std::vector<Bus::Watch> watches_;
 };
 }  // namespace ox

@@ -158,6 +158,7 @@ void Recordings::heard(std::span<const int16_t> samples) {
         past_.add_hole(samples.size());
         samples = silence;
     }
+    if (also_) also_(samples);
     if (!writer_) return;
     try {
         const auto left = static_cast<size_t>((seconds_ - writer_->seconds()) * rate + 0.5);
@@ -215,17 +216,24 @@ void Recordings::change(const std::string& file, const json& name, const json& n
 
 void Recordings::add(const std::string& file, const Tuned& tuned, int64_t time, const json& name,
                      const json& note) {
-    if (adding_.valid()) throw Refused("Another one is still being added.");
     auto from = WavReader::open(path_of(file, paths::data("web")));
     if (!from) throw Refused("That isn't a sound file.");
     if (from->seconds() > longest_added_s + 1)
         throw Refused("A recording you add can be 10 minutes at most.");
+    const std::string about =
+        note_in_file(tuned, time, plain_text(name, "The name", 31), plain_text(note, "The note", 63));
+    copy(std::move(*from), about, name_for(tuned, time));
+}
+
+void Recordings::keep(WavReader from, const Tuned& tuned, int64_t time) {
+    copy(std::move(from), note_in_file(tuned, time), name_for(tuned, time));
+}
+
+void Recordings::copy(WavReader from, const std::string& about, const std::string& called) {
+    if (adding_.valid()) throw Refused("Another one is still being added.");
     if (!card_has_room()) throw Refused("The card is full. Delete some recordings.");
-    const std::string about = note_in_file(tuned, time, plain_text(name, "The name", 31),
-                                           plain_text(note, "The note", 63)),
-                      called = name_for(tuned, time);
     // Ten minutes are 29 MB, and the receiver's sound can't wait that long.
-    adding_ = std::async(std::launch::async, [this, from = std::move(*from), about, called]() mutable {
+    adding_ = std::async(std::launch::async, [this, from = std::move(from), about, called]() mutable {
         bool whole = true;
         try {
             WavWriter to(half_added(), from.rate(), about);

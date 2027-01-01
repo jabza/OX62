@@ -58,6 +58,7 @@ void reset_files() {
         fs::remove(place(std::string("/var/lib/system-copies/settings-") + copy + ".db"), e);
     if (what == "everything") {
         empty(place("/var/lib/ssh"));
+        empty(place("/var/lib/home/ox62"));
         empty(place("/var/log/journal"));
         empty(paths::data(""), {"system"});
     } else {

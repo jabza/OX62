@@ -12,11 +12,17 @@
 #include "wifi.hpp"
 
 namespace ox::system {
+struct CableTimes {
+    Millis check{25'000};     // NetworkManager needs this long at most to see if there is internet
+    Millis at_start{60'000};  // a cable that was in when the radio started needs no message
+};
+
 class Network {
 public:
     // changed: "network" or "wifi_networks" is different.
     Network(Bus& bus, Settings& settings, Client& keeper, Kept& kept, Screen& screen,
-            std::function<void(const std::string& what)> changed, WifiTimes times = {});
+            std::function<void(const std::string& what)> changed, WifiTimes times = {},
+            CableTimes cable_times = {});
 
     json status() const;
     json wifi_list() const { return wifi_.list(); }
@@ -33,6 +39,12 @@ public:
     void set_country_here(const std::string& code);
 
 private:
+    // From worst to best: with two adapters the best one counts.
+    struct Cable {
+        enum State { none, unplugged, connecting, checking, no_internet, connected } state = none;
+        std::string address;
+    };
+
     void follow();
     void tell_soon();
     void apply();
@@ -40,6 +52,8 @@ private:
     void apply_country();
     void apply_addresses();
     void apply_name(const std::string& name);
+    Cable cable() const;
+    void look_at_cable();
     void need_wifi() const;
     void fetch_password();
     void hotspot_changed();
@@ -61,5 +75,8 @@ private:
     std::string country_told_;                           // the country and the adapters it was told to
     std::map<std::string, std::string> addresses_told_;  // what each profile was last asked to have
     Loop::Id soon_ = 0, restart_hotspot_ = 0;
+    CableTimes cable_times_;
+    bool started_ = false, just_plugged_in_ = false, cable_checked_ = false;
+    Loop::Id cable_check_ = 0;
 };
 }  // namespace ox::system

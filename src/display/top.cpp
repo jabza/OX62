@@ -20,7 +20,8 @@ void draw_status(Canvas& c, const StatusLook& look) {
         c.words(tag.text, Role::tag, tag.on ? pill_text : pill_off_text, float(box.x) + 27.5f, 17.5f,
                 {Side::middle, box.w - 4});
         const bool lit = look.icons[size_t(i)];
-        c.symbol(symbols[size_t(i)], Role::symbol, lit ? icon_on : icon_off, 34.5f + float(59 * i), 47);
+        const uint32_t symbol = i == 0 && look.cable ? 0xF1E6 : symbols[size_t(i)];
+        c.symbol(symbol, Role::symbol, lit ? icon_on : icon_off, 34.5f + float(59 * i), 47);
         if (!lit) c.pale({box.x + 6, 34, 43, 27});
     }
 }

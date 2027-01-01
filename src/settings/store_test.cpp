@@ -451,7 +451,9 @@ void test_backup() {
     const std::string folder = test_folder("backup"), file = folder + "b.db";
     {
         Opened old(folder + "old.db");
-        old->set({{"radio.volume", 11}, {"web.transmit", "home"}, {"transmit.split", true}}, true);
+        old->set(
+            {{"radio.volume", 11}, {"web.transmit", "home"}, {"transmit.split", true}, {"transmit.watts", 3}},
+            true);
         old->memory_add({{"hz", 14285000}, {"mode", "usb"}, {"name", "Old"}});
         old->set_secret("hotspot.password", "from before");
         old->keep("scanner", {{"list", "memories"}});
@@ -471,6 +473,9 @@ void test_backup() {
     CHECK_EQ(s->secret("tunnel.key"), json("mine"));
     // From the web page it can't be a way round "Change this at the radio."
     CHECK_EQ(s->settings().at("web.transmit"), json("off"));
+    // `at_radio` false only says that somebody has thought about it.
+    CHECK_EQ(list().at("transmit.watts").at("at_radio"), json(false));
+    CHECK_EQ(s->settings().at("transmit.watts"), json(3));
 
     const json changed = s->import_from(file, true);
     CHECK_EQ(changed, json({{"web.transmit", "home"}}));

@@ -1,0 +1,31 @@
+[Unit]
+Description=Scanner, CB channels, Noise finder and Watch
+After=ox62-settings.service ox62-radio.service ox62-stations.service
+
+[Service]
+Type=notify
+User=ox62-scanner
+Group=ox62
+ExecStart=/usr/bin/ox62-scanner
+Restart=always
+RestartSec=0.2
+WatchdogSec=10
+# Whatever hangs, the radio is off within 20 seconds.
+TimeoutStopSec=3
+# Who goes first when memory runs out: docs/services.md.
+OOMScoreAdjust=300
+
+# No network, and nobody to ask for a name on the internet either.
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/run/systemd/resolve
+PrivateDevices=yes
+MemoryDenyWriteExecute=yes
+# Each watch has a folder there, where Sound writes the recordings. So the group may write, and everybody may read.
+# No chmod to 02770: systemd refuses the 2 (RestrictSUIDSGID), and everything here is the group's without it.
+UMask=0002
+ReadWritePaths=/data/ox62/watch
+# The spectrum is in /run/ox62, and it only reads it.
+
+[Install]
+WantedBy=multi-user.target

@@ -34,13 +34,16 @@ double room_on_card() {
     return statvfs(paths::data("").c_str(), &s) ? 0 : double(s.f_bavail) * double(s.f_frsize);
 }
 
-// RAUC's own words are for programmers.
-std::string words_for(const std::string& error) {
+// RAUC's own words are for programmers. Empty when it isn't one of those that it says before it writes
+// anything.
+std::string refusal(const std::string& error) {
     const auto has = [&](const char* part) { return error.find(part) != std::string::npos; };
     if (has("ignature") || has("verif")) return "This update isn't from OX62, so it wasn't installed.";
     if (has("ompatible")) return "This update is for another radio, so it wasn't installed.";
-    return "The card couldn't be written. The old version is still fine.";
+    if (has("ersion mismatch")) return "This update is older than your OX62, so it wasn't installed.";
+    return "";
 }
+constexpr const char* not_written = "The card couldn't be written. The old version is still fine.";
 }  // namespace
 
 bool newer(const std::string& a, const std::string& b) {
@@ -98,7 +101,8 @@ Updates::Updates(Bus& bus, Kept& kept, Units& units, Screen& screen, Trial& tria
                     [this](const std::string&, const json& v) { on_progress(v.at(1)); });
     rauc_.on_signal(installer, "Completed", [this](const std::string&, const json& v) { on_completed(v); });
     installer_there_ = bus.on_presence(rauc_.name(), [this](bool there) {
-        if (!there && installing()) finish(false, words_for(""));
+        if (!there && installing()) finish(false, not_written);
+        if (there) ask_what_starts_next();
     });
     if (where_.empty()) return;
     // Not all radios at once: up to an hour later, each at its own time.
@@ -213,10 +217,19 @@ void Updates::hand_over() {
     progress_.job["percent"] = 0;
     progress_.job["left_s"] = nullptr;
     changed_();
-    // RAUC checks who made it before it writes anything.
+    // From now on there is nothing to go back to. It's kept before the first byte is written, so it's also
+    // true when the power goes meanwhile.
+    written_over_ = trial_.version_on(trial_.other());
+    trial_.on_other("");
     rauc_.call("/", installer, "InstallBundle", "sa{sv}", {file(), json::object()}, [this](const Reply& r) {
-        if (!r.ok && installing()) finish(false, words_for(r.text));
+        if (!r.ok && installing()) failed(r.text);
     });
+}
+
+void Updates::failed(const std::string& error) {
+    const std::string words = refusal(error);
+    if (!words.empty()) trial_.on_other(written_over_);
+    finish(false, words.empty() ? not_written : words);
 }
 
 bool Updates::installing() const {
@@ -233,11 +246,12 @@ void Updates::on_completed(int result) {
     if (!installing()) return;
     if (result != 0) {
         rauc_.get("/", installer, [this](const Reply& r) {
-            if (installing()) finish(false, words_for(r.ok ? r.value.value("LastError", "") : ""));
+            if (installing()) failed(r.ok ? r.value.value("LastError", "") : "");
         });
         return;
     }
     restart_to_ = ready_->version;
+    next_copy_ = trial_.other();
     trial_.installed(restart_to_);
     finish(true, "OX62 " + restart_to_ + " is installed. It starts when you restart.");
 }
@@ -268,6 +282,18 @@ void Updates::stop() {
 
 // ---- Going back
 
+// RAUC knows, and answers with a name of ours: system.0 is copy A. It runs from a minute after the start at
+// the latest, when Trial needs it.
+void Updates::ask_what_starts_next() {
+    if (trial_.mine().empty()) return;
+    rauc_.call("/", installer, "GetPrimary", "", json::array(), [this](const Reply& r) {
+        const std::string name = r.ok && r.value.is_string() ? r.value.get<std::string>() : "";
+        next_copy_ = name == "system.0" ? "A" : name == "system.1" ? "B" : "";
+        if (next_copy_ == trial_.other()) trial_.other_starts_next();
+        changed_();
+    });
+}
+
 void Updates::stay() {
     if (progress_.job.is_object()) throw Refused("It's busy with an update.");
     if (trial_.mine().empty()) throw Refused("There's only one version on this computer.");
@@ -275,6 +301,7 @@ void Updates::stay() {
         if (!r.ok) return finish(false, "That didn't work. Try again.");
         // One that was installed and hasn't started yet stays on the card, for Go back a version.
         restart_to_.clear();
+        next_copy_ = trial_.mine();
         trial_.back_by_hand();
         finish(true, "The radio stays on OX62 " + version_ + ".");
     });
@@ -292,18 +319,17 @@ void Updates::go_back() {
 }
 
 json Updates::status() const {
-    json out = {{"ox62", version_},
-                {"ready", nullptr},
-                {"spare", nullptr},
-                {"restart", nullptr},
-                {"checked", kept_.get("update_checked")},
-                {"job", progress_.job},
-                {"result", progress_.result}};
+    json out = {{"ox62", version_},     {"ready", nullptr},          {"spare", nullptr},
+                {"restart", nullptr},   {"next_start", nullptr},     {"checked", kept_.get("update_checked")},
+                {"job", progress_.job}, {"result", progress_.result}};
     if (ready_)
         out["ready"] = {{"version", ready_->version}, {"what", ready_->what}, {"bytes", ready_->bytes}};
+    const std::string next = next_copy_ == trial_.mine() ? version_ : trial_.version_on(next_copy_);
+    if (!next_copy_.empty() && !next.empty()) out["next_start"] = next;
     if (!restart_to_.empty()) {
         out["restart"] = restart_to_;
-    } else if (const std::string old = trial_.version_on(trial_.other()); !old.empty()) {
+    } else if (const std::string old = trial_.version_on(trial_.other());
+               !old.empty() && !trial_.other_failed()) {
         out["spare"] = {{"version", old}, {"settings_from", nullptr}};
         struct stat s {};
         if (!stat(place("/var/lib/system-copies/settings-" + trial_.other() + ".db").c_str(), &s))

@@ -2,13 +2,13 @@
 // How the services talk to each other.
 //
 // Every service has a name on D-Bus, org.ox62.NAME, and up to four doors. Which door an action is behind
-// decides who can use it, and D-Bus itself enforces that (system/org.ox62.conf):
+// decides who can use it, and D-Bus itself enforces that (system/org.ox62.conf). Who may ask whom is a table
+// in docs/services.md, and what D-Bus can't see is in who.hpp.
 //
-//   Look    read something, or be told when it changes         everyone
-//   Listen  anything about receiving                           everyone, MCP included
-//   Change  settings, deleting, approving, updating            the screen, the web page and other services
-//   Send    anything that can make the radio transmit          the screen, the web page, the USB cable and
-//   the apps that send
+//   Look    read something, or be told when it changes
+//   Listen  anything about receiving
+//   Change  settings, deleting, approving, updating
+//   Send    anything that can make the radio transmit
 //
 // What goes through a door is JSON, so the web page and MCP can use what the screen uses without
 // translating it. Constant streams (the spectrum, live sound) don't come this way: see ring.hpp and PipeWire.
@@ -37,7 +37,7 @@ struct Refused : std::runtime_error {
 // Who is asking. The name disappears from D-Bus when that program ends, however it ends.
 struct Caller {
     std::string name;  // D-Bus's own name for the connection, like ":1.42"
-    std::string user;  // the Linux user it runs as, like "ox62-web"; not filled in for the Look door
+    std::string user;  // the Linux user it runs as, like "ox62-web"
 };
 
 class Bus {
@@ -54,6 +54,8 @@ public:
     // It stops when the last copy of what this returns is gone.
     using Watch = std::shared_ptr<void>;
     [[nodiscard]] Watch on_presence(const std::string& name, std::function<void(bool)> fn);
+
+    uint64_t patience_us = 20'000'000;  // for an answer. Less in the tests
 
 private:
     Loop& loop_;
@@ -102,6 +104,7 @@ struct Answer {
     json value;            // when ok
     std::string error;     // a sentence, when not
     bool refused = false;  // it's a "no", and not that nobody answered
+    bool late = false;     // it's there, and took too long
 };
 
 class Client {
@@ -133,7 +136,7 @@ public:
 
     // fn gets the value now, on every change, and again if the service restarts. What needs arguments has a
     // function that gives them, and ask() asks again when they are others than before. An answer that comes
-    // after that to the question before isn't given to fn.
+    // after that to the question before isn't given to fn. When no answer comes in time, it's asked again.
     void follow(const std::string& what, std::function<void(const json&)> fn,
                 std::function<json()> args = {});
     void ask(const std::string& what);
@@ -156,6 +159,7 @@ private:
     };
     std::multimap<std::string, Follower> followers_;
     std::map<Pending*, std::unique_ptr<Pending>> pending_;
+    std::map<std::string, Loop::Id> again_;  // what is asked again in a moment
     std::vector<Bus::Watch> watches_;
 };
 }  // namespace ox

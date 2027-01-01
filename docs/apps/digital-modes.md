@@ -73,15 +73,15 @@ A contact under way:
 ```
 +------------------------------------------------------------------------------+
 | FT8   Listening, 6 s left                                 14:31:24 UTC   5 W |
-|     W1ABC    EA4XYZ           v     PY2ABC  DL1ABC      OK2ABC    JA1ABC     |
+|     W0CALL   EA0CALL          v     PY0CALL DL1ABC      OK0CALL   JA0CALL    |
 | ~~~~~~#~~~~~~~~#~~~~~~~~~~~~~~|~~~~~~~~#~~~~~~~#~~~~~~~~~~~#~~~~~~~~~#~~~~~~ |
 |..............................................................................|
 |  14:31:00 > DL1ABC N0CALL IO91                                               |
-|  14:30:45 CQ JA1ABC PM95         New     JP Japan           9,551 km -14 dB  |
+|  14:30:45 CQ JA0CALL PM95        New     JP Japan           9,551 km -14 dB  |
 |[          CQ DL1ABC JO31                 DE Germany           497 km  -7 dB ]|
-|           CQ EA4XYZ IN80        Contacted ES Spain          1,245 km   3 dB  |
-|           PY2ABC G4XYZ IO82              GB England           153 km  -2 dB  |
-|           PA3XYZ OK2ABC R-15             CZ Czechia         1,030 km -11 dB  |
+|           CQ EA0CALL IN80       Contacted ES Spain          1,245 km   3 dB  |
+|           PY0CALL G0CALL IO82            GB England           153 km  -2 dB  |
+|           PA0CALL OK0CALL R-15           CZ Czechia         1,030 km -11 dB  |
 |..............................................................................|
 | DL1ABC: at 1,842 Hz, 0.2 s late.                                     3 of 64 |
 | Calling DL1ABC, try 1 of 6. Listening for an answer.                         |
@@ -130,7 +130,7 @@ Pressing a row answers whoever sent it. The radio then picks the next message by
 
 **Call CQ** sends `CQ N0CALL IO91` in the next turn and every second turn after it. Of the stations that answer in the same turn, **one from a New country goes first, then the strongest** (owner, 31 December), the same rule as in Auto. That one is worked to the end as above, and then it stops. The others stay in the list as For you: press one to work it next. With no answer it stops after 6 minutes: "Nobody answered in 6 minutes. Press Call CQ to go on."
 
-**Someone calls you** when you aren't calling: the row says For you and the status line "PY2ABC is calling you." Nothing is sent until you do, unless Auto is on.
+**Someone calls you** when you aren't calling: the row says For you and the status line "PY0CALL is calling you." Nothing is sent until you do, unless Auto is on.
 
 ### Auto
 
@@ -143,7 +143,7 @@ Pressing a row answers whoever sent it. The radio then picks the next message by
 - **Left for you to answer:** a caller you've already contacted on this band and mode today, and anybody it tried within the last 30 minutes without luck.
 - **You can see it's on** by the button. With nobody calling, the second status line says "Auto is on. It answers callers, and CQs from anyone new. Stay near the radio."
 - **Pressing Auto again** switches it off and lets the contact under way finish. **Stop ends the contact and turns Auto off**, so that the next caller doesn't start it again. Pressing a row yourself goes first, and Auto carries on after it.
-- **It goes off by itself** when you leave the app, switch off, choose another mode than FT8 or FT4, turn on RX only, the antenna protection stops a transmission, or nobody has touched the radio for 30 minutes: "Auto is off, because nobody has touched the radio for 30 minutes." It never cuts a contact short for that. A change of band leaves it on.
+- **It goes off by itself** when you leave the app, switch off, choose another mode than FT8 or FT4, turn on RX only, the antenna protection stops a transmission, or nobody has touched the radio for 30 minutes: "Auto is off, because nobody has touched the radio for 30 minutes." It never cuts a contact short for that. Another band or frequency turns it off too: "Auto is off, because the band has changed." Nothing that sends by itself goes on with another antenna setting than the one it was switched on for.
 - **With RX only on** the button is dimmed: "RX only is on, so nothing can be sent."
 - **On the web page** it's there when sending from the web page is allowed and you're in control, and it goes off when the page that turned it on goes away. MCP can see that it's on, and can't change it.
 
@@ -175,17 +175,17 @@ Pressing a row answers whoever sent it. The radio then picks the next message by
 ```
 +------------------------------------------------------------------------------+
 | JS8   Listening                                           14:31:24 UTC   5 W |
-|       PA3XYZ                       v     OH2ABC            DL1ABC            |
+|       PA0CALL                      v     OH0CALL           DL1ABC            |
 | ~~~~~~~~#~~~~~~~~~~~~~~~~~~~~~~~~~~|~~~~~~~~#~~~~~~~~~~~~~~~~~#~~~~~~~~~~~~~ |
 |..............................................................................|
-|[ 14:31 OH2ABC     N0CALL HOW IS THE ANTENNA?  For you FI  1,818 km   -12 dB ]|
+|[ 14:31 OH0CALL    N0CALL HOW IS THE ANTENNA?  For you FI  1,818 km   -12 dB ]|
 |  14:30 DL1ABC     CQ CQ CQ JO31                       DE    497 km    -3 dB  |
-|  14:28 PA3XYZ     HB JO22                   Contacted NL    358 km   -18 dB  |
-|  14:21 W4XYZ      K1ABC SNR -14               New     US  6,762 km   -21 dB  |
+|  14:28 PA0CALL    HB JO22                   Contacted NL    358 km   -18 dB  |
+|  14:21 W0CALL     K1ABC SNR -14               New     US  6,762 km   -21 dB  |
 |                                                                              |
 |                                                                              |
 |..............................................................................|
-| OH2ABC: hears you at -14 dB, 3 min ago.                               1 of 4 |
+| OH0CALL: hears you at -14 dB, 3 min ago.                              1 of 4 |
 |                                                                              |
 +---------------+---------------+--------------+---------------+---------------+
 |      Mode     |      View     |  Quiet spot  |   Heartbeat   |    Call CQ    |
@@ -260,11 +260,11 @@ The same screen. Button 1 is **Back** and 4 is Quiet spot. The text holds only w
 
 | Message | Status line |
 |---|---|
-| SNR | "Tells OH2ABC how strongly you hear them: -12 dB." |
-| SNR? | "Asks how strongly OH2ABC hears you." |
-| GRID? | "Asks where OH2ABC is." |
-| HEARING? | "Asks who else OH2ABC hears." |
-| AGN? | "Asks OH2ABC to say it again." |
+| SNR | "Tells OH0CALL how strongly you hear them: -12 dB." |
+| SNR? | "Asks how strongly OH0CALL hears you." |
+| GRID? | "Asks where OH0CALL is." |
+| HEARING? | "Asks who else OH0CALL hears." |
+| AGN? | "Asks OH0CALL to say it again." |
 | RR | "Says you got it all." |
 | 73 | "Says goodbye." |
 | Message | "Your own words. Takes about 45 s to send." once there's text |
@@ -315,17 +315,17 @@ Label at 0, 20 (`text`), value at 21, 16 (`text_value`), note at 39, 35 (`text_d
 ```
 +------------------------------------------------------------------------------+
 | WSPR   Listening, 1:12 left                              Not sending   0.2 W |
-|          OH2ABC    VK3ABC             v            W1ABC                     |
+|          OH0CALL   VK0CALL            v            W0CALL                    |
 | ~~~~~~~~~~~#~~~~~~~~~#~~~~~~~~~~~~~~~~|~~~~~~~~~~~~~~#~~~~~~~~~~~~~~~~~~~~~~ |
 |..............................................................................|
-|[ 14:30 VK3ABC     AU Australia      QF22   16,902 km     5 W  20m    -24 dB ]|
-|  14:30 W1ABC      US United States  FN42    5,265 km   0.2 W  20m    -19 dB  |
-|  14:30 OH2ABC     FI Finland        KP20    1,818 km   0.2 W  20m     -8 dB  |
-|  14:28 PA3XYZ     NL Netherlands    JO22      358 km     1 W  20m    -21 dB  |
-|  14:28 EA4XYZ     ES Spain          IN80    1,245 km   0.5 W  20m    -15 dB  |
+|[ 14:30 VK0CALL    AU Australia      QF22   16,902 km     5 W  20m    -24 dB ]|
+|  14:30 W0CALL     US United States  FN42    5,265 km   0.2 W  20m    -19 dB  |
+|  14:30 OH0CALL    FI Finland        KP20    1,818 km   0.2 W  20m     -8 dB  |
+|  14:28 PA0CALL    NL Netherlands    JO22      358 km     1 W  20m    -21 dB  |
+|  14:28 EA0CALL    ES Spain          IN80    1,245 km   0.5 W  20m    -15 dB  |
 |                                                                              |
 |..............................................................................|
-| VK3ABC, 14:30 UTC: 14.097112 MHz, drifts 1 Hz a minute, 0.3 s late.  1 of 41 |
+| VK0CALL, 14:30 UTC: 14.097112 MHz, drifts 1 Hz a minute, 0.3 s late. 1 of 41 |
 | Last turn: 3 stations, farthest 16,902 km.                                   |
 +---------------+---------------+--------------+---------------+---------------+
 |      Mode     |      View     |  Quiet spot  |      Send     |     Start     |

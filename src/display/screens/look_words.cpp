@@ -67,10 +67,23 @@ static Words networks(const json& rows, const Services&) {
     return count_words(rows, "1 found", "{1} found");
 }
 
+static Words cable(const json& network, const Services&) {
+    static const std::map<std::string, const char*> words{{"none", "No adapter"},
+                                                          {"unplugged", "Not plugged in"},
+                                                          {"connecting", "Connecting..."},
+                                                          {"no_internet", "No internet"},
+                                                          {"connected", "Connected"}};
+    const std::string state = field(network, "cable_state", "");
+    const auto it = words.find(state);
+    return it == words.end() ? not_known() : Words{tr(it->second), state == "none" || state == "unplugged"};
+}
+
+// With both, the one that the internet comes through.
 static Words address(const json& network, const Services&) {
-    for (const char* which : {"address", "cable_address"})
-        if (const std::string one = field(network, which, ""); !one.empty()) return {one};
-    return none();
+    const std::string wifi = field(network, "address", ""), wire = field(network, "cable_address", "");
+    const bool by_wire = wifi.empty() || field(network, "internet", "") == "cable";
+    const std::string& one = by_wire && !wire.empty() ? wire : wifi;
+    return one.empty() ? none() : Words{one};
 }
 
 static Words bluetooth(const json& look, const Services&) {
@@ -247,6 +260,7 @@ Words look_words(const std::string& setting, const json& look, const Services& s
     static const std::map<std::string, Say> all{
         {"wifi.on", wifi},
         {"wifi.networks", networks},
+        {"network.cable", cable},
         {"network.ip", address},
         {"bluetooth.on", bluetooth},
         {"bluetooth.devices", bluetooth_devices},

@@ -364,7 +364,7 @@ class Messages(Main):
 
     def test_what_a_press_does_is_said_once(self):
         self.screen.says("A press sends it. Hold to change it.")
-        self.asked(("change", "keep", {"name": "message_row", "value": True}))
+        self.asked(("change", "keep", {"name": "display.message_row", "value": True}))
         self.screen.press("gen", "msg")
         self.asked()
 

@@ -103,7 +103,8 @@ constexpr Part others[] = {{148500, 283500, Use::broadcast},     {525000, 170500
                            {13570000, 13870000, Use::broadcast}, {15100000, 15830000, Use::broadcast},
                            {17480000, 17900000, Use::broadcast}, {18900000, 19020000, Use::broadcast},
                            {21450000, 21850000, Use::broadcast}, {25670000, 26100000, Use::broadcast},
-                           {87500000, 108000000, Use::fm_radio}, {108000000, 137000000, Use::airband}};
+                           {55000001, 87500000, Use::above},     {87500000, 108000000, Use::fm_radio},
+                           {108000000, 137000001, Use::airband}, {137000001, 1000000001, Use::above}};
 
 Band ham_band(const char* name, int64_t from, int64_t to, bool button, int64_t start, Mode mode) {
     return {name, from, to, Use::phone, button, button, start, mode};
@@ -158,6 +159,22 @@ std::vector<Band> make_bands(int region) {
     return all;
 }
 
+// Where hams have them, and their usual frequency for FM. Wider than in some countries, as it is only for
+// listening.
+std::vector<Band> make_wr12_bands(int region) {
+    if (region == 2)
+        return {ham_band("2m", 144000000, 148000001, true, 146520000, Mode::fm),
+                ham_band("1.25m", 222000000, 225000001, true, 223500000, Mode::fm),
+                ham_band("70cm", 420000000, 450000001, true, 446000000, Mode::fm),
+                ham_band("33cm", 902000000, 928000001, true, 927500000, Mode::fm)};
+    if (region == 3)
+        return {ham_band("2m", 144000000, 148000001, true, 145000000, Mode::fm),
+                ham_band("70cm", 430000000, 440000001, true, 433000000, Mode::fm)};
+    return {ham_band("4m", 70000000, 70500001, true, 70450000, Mode::fm),
+            ham_band("2m", 144000000, 146000001, true, 145500000, Mode::fm),
+            ham_band("70cm", 430000000, 440000001, true, 433500000, Mode::fm)};
+}
+
 template <class List>
 auto find(const List& list, int64_t hz) {
     for (const auto& x : list)
@@ -182,7 +199,7 @@ const char* group_name(Group g) {
     return names[static_cast<size_t>(g)];
 }
 const char* use_name(Use u) {
-    constexpr std::array names{"cw", "dig", "phone", "beacon", "broadcast", "fm", "airband"};
+    constexpr std::array names{"cw", "dig", "phone", "beacon", "broadcast", "fm", "airband", ""};
     return names[static_cast<size_t>(u)];
 }
 
@@ -207,6 +224,8 @@ Mode usual_mode(const Part& p) {
             return Mode::am;
         case Use::fm_radio:
             return Mode::wfm;
+        case Use::above:
+            return Mode::fm;
         case Use::digital:
         case Use::phone:
             break;
@@ -230,8 +249,14 @@ const std::vector<Band>& bands(int region) {
     static const std::array<std::vector<Band>, 3> all{make_bands(1), make_bands(2), make_bands(3)};
     return all[region == 2 ? 1 : region == 3 ? 2 : 0];
 }
+const std::vector<Band>& wr12_bands(int region) {
+    static const std::array<std::vector<Band>, 3> all{make_wr12_bands(1), make_wr12_bands(2),
+                                                      make_wr12_bands(3)};
+    return all[region == 2 ? 1 : region == 3 ? 2 : 0];
+}
 const Band* band_at(int64_t hz, int region) {
-    return find(bands(region), hz);
+    const Band* b = find(bands(region), hz);
+    return b ? b : find(wr12_bands(region), hz);
 }
 
 std::string band_title(int64_t hz, int region) {

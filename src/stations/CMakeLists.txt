@@ -3,7 +3,7 @@ find_package(CURL REQUIRED)
 find_package(SQLite3 REQUIRED)
 
 add_library(ox62-stations-lib STATIC
-  broadcasts.cpp calendar.cpp callsigns.cpp database.cpp find.cpp lists.cpp local.cpp names.cpp places.cpp sources.cpp
+  broadcasts.cpp calendar.cpp callsigns.cpp cb.cpp database.cpp find.cpp lists.cpp local.cpp names.cpp places.cpp sources.cpp
   special.cpp spots.cpp stations.cpp text.cpp timetable.cpp update.cpp)
 target_link_libraries(ox62-stations-lib PUBLIC ox62-common SQLite::SQLite3 PRIVATE CURL::libcurl OpenSSL::Crypto)
 
@@ -46,6 +46,7 @@ if(OX62_TESTS)
   add_test(NAME stations_make_stations_test COMMAND ${Python3_EXECUTABLE} -I ${tools}/make_stations_test.py)
 endif()
 ox62_test(stations_calendar_test calendar_test.cpp LIBRARIES ox62-stations-lib)
+ox62_test(stations_cb_test cb_test.cpp LIBRARIES ox62-stations-lib)
 ox62_test(stations_answers_test answers_test.cpp LIBRARIES ox62-stations-lib)
 ox62_test(stations_update_test update_test.cpp LIBRARIES ox62-stations-lib)
 ox62_test(stations_service_test service_test.cpp LIBRARIES ox62-stations-lib)

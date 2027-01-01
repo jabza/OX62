@@ -278,6 +278,16 @@ class Transmitting(unittest.TestCase):
         self.assertLess(self.chip.watts(), 0.1)
         self.assertEqual([x.hz for x in self.chip.air], [14100000, 14200000])
 
+    def test_a_quick_climb_and_too_much_power(self):
+        self.chip.faults.climb_s = 0.2
+        self.linux.set(12, 0x4000)
+        self.linux.go(0.3)
+        self.assertAlmostEqual(self.chip.watts(), 5)
+        self.chip.faults.times_the_power = 3
+        self.assertAlmostEqual(self.chip.watts(), 15)
+        self.linux.set(12, 0)
+        self.assertEqual(self.chip.watts(), 0)
+
     def test_sound_too_soft_gives_no_power(self):
         self.linux.set(12, 0x4000)
         self.chip.sound_level = lambda: 0.4
@@ -515,6 +525,12 @@ class Sounds(unittest.TestCase):
                 self.band.signals.append(band.from_file(path, hz, -70, kind, self.T, False))
                 self.assertAlmostEqual(self.pitch(dial, mode), heard, delta=2)
 
+    def test_morse(self):
+        signs = list(band.stations.MORSE.values())
+        self.assertEqual(len(set(signs)), len(signs))
+        self.assertEqual(len(band.stations.keyed("PARIS")), 50)  # that is what "words a minute" counts
+        self.assertEqual(band.stations.keyed("A E"), [1, 0, 1, 1, 1, *[0] * 7, 1, *[0] * 7])
+
     def test_the_same_seed_is_the_same_evening(self):
         one, same, other = (band.Band(seed, at_once=True).spectrum(self.T, 7.1e6, 0) for seed in (1, 1, 2))
         self.assertTrue(np.array_equal(one, same))
@@ -639,6 +655,39 @@ class Whole(unittest.TestCase):
         self.assertEqual(sorted(seen), seen)
         self.assertEqual(set(seen), {256, 256 + 32})
         self.assertIn(seen.count(256), (1, 2, 3))  # two, and one lost or read twice at the edges
+
+    def test_an_antenna_that_drifts(self):
+        """What the meter reads while something transmits on 14.1 MHz, where this antenna is best at first."""
+        self.assertTrue(until(lambda: self.write_block() == b"A", 10))
+        stream = os.open(self.path("stream"), os.O_RDWR | os.O_NOCTTY)
+        self.addCleanup(os.close, stream)
+        tty.setraw(stream)
+
+        def readings(seconds):
+            data, end = b"", time.monotonic() + seconds
+            while time.monotonic() < end:
+                data += os.read(stream, 4096)
+            return [unpack(p)[0x20A] / 10 for p in data.split(b"\xc0")[1:-1]]
+
+        self.control.faults(climb_s=0.01)
+        self.control.press(what="hand_mic")
+        antenna = [[14050000, 6], [14100000, 1], [14150000, 6]]
+        self.control.antenna(points=antenna)
+        self.assertEqual(set(readings(0.5)[5:]), {1})
+        self.write_block()  # without a word for over a second there'd be no power
+        self.control.antenna(points=antenna, drift_hz_s=30000)
+        seen = readings(1)[5:]
+        self.assertEqual(seen, sorted(seen))
+        self.assertAlmostEqual(seen[-1], 4, delta=0.5)
+
+    def test_someone_keys(self):
+        self.assertTrue(until(lambda: self.write_block() == b"A", 10))
+        self.ask(b"W\0\x10" + struct.pack("<I", 4))  # CW, where the radio sends between the letters too
+        self.assertAlmostEqual(self.control.key(text="TT", wpm=12), 1.7, delta=0.01)
+        self.assertTrue(until(lambda: self.control.air(), 5))
+        self.assertTrue(until(lambda: self.control.state()["sending"] is None, 5))
+        self.assertAlmostEqual(self.control.station(text="E", hz=14100000, wpm=12), 0.8 + 4, delta=0.01)
+        self.assertEqual(self.control.breaches(), [])
 
     def test_hands(self):
         self.assertTrue(until(lambda: self.write_block() == b"A", 10))

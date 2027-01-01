@@ -297,9 +297,11 @@ A new service needs:
 
 - its own file `ox62-NAME.service`, next to its source code, which names its user, its program and what it may reach;
 - a user with a new number in `system/ox62.sysusers`. The numbers never change, because files on the `data` partition belong to them;
-- its rights in `system/org.ox62.conf`, and its place in `system/ox62.target`;
+- its row under "Who may ask whom" in `docs/services.md`, the same in `system/org.ox62.conf`, and its place in `system/ox62.target`;
 - for each `DeviceAllow=char-...` or `block-...` in it, the driver that gives this kind its name built into Linux (`=y` in
   `board/x6200/linux/x6200_defconfig`). systemd looks the kind up once, when the service starts.
+
+The tests in `system` fail until all of that is there, and until `limits_test.sh` says what it can reach.
 
 One that isn't written yet is replaced by `package/ox62/stand-in.c`, which only says that it is alive, so the image always starts.
 There is nothing to change when it is: as soon as CMake installs `ox62-NAME`, the next build takes that one. The build names the
@@ -309,10 +311,10 @@ What the services count on here, besides what `docs/services.md` says:
 
 | Who | What |
 |---|---|
-| Radio | `/dev/i2c-0`, `/dev/ttyS1` and `/dev/gpiochip*` belong to `ox62-radio` |
+| Radio | `/dev/i2c-0`, `/dev/ttyS1` and `/dev/gpiochip*` belong to `ox62-radio`, and so does a `/dev/ttyACM*` with the WR12's USB id, 0483:5740 |
 | Display | The brightness files in `/sys/class/backlight` belong to `ox62-display` |
 | USB cable | `/dev/ttyS2` belongs to `ox62-usb` |
-| Web server, MCP | They listen for the tunnel on `/run/ox62/web-away` and `/run/ox62/mcp-away`. What comes in there is from away |
+| Web server, MCP | systemd opens their ports, and `/run/ox62/web-away` and `/run/ox62/mcp-away` for the tunnel, and hands them over with the names `home` and `away`. What comes in at `away` is from away |
 | System | Starting `dropbear.service` turns SSH on, for the user `ox62`. That makes a new password each time and puts it in `/run/ssh/password`. For **Root access**, make the file `/run/ssh-root`, or take it away, and restart the service: the password stays the same. For the tunnel, the key goes in `/run/tunnel-key` before `tunnel.service` is started. Updates go in `/var/lib/ox62/updates` before RAUC is asked to install them |
 | Startup code | It passes `rauc.slot=A` (or `B`), and `systemd.machine_id=` once there is one |
 

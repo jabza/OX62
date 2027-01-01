@@ -153,11 +153,21 @@ static void bias() {
     }
 }
 
+// The WR12's way. The bit says nothing about sending.
+static void back_to_front() {
+    Settings s;
+    CHECK_EQ(chip::to_words(s)[12], 0u);
+    s.mirrored = true;
+    CHECK_EQ(chip::to_words(s)[12], 0x800000u);
+    CHECK_EQ(chip::bit_mirrored & (0x40000u | 0x4000u | 0x2000u | 0x8000u | 0x80000u), 0u);
+}
+
 int main() {
     as_xiegu_has_them();
     modes();
     both_vfos();
     nonsense_never_gets_through();
     bias();
+    back_to_front();
     return checks_failed();
 }

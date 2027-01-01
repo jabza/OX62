@@ -95,8 +95,10 @@ void auto_ends() {
     CHECK_EQ(t->display.send("stop"), "");
     CHECK(!on());
     switch_on();
+    CHECK(!t->was_told("Auto is off, because the band has changed."));
     CHECK_EQ(t->display.listen("band", {{"by", 1}}), "");
     CHECK(t->until(2000, [&] { return !on(); }));
+    CHECK(t->until(2000, [&] { return t->was_told("Auto is off, because the band has changed."); }));
     CHECK_EQ(t->display.state("doing"), "listening");
     t->rest(300);
     switch_on();

@@ -1,0 +1,33 @@
+[Unit]
+Description=Morse: reading, sending and practising
+Wants=pipewire.service wireplumber.service
+After=pipewire.service wireplumber.service ox62-settings.service ox62-radio.service
+
+[Service]
+Type=notify
+User=ox62-morse
+Group=ox62
+# This group opens PipeWire's socket. Whoever is in it can play to ox62.send, so MCP's user never is.
+SupplementaryGroups=pipewire
+ExecStart=/usr/bin/ox62-morse
+Restart=always
+RestartSec=0.2
+WatchdogSec=10
+# Whatever hangs, the radio is off within 20 seconds.
+TimeoutStopSec=3
+# Who goes first when memory runs out: docs/services.md.
+OOMScoreAdjust=500
+# The reader gets what the screen, the sound and the dial leave it.
+CPUWeight=50
+# For the thread that plays the notes. The reader asks for nothing like it.
+LimitRTPRIO=20
+
+# No network, and nobody to ask for a name on the internet either.
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/run/systemd/resolve
+PrivateDevices=yes
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=multi-user.target

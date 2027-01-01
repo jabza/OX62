@@ -60,7 +60,10 @@ public:
     std::optional<double> watts() const { return lease_ ? lease_->watts : std::nullopt; }
 
     json state() const;  // for Radio's `sending`: null when we don't send
-    std::string log_words() const;
+    // The number of what is on the air, also in the moment after we let go, and who that is, for the log. 0
+    // is the chip's own: nobody asked us.
+    uint64_t on_air_id() const { return lease_ ? lease_->id : letting_go_ ? last_id_ : 0; }
+    std::string log_words() const { return on_air_id() ? last_who_ : "the hand microphone, VOX or the key"; }
 
 private:
     enum class Stage { waiting_for_speaker, keyed, on_air };
@@ -110,6 +113,7 @@ private:
 
     std::optional<Lease> lease_;
     uint64_t last_id_ = 0;
+    std::string last_who_;  // no names: they are people's phones
     int shift_hz_ = 0;
     std::optional<Clock::time_point> letting_go_;  // until the chip says that it receives again
     bool pressed_ = false, was_tuning_ = false;

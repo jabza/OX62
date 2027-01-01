@@ -216,24 +216,7 @@ Nothing. A press tunes the radio because you asked, so it stays there.
 
 ## Data and actions
 
-**Activity service**
-
-| Field | Type | Unit, values |
-|---|---|---|
-| `state`, `updated` | text, UTC seconds | `getting`, `ok`, `no_internet`, `no_answer` |
-| `reports[]` | list | |
-| `.call`, `.hz` | text, whole number | Hz |
-| `.mode` | text | `cw`, `lsb`, `usb`, `am`, `fm`, `digital` |
-| `.band` | text | "20m" |
-| `.country`, `.flag`, `.continent` | text | name, two-letter code, `EU` and so on |
-| `.kind`, `.reference`, `.place` | text | `hill`, `park`, `nature`, `bunker`, `lake`, `history`, `tower`, `castle`, `mill`, `lighthouse`, or empty |
-| `.note`, `.by`, `.by_continent` | text | the report's text, who made it |
-| `.when` | UTC seconds | |
-| `.lat`, `.lon`, `.km` | numbers | degrees, km; empty when not known |
-| `counts[]` | list | for Bands: `band`, `stations`, `span_min` |
-| `places[]` | list | for Bands' map: `band`, `lat`, `lon`, `stations`; one for each grid square, or for each country where no square is known |
-
-On Look `state`. Listen: `open {filters}`, `close`. Tuning to someone is Radio's `tune {hz, mode}`. The filters (show, mode, order, band) belong to each screen, so the web page can look at another band than the radio does; the radio's own are the ones remembered.
+Every field and action is in `docs/services.md`, Activity. Tuning to someone is Radio's `tune {hz, mode}`. What is shown, its mode, order and band belong to each screen, so the web page can look at another band than the radio does; the radio's own are the ones remembered.
 
 **It needs from others:** Radio: tune (Hz, mode), where it is. Settings: grid square, units, transverters. Logbook: nothing. Log opens the Logbook's new contact form on the same screen, with the callsign, frequency, mode and reference filled in. Station names: takes the reports.
 

@@ -109,6 +109,7 @@ void codes() {
     World w;
     w.ready();
     w.find();
+    CHECK(w.bluetooth.is_keyboard(keyboard) && !w.bluetooth.is_keyboard(headphones));
     CHECK_EQ(w.pair(keyboard), "Connected to Keyboard.");
     CHECK_EQ(w.radio.codes.size(), 2u);
     CHECK_EQ(w.radio.codes[0]["code"].get<std::string>(), "001234");

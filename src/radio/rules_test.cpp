@@ -104,6 +104,9 @@ static void the_chips_table() {
     Situation practice = anywhere(9'650'000, Mode::cw);
     practice.receive_only = true;
     CHECK(table(practice) == as_it_came);
+    Situation x6100 = anywhere(9'650'000);
+    x6100.other_radio = true;
+    CHECK(table(x6100) == as_it_came);
     Situation box = fine(144'300'000);
     box.transverter = true;
     box.chip_hz = 30'300'000;
@@ -176,6 +179,31 @@ static void how_long() {
     CHECK(limits(true, true, 0, 0, true).hold < seconds(1));
 }
 
+// With one in the antenna line that may not have let go, every road is shut, and also those Linux isn't asked
+// on.
+static void with_a_wr12() {
+    const chip::BandSwitches factory{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0};
+    const auto table = [&](const Situation& s) { return band_table(s, factory, {}); };
+    Power p;
+    p.wanted = 8;
+    for (const auto& ok : {fine(), fine(5'270'000), anywhere(9'650'000), fine(14'020'000, Mode::cw)}) {
+        Situation s = ok;
+        CHECK(!refused(s) && !s.shut() && table(s) != chip::BandTable{});
+        s.wr12 = "Because.";
+        CHECK(s.shut() && refused(s));
+        CHECK_EQ(why_not(s).value_or(""), "Because.");
+        CHECK(table(s) == chip::BandTable{});
+        CHECK_EQ(watts(s, p), 0.0);
+        s.trainer = true;
+        CHECK(table(s) == chip::BandTable{});
+    }
+    // And up there it isn't for sending even if nobody said anything about a WR12.
+    for (const int64_t hz : {70'450'000, 145'500'000, 433'500'000, 1'000'000'000}) {
+        CHECK(refused(anywhere(hz, Mode::fm)));
+        CHECK_EQ(watts(anywhere(hz, Mode::fm), p), 0.0);
+    }
+}
+
 int main() {
     where();
     only_listening();
@@ -183,5 +211,6 @@ int main() {
     the_chips_table();
     how_much();
     how_long();
+    with_a_wr12();
     return checks_failed();
 }

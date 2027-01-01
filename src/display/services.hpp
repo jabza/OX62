@@ -6,6 +6,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 
 #include "common/bus.hpp"
 #include "common/settings.hpp"
@@ -44,7 +45,7 @@ public:
     using Done = std::function<void(const json& answer)>;
     void listen(const std::string& service, const std::string& action, const json& args = json::object(),
                 Done done = {}, std::function<void()> not_done = {});
-    void change(const std::string& service, const std::string& action, const json& args = json::object(),
+    void change(const std::string& service, const std::string& action, json args = json::object(),
                 Done done = {});
     // Anything that can end in sending needs the press that began it. One that may not send gets no further.
     void send(const Press& press, const std::string& service, const std::string& action,
@@ -73,6 +74,22 @@ public:
     void set(const std::string& name, const json& value);
     void set(const json& values);  // several by name: all of them are changed, or none
 
+    // While one of these is there, whatever is asked at a Change door is for somebody on the web page, and so
+    // is what follows from the answers. The service that is asked hears it as `user`, and says no to what may
+    // only be changed at the radio.
+    class ForPage {
+    public:
+        explicit ForPage(Services& s, bool page = true)
+            : services_(s), before_(std::exchange(s.for_page_, page)) {}
+        ~ForPage() { services_.for_page_ = before_; }
+        ForPage(const ForPage&) = delete;
+        ForPage& operator=(const ForPage&) = delete;
+
+    private:
+        Services& services_;
+        const bool before_;
+    };
+
     std::function<void(const std::string& sentence)> refused;
     std::function<void()> settings_changed;
     int waiting() const { return *waiting_; }  // for tests: answers that haven't come yet
@@ -92,6 +109,7 @@ private:
     uint64_t wishes_ = 0;
     std::map<std::string, std::unique_ptr<Client>> clients_;
     std::shared_ptr<int> waiting_ = std::make_shared<int>(0);
+    bool for_page_ = false;
 };
 
 // What a service says about something, always the newest. Make it a member of the screen that needs it.

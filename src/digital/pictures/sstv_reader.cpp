@@ -68,9 +68,9 @@ SstvReader::SstvReader(const Start& start, Store& store, std::function<int64_t()
 SstvReader::~SstvReader() = default;
 
 void SstvReader::hear(const Sound& piece) {
-    inside_->worker.work([in = inside_.get(), time = piece.time, samples = plain(piece.samples)] {
-        in->finder.hear(time, samples);
-    });
+    inside_->worker.hear([in = inside_.get(), time = piece.time,
+                          samples = plain(piece.samples)] { in->finder.hear(time, samples); },
+                         [this] { moved(); });
 }
 
 void SstvReader::moved() {

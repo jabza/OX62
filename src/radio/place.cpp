@@ -40,6 +40,10 @@ json to_json(const Place& p) {
             {"preset", f.preset}, {"low_hz", f.by_hand.low_hz}, {"high_hz", f.by_hand.high_hz}};
     for (const auto& [at, network] : p.atu) j["atu"][std::to_string(at)] = network;
     if (p.chip_bands) j["chip_bands"] = *p.chip_bands;
+    for (size_t i = 0; i < 2; ++i)
+        if (p.without_wr12[i]) j["without_wr12"][i ? "B" : "A"] = to_json(*p.without_wr12[i]);
+    for (const auto& [id, is_one] : p.wr12) j["wr12"][id] = is_one;
+    if (p.wr12_out) j["wr12_out"] = true;
     return j;
 }
 
@@ -62,6 +66,11 @@ Place place_from(const json& j) {
     for (const auto& [at, network] : part(j, "atu").items())
         if (network.is_number_unsigned() && at.size() < 10 && at.find_first_not_of("0123456789") == at.npos)
             p.atu[std::stoll("0" + at)] = network.get<uint32_t>();
+    p.without_wr12 = {spot_from(part(part(j, "without_wr12"), "A")),
+                      spot_from(part(part(j, "without_wr12"), "B"))};
+    for (const auto& [id, is_one] : part(j, "wr12").items())
+        if (is_one.is_boolean()) p.wr12[id] = is_one.get<bool>();
+    p.wr12_out = part(j, "wr12_out") == true;
     const json& switches = part(j, "chip_bands");
     if (switches.is_array() && switches.size() == chip::block_bands) {
         chip::BandSwitches on{};

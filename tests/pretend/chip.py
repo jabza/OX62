@@ -117,6 +117,9 @@ class Faults:
     slow_meters: bool = False  # power, SWR and voltages only change with every 12th packet
     packets_a_second: int = 28
     atu: str = "works"  # or never_starts, never_matches
+    climb_s: float = CLIMB_S
+    times_the_power: float = 1  # it sends this many times what it was told
+    hot: bool = False  # it says that the transmitter is too hot
 
 
 @dataclass
@@ -436,6 +439,10 @@ class Chip:
     def allowed(self, hz):
         return self.block[OPEN_BYTE] == 1 or any(on and low <= hz <= high for low, high, on in bands_of(self.block))
 
+    def key_is_down(self):
+        """In a Morse mode, whether or not anything is sent."""
+        return self.mode() in CW and ("key" in self.held or self.lines[KEY_LINE] == 0)
+
     def who_keys(self):
         """What wants to transmit now, the one that wins first."""
         speaking = "speak" in self.held
@@ -551,10 +558,11 @@ class Chip:
             power /= 5
         if self.sending.who == "linux" and mode < FM and mode not in AM:
             power *= min(1.0, self.sound_level() * get(self.words, "line_in") / 10 / 0.8) ** 2
+        power *= self.faults.times_the_power
         return max(power * self.climb(), LEAK_WATTS if self.set_watts() == 0 else 0.0)
 
     def climb(self):
-        return min(1.0, (self.now - max(self.moved, self.keyed)) / CLIMB_S)
+        return min(1.0, (self.now - max(self.moved, self.keyed)) / self.faults.climb_s)
 
     def swr(self):
         hz = self.sending.hz
@@ -676,6 +684,7 @@ class Chip:
             4: plugged,  # on whenever it's plugged in, even with charging turned off
             5: not b.there,
             6: b.celsius > 60,
+            7: self.faults.hot,
             11: "power" in self.held,
             12: closed and not fm,
             13: closed and fm,

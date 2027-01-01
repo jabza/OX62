@@ -11,6 +11,7 @@
 
 struct xkb_context;
 struct xkb_keymap;
+struct xkb_state;
 
 namespace ox {
 struct Hands {
@@ -21,6 +22,8 @@ struct Hands {
     // A key of something in the USB socket went down. True: it's a Morse key, or is being learnt as one, so
     // it does nothing else.
     std::function<bool(const std::string& device, int code)> usb_key;
+    // Before all of the others, and for every key on a keyboard but Print Screen: true if Terminal took it.
+    std::function<bool(xkb_state* keyboard, int code)> terminal;
 };
 
 // Everything in /dev/input, also what is plugged in later.

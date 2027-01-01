@@ -211,6 +211,7 @@ The WR12 is Xiegu's add-on receiver, for 54 MHz to 1 GHz. It plugs into the HOST
 
 - OX62 supports it, so you can tune up there like anywhere else. It's only for listening.
 - **While the WR12 is receiving, nothing can transmit**, whatever is pressed, because that could damage it.
+- The radio asks once whether it really is a WR12, as some GPS receivers look the same to it. And it asks when one is pulled out while it was receiving. Until you've answered, nothing can transmit.
 
 ## 5. Transmitting
 
@@ -691,6 +692,7 @@ Anything that already has its own button or knob isn't repeated here, apart from
 | Receiving | Filters › | Both edges of every preset, for the mode you're in | Default from, default to, DX from, DX to, crowded from, crowded to |
 |  | AGC fine-tune › | How quickly AGC reacts and how strongly, and which speed Auto picks for each mode | Hang time, knee, slope, auto for voice, auto for Morse, auto for digital, auto for AM and FM |
 |  | Noise and notch › | The parts of DFN that have no button | Blanker width, notch, notch frequency, notch width |
+|  | WR12 | Xiegu's receiver up to 1 GHz. The row is only there while one is plugged in |  |
 | Sound | Tone and levels › | Stock's sliders for what you hear, and every level that has no knob | **Tone:** on, and a slider each for 300, 700, 1200, 1800 and 2300 Hz. **FM tone:** the same for FM radio, at 50, 300, 1500, 5000 and 12000 Hz. **Levels:** hear yourself, your recordings, USB cable in, USB cable out, button beeps, beep volume, start-up sound, speaker |
 
 **Transmit**
@@ -729,7 +731,7 @@ Anything that already has its own button or knob isn't repeated here, apart from
 |---|---|---|---|
 | Networks | Wi-Fi › | Joining a network, or using a plugged-in Wi-Fi adapter | On, networks, router button (WPS), hidden network, adapter, country |
 |  | Hotspot › | The radio makes its own Wi-Fi. It goes off again when you restart | On, name, password, square code |
-|  | Network › | The radio's name, for anyone with two, and its addresses | Radio name, Wi-Fi address, cable address, IP address, gateway, name server |
+|  | Network › | The radio's name, for anyone with two, and its addresses | Radio name, whether a network cable works, Wi-Fi address, cable address, IP address, gateway, name server |
 | Devices | Bluetooth › | Headphones and keyboards | On, devices, find new, headphone volume, mute the speaker, headset microphone, adapter |
 |  | GPS › | Where the radio gets its position | On, position, set the clock, update grid square |
 | Ways in | Web server › | Using the radio from a browser, and who you've let in | On, transmit, show the code, devices, remove all, video quality, sound quality |

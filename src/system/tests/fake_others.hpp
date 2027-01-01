@@ -48,6 +48,7 @@ struct FakeRauc {
     int result = 0;
     std::string error, refuses;
     bool busy = false, silent = false;
+    std::string primary = "system.0";  // what the startup code starts next
     std::vector<std::string> log;
     Fake fake;
 };

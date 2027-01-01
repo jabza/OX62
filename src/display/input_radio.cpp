@@ -12,6 +12,7 @@
 #include <string_view>
 
 #include "input.hpp"
+#include "terminal/dead_keys.hpp"
 
 namespace ox {
 struct RadioInput::Device {
@@ -23,6 +24,7 @@ struct RadioInput::Device {
     xkb_state* letters = nullptr;
     Loop::Id watch = 0;
     Loop& loop;
+    DeadKeys dead_keys;
 
     ~Device() {
         loop.cancel(watch);
@@ -237,6 +239,11 @@ void RadioInput::take(Device& device, int type, int code, int value) {
 
 void RadioInput::take_keyboard(Device& device, int code, int value) {
     const auto xkb_code = xkb_keycode_t(code + 8);
+    if (value && code != KEY_SYSRQ && device.letters && hands_.terminal &&
+        hands_.terminal(device.letters, code)) {
+        if (value != 2) xkb_state_update_key(device.letters, xkb_code, XKB_KEY_DOWN);
+        return;
+    }
     const auto held = [&device](const char* name) {
         return device.letters &&
                xkb_state_mod_name_is_active(device.letters, name, XKB_STATE_MODS_EFFECTIVE) > 0;
@@ -250,10 +257,11 @@ void RadioInput::take_keyboard(Device& device, int code, int value) {
         if (value) return;
     }
     if (!device.letters) return;
-    if (value && !alt && !held(XKB_MOD_NAME_CTRL) && !held(XKB_MOD_NAME_LOGO)) {
-        const uint32_t letter = xkb_state_key_get_utf32(device.letters, xkb_code);
-        if (letter >= ' ' && letter != 0x7F) hands_.type(letter);
-    }
+    if (value && !alt && !held(XKB_MOD_NAME_CTRL) && !held(XKB_MOD_NAME_LOGO))
+        for (const auto key : device.dead_keys.strike(xkb_state_key_get_one_sym(device.letters, xkb_code))) {
+            const uint32_t letter = xkb_keysym_to_utf32(key);
+            if (letter >= ' ' && letter != 0x7F) hands_.type(letter);
+        }
     if (value != 2) xkb_state_update_key(device.letters, xkb_code, value ? XKB_KEY_DOWN : XKB_KEY_UP);
 }
 }  // namespace ox

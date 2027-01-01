@@ -300,6 +300,107 @@ static void kept() {
     }
 }
 
+// ---- With a WR12
+
+static void with_a_wr12() {
+    Radio r;
+    CHECK(refuses([&] { r.tune(145'500'000); }));
+    CHECK(refuses([&] { r.tune(70'000'000); }));
+    r.t.next_band(Who::person, 1);
+    r.tune(14'200'000);
+    r.t.wr12 = true;
+    r.tune(145'500'000);
+    CHECK_EQ(r.mode(), "fm");
+    CHECK_EQ(r.t.chip_hz(r.t.hz()), 5'060'000);
+    CHECK(r.t.on_wr12(r.t.hz()) && r.t.band()->name == "2m");
+    CHECK(refuses([&] { r.tune(1'000'000'001); }));
+    // What the radio hears by itself stays its own.
+    for (const int64_t hz : {54'500'000, 98'000'000, 121'500'000}) {
+        r.tune(hz);
+        CHECK(!r.t.on_wr12(hz) && r.t.chip_hz(hz) == hz);
+    }
+    r.tune(1'000'000'000);
+    r.t.nudge(Who::person, 1, false, zero);
+    CHECK_EQ(r.t.hz(), 1'000'000'000);
+    // Nothing to jump over any more.
+    r.tune(54'999'000);
+    r.set("radio.step_fm_hz", 12'500);
+    r.t.set_mode(Who::person, Mode::fm);
+    r.t.nudge(Who::person, 1, false, zero + 1s);
+    CHECK_EQ(r.t.hz(), 55'000'000);
+    r.t.nudge(Who::person, 1, false, zero + 2s);
+    CHECK_EQ(r.t.hz(), 55'012'500);
+    // FM radio is for its own band.
+    CHECK(refuses([&] { r.tune(145'500'000, Mode::wfm); }));
+    r.tune(98'000'000);
+    r.tune(150'000'000);
+    CHECK_EQ(r.mode(), "fm");
+
+    // BAND goes there in order of frequency, and comes round.
+    r.tune(50'150'000);
+    std::string seen;
+    for (int i = 0; i < 7; ++i) {
+        r.t.next_band(Who::person, 1);
+        seen += r.t.band()->name + " ";
+    }
+    CHECK_EQ(seen, "4m fm airband 2m 70cm 160m 80m ");
+    r.t.go_to_band(Who::person, "70cm");
+    CHECK_EQ(r.t.hz(), 433'500'000);
+}
+
+static void the_wr12_goes() {
+    Radio r;
+    r.t.wr12 = true;
+    r.tune(14'205'000);
+    r.tune(145'500'000);
+    r.tune(433'500'000);
+    r.t.tune(Who::person, 7'090'000, Mode::lsb, 1);
+    // What is kept says it too, so that switching off up there doesn't lose it.
+    CHECK(place_from(json::parse(to_json(r.t.place).dump())) == r.t.place);
+    r.t.wr12 = false;
+    r.t.leave_wr12();
+    CHECK_EQ(r.t.hz(), 14'205'000);
+    CHECK_EQ(r.mode(), "usb");
+    CHECK_EQ(r.t.place.vfos[1].hz, 7'090'000);
+    CHECK(refuses([&] { r.t.go_to_band(Who::person, "2m"); }));
+
+    // Both VFOs, one from the other.
+    r.t.wr12 = true;
+    r.tune(145'500'000);
+    r.t.copy_vfo();
+    r.t.leave_wr12();
+    CHECK_EQ(r.t.hz(), 14'205'000);
+    CHECK_EQ(r.t.place.vfos[1].hz, 7'090'000);
+
+    // A borrower is put back on the person's own place, and that one stays.
+    r.t.lend(0);
+    r.t.tune(Who::borrower, 145'500'000);
+    CHECK(r.t.on_wr12(r.t.hz()));
+    r.t.leave_wr12();
+    CHECK_EQ(r.t.hz(), 14'205'000);
+    r.t.give_back(false);
+    CHECK_EQ(r.t.hz(), 14'205'000);
+}
+
+// Who has a box for 2 m sends with it as well, so that one goes first.
+static void a_wr12_and_a_transverter() {
+    Radio r;
+    r.t.wr12 = true;
+    r.set("transverter.1.on", true);
+    r.set("transverter.1.from_hz", 144'000'000);
+    r.set("transverter.1.to_hz", 146'000'000);
+    r.set("transverter.1.shift_hz", 116'000'000);
+    r.tune(144'300'000);
+    CHECK_EQ(r.t.ranges().size(), 1u);
+    r.t.wr12 = false;
+    CHECK(r.t.ranges() ==
+          (std::vector<Range>{{100'000, 55'000'000}, {87'500'000, 137'000'000}, {144'000'000, 146'000'000}}));
+    r.t.wr12 = true;
+    CHECK(!r.t.on_wr12(144'300'000));
+    CHECK_EQ(r.t.chip_hz(144'300'000), 28'300'000);
+    CHECK(r.t.on_wr12(433'500'000));
+}
+
 int main() {
     the_usual_mode();
     what_it_cant_tune();
@@ -314,5 +415,8 @@ int main() {
     a_person_meanwhile();
     transverters();
     kept();
+    with_a_wr12();
+    the_wr12_goes();
+    a_wr12_and_a_transverter();
     return checks_failed();
 }

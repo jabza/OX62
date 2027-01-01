@@ -102,7 +102,7 @@ class Pages(Settings):
             self.screen.asks()
 
     def test_the_file_has_no_row_that_this_test_does_not_know(self):
-        on_pages = {page: {row["name"] for row in ROWS if row.get("page") == page} for page in PAGES}
+        on_pages = {page: {row["name"] for row in ROWS if row.get("page") == page} - world.SOMETIMES for page in PAGES}
         self.assertEqual(on_pages, {page: {name for name, *_ in rows} for page, rows in world.ORDER.items()})
 
     def test_everything_inside_fits_on_the_screen(self):
@@ -328,7 +328,7 @@ class AtTheRadio(Settings):
         self.setting(transmit__rx_only=False)
         self.go("Transmit")
         self.page("change", "press", key="knob")  # on, from the page: that's allowed
-        self.asked(("change", "set", {"transmit.rx_only": True}))
+        self.asked(("change", "set", {"transmit.rx_only": True, "user": "ox62-web"}))
         self.page("change", "press", key="knob")
         self.asked()
         self.says("Change this at the radio.")
@@ -485,6 +485,16 @@ class Lists(Settings):
         self.asked()
         self.screen.press("f4", "f5")
         self.asked(("change", "wifi_forget", {"name": "Home Wi-Fi"}))
+
+    def test_a_cable(self):
+        self.open("Connect", "network.menu", self.place("network.menu", "network.cable"))
+        seen = []
+        for state in ("none", "unplugged", "connecting", "no_internet", "connected"):
+            self.screen.tell("System", "network", cable_state=state)
+            seen.append(self.screen.picture("cable-" + state).tobytes())
+        self.assertEqual(len(set(seen)), 5)
+        self.screen.press("knob")
+        self.asked()  # it only tells you something
 
     def test_bluetooth(self):
         self.setting(bluetooth__on=True)
@@ -972,7 +982,10 @@ class FirstTime(First):
         self.assertEqual(self.shown()["screen"], "first_set_up")
 
     def test_by_cable(self):
-        self.screen.tell("System", "network", cable=True, cable_address="192.168.1.70")
+        self.screen.tell("System", "network", cable=True, cable_address="192.168.1.70", cable_state="no_internet")
+        self.screen.press("f5")
+        self.says("Join a network, or press Skip.")
+        self.screen.tell("System", "network", cable_state="connected")
         self.screen.press("f5")
         self.screen.type("n0call")
         self.screen.press("f5")

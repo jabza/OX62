@@ -1,0 +1,35 @@
+[Unit]
+Description=MCP. It can listen and tune, and never transmit
+After=ox62-settings.service
+
+[Service]
+Type=notify
+User=ox62-mcp
+# Never add the group pipewire: whoever is in it can play to ox62.send.
+Group=ox62
+ExecStart=/usr/bin/ox62-mcp
+WatchdogSec=10
+# Whatever hangs, the radio is off within 20 seconds.
+TimeoutStopSec=3
+# Who goes first when memory runs out: docs/services.md.
+OOMScoreAdjust=800
+# It may take its time.
+CPUWeight=50
+MemoryMax=200M
+TasksMax=100
+
+# Where assistants come in: from home, and through the tunnel. systemd opens the two and hands them over. So this program
+# has no network of its own, and whoever breaks in here can't go on to anything else in your home.
+Sockets=ox62-mcp.socket ox62-mcp-away.socket
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+PrivateDevices=yes
+MemoryDenyWriteExecute=yes
+# /data/ox62/mcp, for the connections you approved.
+StateDirectory=ox62/mcp
+StateDirectoryMode=0700
+# A recording or a received picture goes to whoever asked for it. What was on your screen doesn't.
+InaccessiblePaths=-/run/systemd/resolve -/data/ox62/screenshots
+
+[Install]
+WantedBy=multi-user.target

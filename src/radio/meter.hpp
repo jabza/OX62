@@ -23,13 +23,15 @@ public:
     struct Reading {
         double dbm, peak_dbm;
     };
-    // For each packet while receiving. Answers every third one with the average, so about 10 a second.
+    // For each packet while receiving. Answers every third one with the average, so about 10 a second. After
+    // it moved the very first one is answered too, as whoever looks at 760 channels waits for that each time.
     std::optional<Reading> reading(const chip::Packet& p, double add_db, Time now);
     void moved();  // forgets what came from another frequency
 
 private:
     double sum_ = 0;
     int count_ = 0;
+    bool first_ = true;
     double peak_ = -200;
     Time peak_until_{};
 };

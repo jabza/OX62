@@ -43,7 +43,11 @@ set_source_files_properties(${LVGL_DIR}/src/libs/qrcode/qrcodegen.c PROPERTIES
   COMPILE_DEFINITIONS LV_USE_QRCODE=1 COMPILE_OPTIONS -w)
 # What a part shows is written with only the fields that matter: {.title = ..., .status = ...}
 target_compile_options(ox62-display-lib PUBLIC -Wno-missing-field-initializers)
-target_link_libraries(ox62-display-lib PUBLIC ox62-common-sound lvgl PkgConfig::SCREEN PkgConfig::PNG PkgConfig::XKB)
+# Keyboards, and the command line in the Terminal app.
+if(OX62_ONLY AND NOT terminal IN_LIST OX62_ONLY)
+  add_subdirectory(../terminal ${CMAKE_BINARY_DIR}/src/terminal)
+endif()
+target_link_libraries(ox62-display-lib PUBLIC ox62-common-sound ox62-terminal-lib lvgl PkgConfig::SCREEN PkgConfig::PNG PkgConfig::XKB)
 # The radio has no SDL. A computer does, and gets a window.
 if(SDL_FOUND)
   target_sources(ox62-display-lib PRIVATE window_computer.cpp)
@@ -59,7 +63,7 @@ ox62_test(rain_test rain_test.cpp LIBRARIES ox62-display-lib)
 add_executable(ox62-display main.cpp)
 target_link_libraries(ox62-display PRIVATE ox62-display-lib)
 install(TARGETS ox62-display RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES ox62-display.service DESTINATION lib/systemd/system)
+install(FILES ox62-display.service ox62-display-video.socket DESTINATION lib/systemd/system)
 install(FILES 70-ox62-display.rules DESTINATION lib/udev/rules.d)
 install(FILES ${CMAKE_SOURCE_DIR}/data/flags.png DESTINATION ${CMAKE_INSTALL_DATADIR}/ox62)
 # These go with the program: its fonts, its icons and LVGL.

@@ -32,6 +32,12 @@ private:
     std::vector<float> power_;
 };
 
+// Who keys, for somebody who measures the same sound himself.
+struct Keyed {
+    float hz = 0;     // their tone, 0 when nobody does
+    float noise = 0;  // what Tones has where there is only noise
+};
+
 class Finder {
 public:
     void hear(std::span<const float> sound);
@@ -40,16 +46,27 @@ public:
     // meant.
     void tone(float hz) { wanted_ = hz; }
 
-    bool keyed() const { return keyed_; }    // somebody does, in the last seconds
-    float hz() const { return hz_; }         // their tone, or the last one's; 0 before the first
+    bool keyed() const { return keyed_; }  // somebody does, in the last seconds
+    float hz() const { return hz_; }       // their tone, or the last one's; 0 before the first
+    Keyed who() const { return keyed_ ? Keyed{hz_, noise_} : Keyed{}; }
     float over_db() const { return over_; }  // how far the keyed tone stands over the noise
 
 private:
+    struct Noise {
+        float level = 0;
+        std::vector<int> tones;  // that the receiver lets through
+    };
+    struct Score {
+        float loud, keyed;  // dB
+    };
     void look();
-    float score(int t, float noise);
+    Noise listen_between();
+    void even_out(const std::vector<int>& inside);
+    void take(int t);  // one tone, all its moments
+    Score score(int t, float noise);
     Tones tones_;
-    std::vector<float> column_;
-    float wanted_ = 0, hz_ = 0, over_ = 0;
+    std::vector<float> column_, even_;
+    float wanted_ = 0, hz_ = 0, over_ = 0, noise_ = 0;
     bool keyed_ = false;
     int since_look_ = 0;
 };

@@ -34,6 +34,8 @@ public:
     void stop();
     // Whether what comes in now is the receiver. If not, there is silence instead.
     void receiver_is_there(bool there) { receiver_ = there; }
+    // Somebody else who gets all of it, silence included.
+    void on_heard(std::function<void(std::span<const int16_t>)> fn) { also_ = std::move(fn); }
     // What the receiver heard a moment ago.
     Past& past() { return past_; }
     bool running() const { return writer_ != nullptr; }
@@ -48,17 +50,21 @@ public:
     // Copies a sound file that the web page brought in, by its name in the Web server's folder. It's in the
     // list as soon as all of it is there.
     void add(const std::string& file, const Tuned& tuned, int64_t time, const json& name, const json& note);
+    // The same with one that Watch made.
+    void keep(WavReader from, const Tuned& tuned, int64_t time);
     // The file with this name, ready to play.
     static WavReader open(const std::string& file);
 
 private:
     void heard(std::span<const int16_t> samples);
     void stop_because(const std::string& sentence);
+    void copy(WavReader from, const std::string& about, const std::string& called);
     void added(const std::string& called, bool whole);
 
     Loop& loop_;
     std::function<void()> changed_;
     std::function<void(const std::string&)> stopped_;
+    std::function<void(std::span<const int16_t>)> also_;
     std::unique_ptr<WavWriter> writer_;
     std::unique_ptr<Listener> listener_;
     Past past_;

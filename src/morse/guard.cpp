@@ -16,6 +16,9 @@ namespace {
 // on the other half.
 constexpr float most_uneven = 1.6f, shortest_dot_s = 0.022f, longest_dot_s = 0.2f;
 constexpr float least_turns = -0.2f, most_together = 0.25f;
+// PSK31 goes to both sides of its tone each time it turns over, which is where it looks as if it were keyed.
+// Morse got to -0.16 there and PSK31 began at -0.45.
+constexpr float least_beside = -0.3f;
 // How much has to speak for Morse: each dot or dash counts for what its letters fit better than by chance.
 // Eight that fit well are enough, "CQ". Below 9 and above 24 words a minute it's more often something else:
 // one tone of RTTY, whose bits are as long as such dots, goes a long way to look like Morse. Half of it is
@@ -220,14 +223,17 @@ Proof prove(std::span<const Letter> all, std::span<const float> sound, double fr
     sound = sound.subspan(static_cast<size_t>(a), static_cast<size_t>(b - a));
 
     // The tone with 50 Hz to both sides, so that one that wanders doesn't look like one that is keyed.
-    std::vector<float> around = power(sound, tone_hz);
+    std::vector<float> around = power(sound, tone_hz), sides;
     const float own_deviation = spread(root(around)).deviation;
-    for (const float beside : {-50.f, -25.f, 25.f, 50.f}) add(around, power(sound, tone_hz + beside));
+    for (const float beside : {-50.f, 50.f}) add(sides, power(sound, tone_hz + beside));
+    for (const float beside : {-25.f, 25.f}) add(around, power(sound, tone_hz + beside));
+    add(around, sides);
     around = root(around);
     const std::vector<float> marks =
         keyed(last, own, from_s + static_cast<double>(a) / rate + middle_s, around);
     p.fits = alike(around, marks);
     if (!enough(p.elements, p.fits, p.dot_s, likely)) return p;
+    p.beside = alike(root(sides), marks);
 
     std::vector<float> others;  // all of them together, for one that jumps to a different place every time
     for (float beside = -900; beside <= 900; beside += 50) {
@@ -241,7 +247,7 @@ Proof prove(std::span<const Letter> all, std::span<const float> sound, double fr
         add(others, other);
     }
     if (!others.empty()) p.turns = std::min(p.turns, alike(root(others), marks));
-    p.morse = p.turns >= least_turns && p.together <= most_together;
+    p.morse = p.turns >= least_turns && p.beside >= least_beside && p.together <= most_together;
     return p;
 }
 }  // namespace ox::morse

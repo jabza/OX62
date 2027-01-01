@@ -52,11 +52,21 @@ std::string code_of(std::string service) {
     for (char& c : service) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     std::string all;
     if (!fs::is_directory(top / "src" / service)) return all;
-    for (const auto& file : fs::directory_iterator(top / "src" / service)) {
+    for (const auto& file : fs::recursive_directory_iterator(top / "src" / service)) {
         const std::string name = file.path().filename();
-        if (name.ends_with(".cpp") && !name.ends_with("_test.cpp")) all += contents(file.path());
+        const bool a_test = file.path().string().find("/tests/") != std::string::npos;
+        if (name.ends_with(".cpp") && !name.ends_with("_test.cpp") && !a_test) all += contents(file.path());
     }
     return all;
+}
+
+// A program, or a part of one, that has this name.
+bool is_built(const std::string& what) {
+    for (const auto& file : fs::recursive_directory_iterator(top / "src"))
+        if (const fs::path p = file.path();
+            p.extension() == ".cpp" && (p.stem() == what || p.parent_path().stem() == what))
+            return true;
+    return false;
 }
 
 // A row on the screen can do what it says. The others wait behind hidden_until for what isn't built yet, and
@@ -70,7 +80,10 @@ void check_built(const json& e) {
         return code_of(service).find("\"" + what + "\"") != std::string::npos;
     };
     if (const std::string later = e.value("hidden_until", ""); !later.empty()) {
-        must(!fs::is_directory(top / "src" / later), "is hidden, and " + later + " is there");
+        must(!is_built(later), "is hidden, and " + later + " is there");
+        // Display is ready to draw some things before anybody finds them.
+        if (e.contains("owner") && e["owner"] != "Display")
+            must(!offers(e["owner"], name), "is hidden, and its service uses it");
         if (e.contains("do") && e["do"]["action"] == later)
             must(!offers(e["do"]["service"], later), "is hidden, and its service can do it");
         return;
@@ -106,6 +119,8 @@ void test_the_file() {
     CHECK_EQ(list.at("transmit.rx_only").at("at_radio"), json("off"));
     CHECK_EQ(list.at("transmit.rx_only").at("start"), json(true));
     CHECK_EQ(list.at("transmit.allowed").at("at_radio"), json(true));
+    // The hand that is on the key at the radio counts on it.
+    CHECK_EQ(list.at("morse.trainer").value("at_radio", json()), json("off"));
     CHECK_EQ(list.at("web.transmit").at("at_radio"), json(true));
     CHECK_EQ(list.at("web.transmit").at("start"), json("off"));
     // What can be on or off and has more inside reads the same everywhere: its first row inside is that
@@ -122,6 +137,45 @@ void test_the_file() {
     CHECK_EQ(list.at("display.mark_morse").at("start"), json(true));
     CHECK_EQ(list.at("radio.step_voice_hz").at("start"), json(100));
     CHECK_EQ(list.at("radio.step_am_hz").at("start"), json(5000));
+}
+
+// A new setting belongs to the person alone, until somebody writes `by` beside it. Only the web page may
+// change it without anyone having thought about that. So where a mistake lets the radio send more, or lets
+// somebody in, the list has to say.
+void test_everything_is_decided() {
+    const List list(the_list());
+    for (const auto& [name, e] : list.all()) {
+        const auto must = [&, &name = name](bool ok, const char* what) {
+            if (!ok) check_that(false, (name + " " + what).c_str(), OX62_LIST, 0);
+        };
+        const bool sends = name.starts_with("transmit.") || name.starts_with("transverter.");
+        const bool lets_in =
+            name.starts_with("web.") || name.starts_with("mcp.") || name.starts_with("tunnel.");
+        if (sends || lets_in)
+            must(e.contains("at_radio"), "doesn't say whether the web page may change it: at_radio");
+        const auto by = list.by(name);
+        // A program on the USB cable is at the radio too.
+        const bool only_there = e.value("at_radio", json(false)) != false;
+        must(!only_there || by.empty() || by == std::vector<std::string>{"ox62-usb"},
+             "is for whoever is at the radio, and has a `by`");
+        must(!only_there || !list.secret(name), "is a secret, and set_secret doesn't look at at_radio");
+        must(by.empty() || !(lets_in || name.starts_with("me.")),
+             "is nobody's but the person's, and has a `by`");
+        for (const auto& user : by) {
+            must(user.starts_with("ox62-"), "has a `by` that is no service's user");
+            must(user != "ox62-display" && user != "ox62-web",
+                 "names Display or Web, which may change it anyway");
+            must(user != "ox62-mcp", "lets MCP change it, which has no Change door");
+            must(!sends || user == "ox62-usb", "is about sending, and only the USB cable may change that");
+        }
+    }
+    // What lets the radio send more, or by itself, is changed at the radio. The transverter moves where it
+    // sends.
+    for (const char* name : {"transmit.max_watts", "transmit.digital_max_watts", "transmit.vox",
+                             "transmit.vox_sensitivity", "transverter.1.on", "transverter.2.shift_hz"})
+        check_that(list.at(name).at("at_radio") == true, name, OX62_LIST, 0);
+    // Whoever has the file has the passwords, and the web server can read every backup.
+    CHECK_EQ(list.at("system.backup_passwords").at("at_radio"), json(true));
 }
 
 // The five pages are those of the tables in DESIGN.md: each setting once, in the same order.
@@ -249,6 +303,7 @@ void test_a_wrong_file() {
 
 int main() {
     test_the_file();
+    test_everything_is_decided();
     test_the_pages();
     test_values();
     test_together();

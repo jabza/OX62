@@ -38,7 +38,7 @@ const char* Radio::warning() const {
     if (no_antenna_) return "The antenna doesn't match, so nothing is sent. Let go and check it.";
     if (key_down_since_ && Clock::now() - *key_down_since_ >= key_is_stuck)
         return "The Morse key is held down. Check its plug.";
-    if (last_->too_hot) return "The radio is hot. Let it rest.";
+    if (heat_.hot()) return "The radio is hot. Let it rest.";
     if (last_->battery_too_hot) return "The battery is too hot.";
     if (last_->battery_too_cold) return "The battery is too cold.";
     if (last_->supply_too_low) return "The power supply is too low.";
@@ -70,6 +70,7 @@ json Radio::state() const {
            {"rit_hz", tuning_.rit_hz()},
            {"xit_hz", options_.get("transmit.xit_hz", 0)},
            {"split", options_.get("transmit.split", false)},
+           {"wr12", tuning_.on_wr12(hz)},
            {"send_hz", t.hz},
            {"mic_on_dial", t.move_dial},
            {"locked", locked_},
@@ -83,6 +84,7 @@ json Radio::state() const {
            {"borrowed", nullptr},
            {"control", {{"who", control_.empty() ? "radio" : "web"}, {"name", control_}}},
            {"speaker", speaker_},
+           {"hears_mic", speaker_ == "mic" && link_.written() >= mic_number_},
            {"warning", nullptr}};
     if (const char* w = warning()) j["warning"] = w;
     if (why) j["can_send"] = *why;
@@ -128,19 +130,20 @@ json Radio::chip_state() const {
 }
 
 json Radio::all_bands() const {
-    json list = json::array(), parts = json::array(), ham = json::array();
-    for (const Band& b : bands(tuning_.region))
-        list.push_back({{"name", b.name},
-                        {"key", b.key()},
-                        {"from_hz", b.from_hz},
-                        {"to_hz", b.to_hz},
-                        {"kind", b.kind == Use::phone ? "ham" : use_name(b.kind)},
-                        {"ham_button", b.ham_button},
-                        {"all_button", b.all_button}});
+    json list = json::array(), parts = json::array(), ham = json::array(), tunes = json::array();
+    for (const Band* b : tuning_.all_bands())
+        list.push_back({{"name", b->name},
+                        {"key", b->key()},
+                        {"from_hz", b->from_hz},
+                        {"to_hz", b->to_hz},
+                        {"kind", b->kind == Use::phone ? "ham" : use_name(b->kind)},
+                        {"ham_button", b->ham_button},
+                        {"all_button", b->all_button}});
+    for (const Range& r : tuning_.ranges()) tunes.push_back({{"from_hz", r.from_hz}, {"to_hz", r.to_hz}});
     for (const Part& p : ham_plan(tuning_.region))
         parts.push_back({{"from_hz", p.from_hz}, {"to_hz", p.to_hz}, {"use", use_name(p.use)}});
     for (const Range& r : ham_ranges()) ham.push_back({{"from_hz", r.from_hz}, {"to_hz", r.to_hz}});
-    return {{"bands", list}, {"parts", parts}, {"may_send", ham}};
+    return {{"bands", list}, {"parts", parts}, {"may_send", ham}, {"tunes", tunes}};
 }
 
 void Radio::offer_look() {
@@ -152,6 +155,8 @@ void Radio::offer_look() {
     add("chip", [this] { return chip_state(); });
     add("meter", [this] { return last_meter_; });
     add("bands", [this] { return all_bands(); });
+    add("power_button", [this]() -> json { return {{"presses", button_presses_}}; });
+    add("wr12", [this] { return wr12_state(); });
     add("mic_key", [this]() -> json {
         const auto [key, band] = chip::mic_key(mic_key_);
         return {{"key", key}, {"band", band}, {"down", !key.empty()}};

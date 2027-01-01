@@ -10,9 +10,11 @@ public:
     void tell(const std::string& text, const char* kind) {
         display_.change("tell", {{"text", text}, {"kind", kind}});
     }
-    // A card with something to type in elsewhere. 0 seconds takes it away.
-    void code(const char* kind, const std::string& code, const std::string& name, int seconds) {
-        display_.change("code", {{"kind", kind}, {"code", code}, {"name", name}, {"seconds", seconds}});
+    // A card with something to type in elsewhere. 0 seconds takes it away. root: for SSH, that it may log in.
+    void code(const char* kind, const std::string& code, const std::string& name, int seconds,
+              bool root = false) {
+        display_.change(
+            "code", {{"kind", kind}, {"code", code}, {"name", name}, {"seconds", seconds}, {"root", root}});
     }
 
 private:

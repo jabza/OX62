@@ -268,7 +268,7 @@ class Logbook(pretend.Service):
 class Online(pretend.Service):
     """HamQTH's names, and how the four sites are."""
 
-    names = {"DL0NEW": {"name": "Berta", "qth": "Hamburg", "grid": "JO43"}}
+    names = {"1Q7NEW": {"name": "Berta", "qth": "Hamburg", "grid": "JO43"}}
 
     def look(self, what, args):
         return self.names.get(args["call"], {}) if what == "callbook" else super().look(what, args)

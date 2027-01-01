@@ -1,0 +1,14 @@
+[Unit]
+Description=Where the web server is reached from home
+# When the service is stopped, this goes too. Otherwise the next visitor would start it again.
+PartOf=ox62-web.service
+
+[Socket]
+ListenStream=80
+ListenStream=443
+FileDescriptorName=home
+Service=ox62-web.service
+# Your home network and the radio's own hotspot. A visitor from the internet doesn't get here, even if the router sends
+# them on.
+IPAddressDeny=any
+IPAddressAllow=localhost link-local 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fc00::/7

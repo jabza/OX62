@@ -14,6 +14,7 @@ struct StatusLook {
     };
     std::array<Tag, 6> tags;      // VFO, mode, AGC, PRE, ATT, ATU
     std::array<bool, 6> icons{};  // Wi-Fi, Bluetooth, music, keyboard, GPS, MCP
+    bool cable = false;           // a plug in Wi-Fi's place, as the internet comes through a cable
     bool operator==(const StatusLook&) const = default;
 };
 void draw_status(Canvas& canvas, const StatusLook& look);

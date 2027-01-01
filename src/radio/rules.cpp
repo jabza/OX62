@@ -14,7 +14,8 @@ bool within(int64_t hz, int64_t from, int64_t to) {
 // Whether the frequency alone allows it.
 std::optional<std::string> why_not_here(const Situation& s) {
     if (s.mode == Mode::wfm || (!s.transverter && s.hz > 55'000'000))
-        return "FM radio and airband are only for listening.";
+        return s.hz > 137'000'000 ? "Above 55 MHz the radio is only for listening."
+                                  : "FM radio and airband are only for listening.";
     if (!within(s.chip_hz, 100'000, 55'000'000)) return "The radio can only send from 0.1 to 55 MHz.";
     // Where a transverter works is set by hand, and the ham list has nothing above 54 MHz.
     if (!s.anywhere && !s.transverter && !in_ham_band(s.hz))
@@ -30,6 +31,7 @@ bool of_another_radio(const std::string& firmware) {
 std::optional<std::string> why_not(const Situation& s) {
     if (s.other_radio) return "This radio isn't an X6200, so nothing can be sent.";
     if (s.rx_only) return "RX only is on, so nothing can be sent.";
+    if (s.wr12) return s.wr12;
     if (s.receive_only) return "An app has the radio for listening only.";
     if (s.tone_only()) return "The trainer is on, so your key only makes a tone.";
     return why_not_here(s);
@@ -37,7 +39,7 @@ std::optional<std::string> why_not(const Situation& s) {
 
 chip::BandTable band_table(const Situation& s, const chip::BandSwitches& factory,
                            std::span<const Range> ranges) {
-    if (s.rx_only) return {};  // shut: no band at all
+    if (s.shut()) return {};  // no band at all
     chip::BandTable t{false, factory};
     if (s.other_radio) return t;  // nothing is written to a chip we don't know
     // While only listening the table stays as the factory made it, so the key can still sound its tone.

@@ -2,6 +2,7 @@
 // The two names on D-Bus, Settings and Logbook. docs/services.md says what they answer to.
 #include <functional>
 #include <future>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -51,6 +52,7 @@ private:
     void mark_rx_only();
     void save_soon();
     void save();
+    void not_saved(const std::string& why);  // says it on the screen, once until it works again
 
     Store& store_;
     Service service_;
@@ -86,5 +88,6 @@ private:
     Service service_;
     Client stations_;
     bool stations_there_ = false, asking_ = false;
+    std::map<int64_t, std::string> added_by_;  // the Linux user, for the contacts since this service started
 };
 }  // namespace ox

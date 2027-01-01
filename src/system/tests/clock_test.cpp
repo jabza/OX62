@@ -1,8 +1,6 @@
 // The clock, who may set it, and the GPS that says where and when we are.
 #include "../clock.hpp"
 
-#include <fcntl.h>
-#include <pty.h>
 #include <sys/time.h>
 #include <unistd.h>
 
@@ -16,6 +14,7 @@
 #include "../places.hpp"
 #include "check.hpp"
 #include "fake_others.hpp"
+#include "pretend_gps.hpp"
 #include "radio.hpp"
 
 using namespace ox;
@@ -245,14 +244,6 @@ void a_time_station_that_ends_early() {
 
 // ---- GPS
 
-std::string sentence(const std::string& inside) {
-    unsigned sum = 0;
-    for (const char c : inside) sum ^= static_cast<unsigned char>(c);
-    char end[8];
-    std::snprintf(end, sizeof end, "*%02X\r\n", sum);
-    return "$" + inside + end;
-}
-
 void reading_nmea() {
     Nmea n;
     // How a u-blox 7 in a USB stick says it. This one is at the Royal Observatory in Greenwich.
@@ -284,41 +275,6 @@ void reading_nmea() {
     CHECK(!n.take("x" + std::string(1, '\0') + "\r\n"));
     CHECK(n.take(sentence("GPRMC,120000.00,A,9928.6780,N,00000.0880,W,0.012,,311226,,,A")));
     CHECK(!n.fix().at);
-}
-
-struct PretendGps {
-    explicit PretendGps(const std::string& name) : path(place("/dev/" + name)) {
-        std::filesystem::create_directories(place("/dev"));
-        char slave[100];
-        CHECK(openpty(&fd, &other, slave, nullptr, nullptr) == 0);
-        fcntl(fd, F_SETFL, O_NONBLOCK);
-        std::filesystem::create_symlink(slave, path);
-    }
-    ~PretendGps() { unplug(); }
-    void unplug() {
-        if (fd < 0) return;
-        std::error_code e;
-        std::filesystem::remove(path, e);
-        close(fd);
-        close(other);
-        fd = -1;
-    }
-    // Whether anyone listens or not.
-    void say(const std::string& text) { (void)!write(fd, text.data(), text.size()); }
-    std::string path;
-    int fd = -1, other = -1;
-};
-
-std::string rmc_now(double ahead, const char* place = "5128.6780,N,00000.0880,W") {
-    const double t = clock_now() + ahead;
-    const time_t whole = time_t(t);
-    tm u{};
-    gmtime_r(&whole, &u);
-    char text[160];
-    std::snprintf(text, sizeof text, "GPRMC,%02d%02d%05.2f,A,%s,0.0,,%02d%02d%02d,,,A", u.tm_hour, u.tm_min,
-                  u.tm_sec + std::floor((t - double(whole)) * 100) / 100, place, u.tm_mday, u.tm_mon + 1,
-                  u.tm_year % 100);
-    return sentence(text);
 }
 
 void a_receiver() {
@@ -357,11 +313,32 @@ void a_receiver() {
     w.radio.set({{"gps.on", false}});
     CHECK(until(w.loop, [&] { return gps.status()["state"] == "off"; }));
 }
+
+// A WR12 has the same USB id as many receivers. Only Radio talks to that one, and says which ports aren't.
+void what_it_leaves_alone() {
+    World w({{"clock.auto", true}, {"gps.on", true}});
+    Gps gps(w.loop, w.settings, {[] {}, [](double) {}});
+    PretendGps keyer("ttyACM0"), other_keyer("ttyACM1"), wr12("ttyACM2");
+    keyer.has_id("1209", "ff42");
+    other_keyer.has_id("1209", "ff43");
+    wr12.has_id("0483", "5740");
+    const auto found = [&] {
+        for (PretendGps* port : {&keyer, &other_keyer, &wr12}) port->say(rmc_now(0));
+        wait(w.loop, Millis(20));
+        return gps.status()["state"] == "found";
+    };
+    gps.not_wr12({"ttyACM3"});
+    CHECK(!until(w.loop, found, Millis(5200)));  // it looks every 2.5 seconds
+    gps.not_wr12({"ttyACM2"});
+    CHECK(until(w.loop, found, Millis(15'000)));
+    gps.not_wr12({});  // a person has said now that it is one
+    CHECK_EQ(gps.status()["state"].get<std::string>(), "none");
+}
 }  // namespace
 
 int main() {
     for (const auto test : {by_hand, who_comes_first, own_time_server, zones, from_a_time_station,
-                            a_time_station_that_ends_early, reading_nmea, a_receiver}) {
+                            a_time_station_that_ends_early, reading_nmea, a_receiver, what_it_leaves_alone}) {
         new_root();
         test();
     }

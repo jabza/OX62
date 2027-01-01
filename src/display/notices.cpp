@@ -14,7 +14,7 @@ namespace ox {
 namespace {
 using enum MessageLook::Kind;
 
-constexpr uint32_t five_minutes = 300'000;
+constexpr uint32_t half_a_minute = 30'000, five_minutes = 300'000;
 constexpr uint32_t a_restart = 15'000;  // away for longer than this, and somebody switched it off
 constexpr int countdown_s = 30;         // Radio's, before the empty battery switches it off
 constexpr uint32_t just_now = 1500;     // a touch that long ago is what ended something
@@ -123,6 +123,7 @@ void Notices::look_at_key() {
 
 void Notices::tick() {
     look_at_key();
+    look_at_warning();
     const uint32_t now = now_ms();
     for (Part& part : parts_) {
         std::erase_if(part.stops, [&](uint32_t when) { return now - when > five_minutes; });
@@ -140,10 +141,66 @@ void Notices::tick() {
 void Notices::look() {
     look_at_step();
     look_at_antenna();
+    look_at_warning();
+    look_at_headphones();
     look_at_borrowing();
     look_at_the_web();
     look_at_battery();
     look_at_chip();
+    look_at_wr12();
+}
+
+void Notices::look_at_wr12() {
+    const Look& wr12 = display_.known.wr12;
+    if (!wr12.known()) return;
+    // What happened before we started is no news.
+    const int number = field(wr12["news"], "number", 0);
+    if (std::exchange(wr12_news_, number).value_or(number) != number && number)
+        display_.say_anywhere(field(wr12["news"], "text", ""),
+                              field(wr12["news"], "good", false) ? ok : warn);
+
+    const std::string question = wr12.get("question", "");
+    if (question == wr12_asked_) return;
+    if (std::exchange(wr12_card_, false)) display_.answered(Card::Rank::question);
+    wr12_asked_.clear();
+    if (question.empty() || display_.says_something()) return;  // it would cover the message
+    wr12_asked_ = question;
+    ask_about_wr12();
+}
+
+// Until it's answered nothing can be sent. Closing it answers nothing: button 1 is GEN and APP as well.
+void Notices::ask_about_wr12() {
+    // Whoever answers has to see what is in the antenna line, so nobody does from the web page.
+    const auto says = [this](bool on) {
+        return [this, on](const Press& press) {
+            wr12_card_ = false;
+            if (press.at_radio) return display_.services.change("Radio", "wr12", {{"on", on}});
+            wr12_asked_.clear();
+            display_.say(tr("Answer this at the radio."), warn);
+        };
+    };
+    Card card;
+    card.danger = false;
+    card.otherwise = [this] { wr12_card_ = false; };
+    if (display_.known.wr12.get("question", "") == std::string("is_it_one")) {
+        card.look.title = tr("Is this a WR12?");
+        card.look.lines = {tr("Some GPS receivers look the same to the radio."),
+                           tr("Nothing can be sent until you say which it is.")};
+        card.safe = tr("Not now");
+        card.other = tr("No");
+        card.other_then = says(false);
+        card.deed = tr("It's a WR12");
+        card.then = says(true);
+    } else {
+        card.look.title = tr("Is the WR12 out of the antenna line?");
+        card.look.lines = {tr("It was unplugged while it listened, and sending into it could break it."),
+                           tr("Take it out, or plug it in again.")};
+        card.safe = tr("Not yet");
+        card.deed = tr("It's out");
+        card.then = says(false);
+    }
+    wr12_card_ = true;
+    display_.ask(std::move(card));
 }
 
 void Notices::step_asked() {
@@ -178,6 +235,30 @@ void Notices::look_at_antenna() {
         display_.say_anywhere(tr("No match found. Try the other antenna or a new length."), warn);
     } else if (result == "did_not_start") {
         display_.say_anywhere(tr("The tuner didn't start."), warn);
+    }
+}
+
+// What the radio warns of: too hot, too cold, too little power. Some come and go many times a minute, so the
+// same one isn't said again at once, and not before five minutes when nobody sends.
+void Notices::look_at_warning() {
+    const std::string warning = display_.known.radio.get("warning", "");
+    if (warning.empty()) return;
+    const uint32_t again = display_.known.sending() ? half_a_minute : five_minutes;
+    if (warning == warned_of_ && now_ms() - warned_ < again) return;
+    warned_of_ = warning;
+    warned_ = now_ms();
+    display_.say_anywhere(warning, warn);
+}
+
+// The radio chip makes the tone of the key, and it doesn't come to Linux. Once for each time they're put on.
+void Notices::look_at_headphones() {
+    const auto& known = display_.known;
+    const json& sending = known.radio["sending"];
+    if (known.sound.get("output", "") != "headset") {
+        tone_told_ = false;
+    } else if (field(sending, "why", "") == "morse" && field(sending, "id").is_null() &&
+               !std::exchange(tone_told_, true)) {
+        display_.say_anywhere(tr("Bluetooth headphones don't have your own Morse tone."), info);
     }
 }
 

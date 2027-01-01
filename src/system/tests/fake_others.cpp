@@ -147,6 +147,8 @@ FakeRauc::FakeRauc(Bus& bus) : fake(bus, "de.pengutronix.rauc", "/none") {
         log.push_back("mark " + a.at(0).get<std::string>() + " " + a.at(1).get<std::string>());
         return {"rootfs.0", "marked"};
     });
+    fake.method(installer, "GetPrimary", "s",
+                [this](const std::string&, const json&) -> json { return json::array({primary}); });
     fake.method(installer, "InstallBundle", "", [this, installer](const std::string&, const json& a) -> json {
         log.push_back("install " + a.at(0).get<std::string>());
         if (!refuses.empty())

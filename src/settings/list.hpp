@@ -3,6 +3,7 @@
 // be. The fields are explained in docs/services.md.
 #include <map>
 #include <string>
+#include <vector>
 
 #include "common/bus.hpp"
 #include "common/text.hpp"
@@ -19,6 +20,10 @@ public:
 
     bool secret(const std::string& name) const { return at(name).value("secret", false); }
     bool kept(const std::string& name) const { return at(name).value("kept", true); }
+    // The Linux users this setting is for, besides the person. Mostly there are none.
+    std::vector<std::string> by(const std::string& name) const {
+        return at(name).value("by", std::vector<std::string>());
+    }
 
     // The value as it's stored, or Refused with what is wrong with it.
     json check(const std::string& name, const json& value) const;

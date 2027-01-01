@@ -334,7 +334,8 @@ void passwords() {
     Screen s;
     CHECK(!s.terminal->secret());
     s.enter("read -s -p 'Password: ' word; echo; echo ${#word}");
-    CHECK(s.wait([&] { return s.terminal->secret(); }));
+    // Both: the echo is off a moment before the words are here.
+    CHECK(s.wait([&] { return s.terminal->secret() && s.cursor_line() == "Password: "; }));
     CHECK_EQ(s.terminal->open_line(), "Password: ");
     s.terminal->run("hidden");
     CHECK(s.wait([&] { return s.shows("\n6\n"); }));

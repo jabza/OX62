@@ -17,6 +17,9 @@
 namespace ox {
 namespace {
 constexpr size_t biggest_import = 4 * 1024 * 1024;  // the radio needs seconds for this already
+constexpr size_t smallest_part = 64 * 1024;         // no contact is longer
+constexpr int exported_at_once = 1000;
+constexpr size_t biggest_export = 2 * 1024 * 1024;  // D-Bus takes no message over 32 MB
 constexpr int64_t hour = 3600;
 
 const std::string gone_meanwhile = "That entry isn't there any more.";
@@ -215,15 +218,16 @@ json Logbook::worked(const json& asked) {
         json values = {asked.value("band", "")};
         add_mode(values, mode);
         values.push_back(call);
-        const json log = db_->row("SELECT count(*) AS times, max(at) AS last, ifnull(sum(band=? AND " +
-                                      same_mode + "),0)>0 AS here FROM contacts WHERE call=?",
+        const json log = db_->row("SELECT count(*) AS times, max(at) AS last, max(CASE WHEN band=? AND " +
+                                      same_mode + " THEN at END) AS last_here FROM contacts WHERE call=?",
                                   values);
         const bool new_country =
             !its_country.empty() &&
             db_->row("SELECT 1 FROM contacts WHERE " + country + "=? LIMIT 1", {its_country}).is_null();
         all[call] = {{"times", log["times"]},
                      {"last", log["last"]},
-                     {"here", log["here"] == 1},
+                     {"here", !log["last_here"].is_null()},
+                     {"last_here", log["last_here"]},
                      {"new_country", new_country}};
     }
     return all;
@@ -250,10 +254,10 @@ json Logbook::like(const json& c, int64_t since, int64_t until) {
                      values);
 }
 
-int64_t Logbook::same_minute(const json& c) {
-    const int64_t minute = minute_of(c["at"]);
-    const json same = like(c, minute, minute + 60);
-    return same.empty() ? 0 : same[0]["id"].get<int64_t>();
+int64_t Logbook::saved_already(const json& c, Same same) {
+    const int64_t since = same == Same::second ? c["at"].get<int64_t>() : minute_of(c["at"]);
+    const json there = like(c, since, since + (same == Same::second ? 1 : 60));
+    return there.empty() ? 0 : there[0]["id"].get<int64_t>();
 }
 
 int64_t Logbook::insert(const json& c, const json& send_after) {
@@ -287,10 +291,10 @@ void Logbook::fill_my_place(json& c) {
     if (!last.is_null()) c.update(last);
 }
 
-int64_t Logbook::add(const json& contact, const std::vector<std::string>& sites) {
+int64_t Logbook::add(const json& contact, const std::vector<std::string>& sites, Same same) {
     json c = check_contact(contact, empty_contact());
     if (!contact.contains("my_reference")) fill_my_place(c);
-    if (same_minute(c)) throw Refused("That contact is saved already.");
+    if (saved_already(c, same)) throw Refused("That contact is saved already.");
     Transaction all(*db_);
     const int64_t id = insert_for(sites, c, contact.value("open", false));
     all.commit();
@@ -299,7 +303,7 @@ int64_t Logbook::add(const json& contact, const std::vector<std::string>& sites)
 
 json Logbook::add_lines(const json& contacts, const std::vector<std::string>& sites, bool only_check) {
     const auto save = [&](const json& c) -> json {
-        if (const int64_t there = same_minute(c))
+        if (const int64_t there = saved_already(c))
             return {{"already", there}, {"why", "That contact is saved already."}};
         return {{"id", insert_for(sites, c, false)}};
     };
@@ -308,7 +312,7 @@ json Logbook::add_lines(const json& contacts, const std::vector<std::string>& si
         save);
 }
 
-void Logbook::change(const json& change) {
+void Logbook::change(const json& change, Same same) {
     const int64_t id = change.at("id");
     json old = db_->row("SELECT id, at, " + fields + "fields, filled FROM contacts WHERE id=?", {id});
     if (old.is_null()) throw Refused(gone_meanwhile);
@@ -322,7 +326,7 @@ void Logbook::change(const json& change) {
     const json c = check_contact(change, old);
     const auto differs = [&](const char* name) { return c[name] != old[name]; };
     if ((differs("call") || differs("band") || differs("mode") || differs("submode") || differs("at")) &&
-        same_minute(c))
+        saved_already(c, same))
         throw Refused("That contact is saved already.");
 
     Transaction all(*db_);
@@ -384,17 +388,37 @@ void Logbook::set_countries(const json& found) {
 // ---- Files
 
 json Logbook::export_adif(const json& which) {
-    const Where w = contacts_where(which);
-    json rows = db_->rows("SELECT " + fields + "fields FROM contacts" + w.sql + " ORDER BY at, id", w.values);
+    Where w = contacts_where(which);
+    const json total = db_->row("SELECT count(*) AS n FROM contacts" + w.sql, w.values)["n"];
+    const json from = which.value("from", json());
+    if (from.is_object()) {
+        w.add("(at, id) > (?,?)", from.at("at"));
+        w.values.push_back(from.at("id"));
+    }
+    w.values.push_back(exported_at_once + 1);
+    json rows = db_->rows(
+        "SELECT id, at, " + fields + "fields FROM contacts" + w.sql + " ORDER BY at, id LIMIT ?", w.values);
+    json next;
+    size_t n = 0, bytes = 0;
+    while (n < rows.size() && n < exported_at_once && bytes < biggest_export) {
+        const json& more = rows[n++]["fields"];
+        bytes += more.is_string() ? more.get_ref<const std::string&>().size() : 0;
+    }
+    if (n < rows.size()) {
+        rows.erase(rows.begin() + static_cast<std::ptrdiff_t>(n), rows.end());
+        next = {{"at", rows.back()["at"]}, {"id", rows.back()["id"]}};
+    }
     for (auto& row : rows) row["fields"] = parsed(row["fields"], json::object());
     OwnFields own;
     for (const auto& row : db_->rows("SELECT name, words FROM own_fields")) own[row["name"]] = row["words"];
     const std::time_t now = std::time(nullptr);
     char day[16];
     std::strftime(day, sizeof day, "%Y-%m-%d", std::gmtime(&now));
+    const Part part = from.is_object() ? Part::next : next.is_null() ? Part::whole : Part::first;
     return {{"name", std::string("OX62-contacts-") + day + ".adi"},
-            {"text", adif_file(rows, own, now)},
-            {"contacts", rows.size()}};
+            {"text", adif_file(rows, own, now, part)},
+            {"contacts", total},
+            {"next", next}};
 }
 
 // Thousands of contacts take longer than systemd waits for a sign of life.
@@ -403,19 +427,46 @@ static void still_alive(size_t contacts) {
 }
 
 json Logbook::import_adif(const std::string& text, bool only_count) {
+    json all = import_part(text, 0, 0, only_count);
+    all.erase("next");
+    return all;
+}
+
+json Logbook::import_part(const std::string& text, size_t from, size_t more, bool only_count) {
     if (text.size() > biggest_import) throw Refused("That file is too big. Split it up first.");
-    const AdifLog log = read_adif(text);
-    if (log.contacts.empty()) throw Refused("There are no contacts in that file.");
-    int added = 0, already = 0, only_heard = 0;
-    std::set<std::string> lines;  // two of one file are only the same when the minute is
-    std::set<int64_t> counted;    // each contact that was here before counts for one line
+    if (more && text.size() < smallest_part) throw Refused("That part of the file is too short.");
+    if (from == 0) {
+        coming_ = {};
+        coming_.only_count = only_count;
+        coming_.newest = db_->row("SELECT ifnull(max(id),0) AS id FROM contacts")["id"];
+    }
+    Coming& file = coming_;
+    if (from != file.next || only_count != file.only_count)
+        throw Refused("A part of that file is missing. Start again.");
+    file.next = from + file.reader.read(text, more);
+    take(file, file.reader.log);
+    file.reader.log = {};
+    json answer{{"added", file.added},
+                {"already", file.already},
+                {"heard", file.heard},
+                {"unreadable", file.unreadable},
+                {"next", more ? json(file.next) : json()}};
+    if (more) return answer;
+    const bool none = file.added + file.already + file.heard == 0;
+    coming_ = {};
+    if (none) throw Refused("There are no contacts in that file.");
+    return answer;
+}
+
+// All of this part is added, or nothing of it. What came with the parts before is in already, so when it ends
+// here the same file brings the rest the next time.
+void Logbook::take(Coming& file, const AdifLog& log) {
     Transaction all(*db_);
-    const int64_t newest = db_->row("SELECT ifnull(max(id),0) AS id FROM contacts")["id"];
     size_t n = 0;
     for (const auto& c : log.contacts) {
         still_alive(++n);
         if (c["fields"].value("SWL", "") == "Y") {
-            ++(heard.take_from_log(c) ? only_heard : already);
+            ++(heard.take_from_log(c) ? file.heard : file.already);
             continue;
         }
         const int64_t at = c["at"];
@@ -424,21 +475,54 @@ json Logbook::import_adif(const std::string& text, bool only_count) {
         int64_t nearest = 0, away = 901;
         for (const auto& one : like(c, at - 900, at + 901)) {
             const int64_t id = one["id"], apart = std::abs(one["at"].get<int64_t>() - at);
-            if (id <= newest && !counted.contains(id) && apart < away) nearest = id, away = apart;
+            if (id <= file.newest && !file.counted.contains(id) && apart < away) nearest = id, away = apart;
         }
-        if (!lines.insert(line).second) {
-            ++already;
+        if (!file.lines.insert(line).second) {
+            ++file.already;
         } else if (nearest) {
-            counted.insert(nearest);
-            ++already;
+            file.counted.insert(nearest);
+            ++file.already;
         } else {
             insert(c);
-            ++added;
+            ++file.added;
         }
     }
+    file.unreadable += log.unreadable;
     for (const auto& [name, words] : log.own) keep_own(name, words);
-    if (!only_count) all.commit();
-    return {{"added", added}, {"already", already}, {"heard", only_heard}, {"unreadable", log.unreadable}};
+    if (!file.only_count) all.commit();
+}
+
+// Two stations rarely wrote down the same minute. The mode can be called another way at a site, or only by
+// its kind, so it decides between two, and only one that is certainly another mode doesn't count.
+int Logbook::mark_confirmed(const std::string& site, const json& contacts) {
+    static const std::set<std::string> kinds = {"", "DATA", "DIGITAL", "PHONE", "PH", "IMAGE"};
+    int found = 0;
+    Transaction all(*db_);
+    for (const json& c : contacts) {
+        still_alive(static_cast<size_t>(found) + 1);
+        const auto at = time_of(c.at("qso_date"), c.at("time_on"));
+        if (!at) continue;
+        const std::string said = capitals(c.at("mode")), part = capitals(c.value("submode", ""));
+        const AdifMode mode = adif_mode(part.empty() ? said : part);
+        int64_t best = 0, away = 2 * 901;
+        for (const json& one :
+             db_->rows("SELECT id, at, mode, submode FROM contacts WHERE call=? AND band=? AND "
+                       "at>=? AND at<?",
+                       {c.at("call"), c.at("band"), *at - 900, *at + 960})) {
+            const std::string its = one["mode"], its_part = one["submode"];
+            const bool same = its == mode.mode && (its == "SSB" || its_part.empty() || mode.submode.empty() ||
+                                                   its_part == mode.submode);
+            if (!same && !kinds.contains(said)) continue;
+            // At worst a minute further than one of the right mode.
+            const int64_t apart = std::abs(one["at"].get<int64_t>() - *at) + (same ? 0 : 901);
+            if (apart < away) best = one["id"], away = apart;
+        }
+        if (!best) continue;
+        uploads.mark_confirmed(site, best, c.value("date", ""));
+        ++found;
+    }
+    all.commit();
+    return found;
 }
 
 void Logbook::keep_own(const std::string& name, const std::string& words) {
@@ -470,7 +554,7 @@ int Logbook::import_contacts(Db& theirs) {
         // One that can't be read never stops the rest.
         try {
             const json c = contact_from_backup(row);
-            if (same_minute(c)) continue;
+            if (saved_already(c)) continue;
             const int64_t id = insert(c, row["send_after"].is_number() ? row["send_after"] : json(0));
             uploads.import_from(theirs, row["id"], id);
             ++added;

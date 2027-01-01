@@ -25,7 +25,7 @@ public:
     // restarts at the end.
     void bring_back(const std::string& id, bool at_radio);
     void remove(const std::string& id);
-    // One that the Web server has put in /run/ox62.
+    // One that the Web server has put in /run/ox62/web.
     void add(const std::string& name);
 
 private:

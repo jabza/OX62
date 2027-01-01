@@ -25,10 +25,11 @@ struct World {
     Screen screen{ours};
     Network network;
 
-    explicit World(const json& start = json::object())
+    explicit World(const json& start = json::object(), CableTimes cable = {Millis(150), Millis(100)})
         : radio(theirs, start),
-          network(ours, settings, keeper, kept, screen, [](const std::string&) {},
-                  {Millis(500), Millis(1500), Millis(100), Millis(1000), Millis(400)}) {
+          network(
+              ours, settings, keeper, kept, screen, [](const std::string&) {},
+              {Millis(500), Millis(1500), Millis(100), Millis(1000), Millis(400)}, cable) {
         nm.add_wifi("wlan0");
         nm.set_routers({{"Home Wi-Fi", "correct horse", 80},
                         {"Garden", "correct horse", 40},
@@ -254,6 +255,27 @@ void hotspot() {
     CHECK_EQ(w.network.status()["state"].get<std::string>(), "off");
 }
 
+void hotspot_that_goes_by_itself() {
+    World w;
+    Remote nm(w.ours, "org.freedesktop.NetworkManager");
+    const auto it_stops = [&](const char* number) {
+        nm.call(nm::root, nm::manager, "DeactivateConnection", "o",
+                json::array({nm::root + "/ActiveConnection/" + number}));
+        return until(w.loop, [&] { return w.network.status()["hotspot"] == false; });
+    };
+    w.network.hotspot(true);
+    CHECK(until(w.loop, [&] { return w.network.status()["state"] == "hotspot"; }));
+    CHECK(it_stops("1"));
+    CHECK(until(w.loop, [&] { return w.radio.told("The hotspot has stopped. Turn it on again."); }));
+    w.radio.tells.clear();
+    w.network.hotspot(true);
+    CHECK(until(w.loop, [&] { return w.network.status()["state"] == "hotspot"; }));
+    w.network.hotspot(false);  // and when somebody turns it off there's nothing to say
+    CHECK(until(w.loop, [&] { return w.network.status()["hotspot"] == false; }));
+    wait(w.loop, Millis(200));
+    CHECK(w.radio.tells.empty());
+}
+
 void hotspot_that_does_not_start() {
     World w({{"wifi.on", false}});
     CHECK(until(w.loop, [&] { return w.nm.fake.value(nm::root, nm::manager, "WirelessEnabled") == false; }));
@@ -272,6 +294,10 @@ void addresses() {
     World w;
     w.nm.save_profile({{"connection", {{"type", variant("s", "802-3-ethernet")}}}});
     CHECK_EQ(w.join("Garden", "correct horse"), "Joined Garden.");
+    // No public address, on Wi-Fi or on the cable, whose profile NetworkManager made by itself.
+    for (const char* which : {"Garden", ""})
+        CHECK(until(w.loop,
+                    [&] { return Networks::text(w.nm.profile(which), "ipv6", "method") == "link-local"; }));
     w.radio.set({{"network.wifi_address", "hand"},
                  {"network.ip", "192.168.1.77"},
                  {"network.gateway", "192.168.1.1"}});
@@ -354,6 +380,78 @@ void name_cable_and_country() {
     CHECK_EQ(w.network.status()["cable_address"].get<std::string>(), "192.168.1.60");
 }
 
+void cable() {
+    World w;
+    const auto state = [&](const std::string& name) {
+        const bool so = until(w.loop, [&] { return w.network.status()["cable_state"] == name; });
+        wait(w.loop, Millis(50));  // for what follows from it
+        return so;
+    };
+    const auto messages = [&](const char* text) { return std::ranges::count(w.radio.tells, text); };
+    const char *good = "Connected by cable.", *lonely = "The cable works, but there's no internet on it.";
+    CHECK(state("none"));
+    CHECK_EQ(w.network.status()["internet"].get<std::string>(), "");
+    w.nm.set_way_out("802-11-wireless");
+    CHECK(until(w.loop, [&] { return w.network.status()["internet"] == "wifi"; }));
+
+    // A Morse interface with a network of its own, which NetworkManager is told to leave alone.
+    w.nm.set_cable(10, 0, "smartcw");
+    wait(w.loop, Millis(150));  // and from here on a message may come
+    CHECK_EQ(w.network.status()["cable_state"].get<std::string>(), "none");
+
+    w.nm.set_cable(20);
+    CHECK(state("unplugged"));
+    CHECK(w.network.status()["cable"] == false);
+    w.nm.set_cable(70);
+    CHECK(state("connecting"));
+    w.nm.set_cable(nm::joined);
+    CHECK(until(w.loop, [&] { return w.network.status()["cable"] == true; }));
+    CHECK_EQ(w.network.status()["cable_state"].get<std::string>(), "connecting");
+    w.nm.set_cable(nm::joined, 4);
+    w.nm.set_way_out("802-3-ethernet");
+    CHECK(state("connected"));
+    CHECK(until(w.loop, [&] { return w.network.status()["internet"] == "cable" && messages(good) == 1; }));
+    // The router loses its line later on: Wi-Fi takes over, and nobody has to be told.
+    w.nm.set_cable(nm::joined, 3);
+    CHECK(state("no_internet"));
+    w.nm.set_cable(nm::joined, 4);
+    CHECK(state("connected"));
+
+    // Now into a computer, which has no internet to give.
+    w.nm.set_cable(20);
+    CHECK(state("unplugged"));
+    w.nm.set_cable(nm::joined, 3);
+    w.nm.set_way_out("802-11-wireless");
+    CHECK(state("no_internet"));
+    CHECK(until(w.loop, [&] { return messages(lonely) == 1; }));
+    CHECK_EQ(w.network.status()["cable_address"].get<std::string>(), "192.168.1.60");
+    // A second adapter that does lead to the internet is the one that counts.
+    w.nm.set_cable(nm::joined, 4, "eth1");
+    CHECK(state("connected"));
+    wait(w.loop, Millis(200));
+    CHECK_EQ(messages(good), 1);
+    CHECK_EQ(messages(lonely), 1);
+}
+
+void cable_from_the_start() {
+    World w(json::object(), {Millis(150), Millis(60'000)});
+    w.nm.set_cable(20);
+    w.nm.set_cable(nm::joined, 4);
+    CHECK(until(w.loop, [&] { return w.network.status()["cable_state"] == "connected"; }));
+    wait(w.loop, Millis(200));
+    CHECK(w.radio.tells.empty());
+}
+
+void one_address_by_hand() {
+    World w({{"network.wifi_address", "hand"}, {"network.ip", "192.168.1.77"}});
+    w.radio.set({{"network.cable_address", "hand"}});
+    CHECK(until(w.loop, [&] { return w.radio.settings["network.wifi_address"] == "auto"; }));
+    CHECK_EQ(w.radio.settings["network.cable_address"].get<std::string>(), "hand");
+    w.radio.set({{"network.wifi_address", "hand"}});
+    CHECK(until(w.loop, [&] { return w.radio.settings["network.cable_address"] == "auto"; }));
+    CHECK_EQ(w.radio.settings["network.wifi_address"].get<std::string>(), "hand");
+}
+
 void names_that_are_not_text() {
     World w;
     w.nm.set_routers({{"Caf\xe9", "correct horse", 80}});
@@ -398,11 +496,15 @@ int main() {
     too_busy_at_first();
     hotspot();
     hotspot_that_does_not_start();
+    hotspot_that_goes_by_itself();
     addresses();
     new_root();
     adapters();
     new_root();
     name_cable_and_country();
+    cable();
+    cable_from_the_start();
+    one_address_by_hand();
     names_that_are_not_text();
     nothing_there();
     return checks_failed();

@@ -17,6 +17,8 @@ CRC++, in JS8Core | BSD | LICENSE-CRC++-BSD-3-Clause.txt | Finds mistakes in wha
 Eigen, in JS8Core | MPL 2.0 | LICENSE-Eigen-MPL-2.0.txt | Sums with many numbers at once. https://eigen.tuxfamily.org
 PocketFFT, in JS8Core | BSD | LICENSE-PocketFFT-BSD-3-Clause.txt | Takes a sound apart into its tones, by the Max-Planck-Society and others.
 SSTV Next | GPL 3 or later | LICENSE-OX62-GPL-3.txt | Pictures sent over the radio, by HG0MV. https://github.com/hg0mv/SSTV-Next
+navtexd | GPL 3 | LICENSE-OX62-GPL-3.txt | NavTex, written warnings for ships, by Dan Clementi. https://github.com/danclementi/navtexd
+navtex-rs | GPL 3 or later | LICENSE-OX62-GPL-3.txt | How the start of a letter is found in NavTex, by bgm60. https://github.com/bgm60/navtex-rs
 dumphfdl | GPL 3 or later | LICENSE-dumphfdl.txt | Messages of airliners on shortwave, by Tomasz Lemiech. https://github.com/szpajder/dumphfdl
 libacars | MIT | LICENSE-libacars.txt | What those messages say, by Tomasz Lemiech. https://github.com/szpajder/libacars
 liquid-dsp | MIT | LICENSE-liquid_dsp.txt | Filters for signals, by Joseph Gaeddert. https://github.com/jgaeddert/liquid-dsp
@@ -68,7 +70,7 @@ dnsmasq | GPL 2 or 3 | LICENSE-dnsmasq.txt | Gives addresses to phones on the ra
 wireless-regdb | ISC | LICENSE-wireless_regdb.txt | Which Wi-Fi channels a country allows.
 BlueZ | GPL 2 or later | LICENSE-bluez5_utils.txt | Bluetooth. https://www.bluez.org
 SBC | LGPL 2.1 or later | LICENSE-sbc.txt | Sound over Bluetooth.
-Realtek's files | Not open source | LICENSE-linux_firmware.txt | Three files that only the Wi-Fi and Bluetooth chip can read. Copyright Realtek Semiconductor Corporation. They may be passed on unchanged with their notice, but not taken apart.
+Realtek's files | Not open source | LICENSE-linux_firmware.txt | Three files that only the Wi-Fi and Bluetooth chip can read, and seven for network adapters. Copyright Realtek Semiconductor Corporation. They may be passed on unchanged with their notice, but not taken apart.
 Mesa | MIT | LICENSE-mesa3d.txt | The graphics chip. Some of its files have other licences. https://www.mesa3d.org
 libdrm | MIT | LICENSE-libdrm.txt | The graphics chip. https://gitlab.freedesktop.org/mesa/drm
 SQLite | Public domain | | Keeps the settings, Memories, the Logbook and the lists. https://www.sqlite.org
@@ -86,27 +88,20 @@ libxkbcommon | MIT | LICENSE-libxkbcommon.txt | Which letter is on which key. ht
 xkeyboard-config | MIT | LICENSE-xkeyboard_config.txt | Keyboards of every country.
 Time zones | Public domain | | The local time everywhere, from IANA. https://www.iana.org/time-zones
 
+NOAA | Public domain | | Sun figures and the sunspot forecast, from the Space Weather Prediction Center. https://www.swpc.noaa.gov
+HamQTH | Its own rules | | Who is on the air, and, with a login of your own, the name and place behind a callsign. Data provided by HamQTH.com. It's free: register there, and keep your own entry up to date. https://www.hamqth.com
+Reverse Beacon Network | Its own rules | | Who is heard where, by way of HamQTH.com. https://reversebeacon.net
+Spothole | Public domain | | Who is out on a hill or in a park, by Ian Renton. https://spothole.app
+PSK Reporter | Its own rules | | Gets a list of what your radio heard, if you allow it. By Philip Gladstone. https://pskreporter.info
+Open-Meteo | CC BY 4.0 | | Weather data by Open-Meteo.com. Its free service is for non-commercial use only. https://creativecommons.org/licenses/by/4.0/
+adsb.lol | ODbL 1.0 | | Where aircraft are. https://www.adsb.lol https://opendatacommons.org/licenses/odbl/1-0/
+LoTW, QRZ, eQSL and Club Log | Their own rules | | Get your contacts, and say who confirmed them, if you turn them on and have a login there. https://lotw.arrl.org https://www.qrz.com https://www.eqsl.cc https://clublog.org
+TrustedQSL | Like BSD | LICENSE-TrustedQSL-BSD.txt | The table of modes for LoTW, by the American Radio Relay League and the TrustedQSL Developers. https://sourceforge.net/projects/trustedqsl
+
 # Not in OX62 yet. Take the # away, and add its file, when the part comes in.
-# WSJT-X | GPL 3 | LICENSE-WSJTX-GPL-3.txt | FT8, FT4 and WSPR, by Joe Taylor K1JT and the WSJT Development Team. https://github.com/WSJTX/wsjtx
-# JS8Core | MIT | LICENSE-JS8Core-MIT.txt | JS8, by Kelly-Shane Fuller and others, from Jordan Sherer KN4CRD's JS8Call. https://github.com/JS8Call-improved/JS8Core
-# What is in JS8Core | MIT | LICENSE-JS8Core_notice-MIT.txt |
-# Eigen, in JS8Core | MPL 2.0 | LICENSE-Eigen-MPL-2.0.txt | https://eigen.tuxfamily.org
-# PocketFFT, in JS8Core | BSD | LICENSE-PocketFFT-BSD-3-Clause.txt |
-# CRC++, in JS8Core | BSD | LICENSE-CRC++-BSD-3-Clause.txt | By Daniel Bahr.
-# SSTV Next | GPL 3 or later | | Pictures sent over the radio, by HG0MV. https://github.com/hg0mv/SSTV-Next
-# navtexd | GPL 3 | | Written warnings for ships, by Dan Clementi. https://github.com/danclementi/navtexd
-# navtex-rs | GPL 3 or later | | How the start of a letter is found, by bgm60. https://github.com/bgm60/navtex-rs
 # IonoTTY | GPL 3 or later | | The softer steps when sending RTTY, by OK2ZAW. https://github.com/ok2zaw/IonoTTY
 # voacapl | CC0 | LICENSE-voacapl-CC0.txt | Which bands reach how far, by James Watson. Developed by the Institute for Telecommunication Sciences, NTIA, US Department of Commerce. https://github.com/jawatson/voacapl
-# NOAA | Public domain | | Sun figures and the sunspot forecast, from the Space Weather Prediction Center. https://www.swpc.noaa.gov
 # FMbassy | CC BY 4.0 | LICENSE-FMbassy-CC-BY-4.0.txt | Local stations in other countries. OX62 has picked rows and changed their form. https://github.com/cariacou/FMbassy
-# Open-Meteo | CC BY 4.0 | | Weather data by Open-Meteo.com. Its free service is for non-commercial use only. https://creativecommons.org/licenses/by/4.0/
-# adsb.lol | ODbL 1.0 | | Where aircraft are. https://www.adsb.lol https://opendatacommons.org/licenses/odbl/1-0/
-# HamQTH | Its own rules | | Who is on the air, and names for callsigns. Data provided by HamQTH.com. Its maker asks you to register there and keep your own entry up to date.
-# Reverse Beacon Network | Its own rules | | Who is heard where, by way of HamQTH.com. https://reversebeacon.net
-# Spothole | Public domain | | Who is out on a hill or in a park, by Ian Renton. https://spothole.app
-# PSK Reporter | Its own rules | | Gets a list of what your radio heard, if you allow it. By Philip Gladstone. https://pskreporter.info
-# TrustedQSL | Like BSD | LICENSE-TrustedQSL-BSD.txt | The table of modes for LoTW, by the American Radio Relay League and the TrustedQSL Developers.
 # cpp-httplib | MIT | LICENSE-httplib-MIT.txt | Answers the browser, by yhirose. https://github.com/yhirose/cpp-httplib
 # x264 | GPL 2 or later | LICENSE-x264.txt | The picture of the screen in a browser. https://www.videolan.org/developers/x264.html
 # h264bsd | Apache 2.0 | LICENSE-h264bsd-Apache-2.0.txt | Shows that picture, by The Android Open Source Project and Simon Chan. https://github.com/yume-chan/h264bsd

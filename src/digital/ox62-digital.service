@@ -23,18 +23,16 @@ CPUWeight=50
 LimitRTPRIO=20
 # A decoder that took too much memory is started again, and the service goes on.
 OOMPolicy=continue
-# So that System can put the pictures in a backup, and the web page can show them.
-UMask=0027
 
-NoNewPrivileges=yes
-ProtectSystem=strict
-ProtectHome=yes
-PrivateTmp=yes
-PrivateDevices=yes
+# No network, and nobody to ask for a name on the internet either.
 PrivateNetwork=yes
 RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/run/systemd/resolve
+PrivateDevices=yes
 MemoryDenyWriteExecute=yes
+# Pictures from SSTV and weather fax. /run/ox62 is for what it shows before it's sent, and for its decoders' own files.
 ReadWritePaths=/data/ox62/pictures /run/ox62
+NoExecPaths=/run/ox62
 
 [Install]
 WantedBy=multi-user.target

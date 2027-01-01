@@ -28,6 +28,11 @@ class Around(Test):
         for down in (True, False):
             self.screen.tell("Radio", "mic_key", {"key": "f_inp", "down": down})
 
+    def opens(self, app):
+        self.setting(display__last_app=app)
+        self.screen.press("app", "knob")
+        self.assertEqual(self.shown()["app"], app)
+
     def is_open(self, name):
         self.assertEqual(self.shown()["screen"], name)
 
@@ -51,7 +56,9 @@ class NumberPad(Around):
         self.asked(("listen", "tune", {"hz": 6_070_000}))
 
     def test_with_a_transverter_it_is_megahertz_for_longer(self):
-        self.setting(**{"transverter.1.on": True, "transverter.1.to_hz": 438_000_000})
+        self.screen.tell("Radio", "bands", {"tunes": [  # as Radio answers with transverter.1 on
+            {"from_hz": 100_000, "to_hz": 55_000_000}, {"from_hz": 87_500_000, "to_hz": 137_000_000},
+            {"from_hz": 432_000_000, "to_hz": 438_000_000}]})
         self.screen.type("432")
         self.screen.press("f5")
         self.asked(("listen", "tune", {"hz": 432_000_000}))
@@ -528,6 +535,61 @@ class Notices(Around):
             self.says()
             self.radio(sending=None, lowered=False)
 
+    def test_what_the_radio_warns_of(self):
+        """In every app, and again and again while it lasts. One that comes and goes is said once."""
+        hot = "The radio is hot. Let it rest."
+        self.says()
+        self.radio(warning=hot)
+        self.says(hot)
+        for app in "broadcasts", "logbook", "memories":
+            with self.subTest(app):
+                self.radio(warning=None)
+                self.screen.passes(300_000)
+                self.says()
+                self.screen.press("escape")  # the falling letters have come
+                self.opens(app)
+                self.radio(warning=hot)
+                self.says(hot)
+        for on in (False, True) * 5:
+            self.screen.passes(1000)
+            self.radio(warning=hot if on else None)
+        self.says()
+        # Whoever talks hears of it again after half a minute, and nobody else before five.
+        self.screen.passes(60_000)
+        self.says()
+        self.radio(sending={"id": None, "why": "talk", "by": "radio", "name": None})
+        self.says(hot)
+        self.screen.passes(10_000)
+        self.says()
+        self.screen.passes(19_000)
+        self.says()
+        self.screen.passes(2000)
+        self.says(hot)
+        # Another one doesn't wait for that.
+        self.radio(warning="The power supply is too low.")
+        self.says("The power supply is too low.")
+
+    def test_no_morse_tone_in_bluetooth_headphones(self):
+        words = "Bluetooth headphones don't have your own Morse tone."
+        key = {"id": None, "why": "morse", "by": "radio", "name": None}
+        self.radio(mode="cw", sending=key)
+        self.says()
+        self.radio(sending=None)
+        self.screen.tell("Sound", "state", output="headset")
+        self.radio(sending={**key, "id": 4})  # a message, which plays there
+        self.says()
+        self.radio(sending=key)
+        self.says(words)
+        self.screen.passes(10_000)
+        self.radio(sending=None)
+        self.radio(sending=key)
+        self.says()  # once is enough
+        self.radio(sending=None)
+        self.screen.tell("Sound", "state", output="speaker")
+        self.screen.tell("Sound", "state", output="headset")
+        self.radio(sending=key)
+        self.says(words)
+
     def test_the_tuner(self):
         self.screen.tell("Radio", "atu", {"tuning": False, "swr": 1.2, "result": "matched"})
         self.says()  # that was before
@@ -853,6 +915,39 @@ class StopWorks(Around):
         self.screen.press("f1")
         self.asked(("send", "message_send", {"n": 1}))
 
+    def test_escape_in_another_app(self):
+        """No button says Stop there, and a message goes on all the same."""
+        for locked in False, True:
+            for state in "sending", "waiting":
+                with self.subTest(state, locked=locked):
+                    self.radio(locked=False)
+                    self.opens("broadcasts")
+                    self.message(state, 2)
+                    self.radio(locked=locked)
+                    self.screen.asks()
+                    self.screen.press("escape")
+                    self.asked(("send", "message_stop", {}))
+                    self.assertEqual(self.shown()["app"], "broadcasts")  # it did nothing else
+                    self.says("The message has stopped.")
+        self.message(None)
+        self.radio(locked=False)
+        self.screen.press("escape")
+        self.assertNotEqual(self.shown()["app"], "broadcasts")
+        self.asked()
+
+    def test_escape_under_a_question(self):
+        self.radio(locked=False)
+        self.message("sending")
+        self.page("change", "code", kind="web", code="482916", name="Phone", seconds=120)
+        self.screen.press("escape")  # meant for the message, whose Stop was there a moment ago
+        self.says('Let a new device in | Type this at x6200.local on "Phone".')
+        self.screen.passes(600)
+        self.screen.press("escape")  # the question has it first
+        self.says()
+        self.asked()
+        self.screen.press("escape")
+        self.asked(("send", "message_stop", {}))
+
     def test_what_a_front_button_brought_is_meant(self):
         self.setting(display__last_app="memories")
         self.radio(locked=False)
@@ -1062,6 +1157,93 @@ class LeftAlone(Around):
         self.setting(display__rain=False)
         self.minutes(9)
         self.shows("screen", 20)
+
+
+class PowerButton(Around):
+    """A short press makes the screen dark, until somebody touches the radio."""
+    presses = 0
+
+    def button(self):
+        self.presses += 1
+        self.screen.tell("Radio", "power_button", {"presses": self.presses})
+
+    def test_dark_and_back(self):
+        self.screen.shows("screen", 70)
+        for name, touch in (("button", lambda: self.screen.press("f1")), ("itself", self.button),
+                            ("big", lambda: self.screen.turn("big", 2)), ("letter", lambda: self.screen.type("e"))):
+            with self.subTest(name):
+                self.button()
+                self.screen.shows("dark", 0)
+                self.screen.passes(3_600_000)
+                self.screen.shows("dark", 0)
+                self.screen.asks()
+                touch()
+                self.screen.shows("screen", 70)
+                self.asked()  # and nothing else
+                self.screen.passes(1000)
+                self.screen.shows("screen", 70)
+
+    def test_from_the_rain(self):
+        self.screen.passes(5 * 60_000)
+        self.screen.shows("rain", 70)
+        self.button()
+        self.screen.shows("dark", 0)
+
+    def test_stop_and_talking_always_work(self):
+        self.screen.tell("Sound", "messages", MESSAGES)
+        self.screen.press("msg")
+        self.screen.tell("Sound", "state", message={"n": 1, "state": "sending", "left_s": 3})
+        self.button()
+        self.screen.shows("dark", 0)
+        self.screen.asks()
+        self.screen.press("f1")
+        self.asked(("send", "message_stop", {}))
+        self.screen.shows("screen", 70)
+        self.screen.tell("Sound", "state", message=None)
+        self.button()
+        self.screen.asks()
+        self.screen.down("talk")
+        self.asked(("send", "start", {"why": "talk", "sound": "mic", "hold_ms": 1000}))
+        self.screen.shows("screen", 70)
+        self.screen.up("talk")
+
+    def test_what_goes_on_meanwhile(self):
+        """FT8 may send every half minute, and it stays dark. What has to be answered doesn't wait."""
+        self.button()
+        self.radio(sending={"id": 7, "why": "digital", "by": "digital", "name": None}, on_air=True)
+        self.screen.shows("dark", 0)
+        self.radio(sending=None, on_air=False)
+        self.screen.shows("dark", 0)
+        for name, seen in (
+                ("hand microphone", {"sending": {"id": None, "why": "talk", "by": "radio", "name": None}}),):
+            with self.subTest(name):
+                self.radio(**seen)
+                self.screen.shows("screen", 70)
+                self.radio(sending=None)
+        self.button()
+        self.screen.shows("dark", 0)
+        self.page("change", "code", kind="web", code="482916", name="Phone", seconds=120)
+        self.screen.shows("screen", 70)
+
+    def test_a_radio_that_restarts(self):
+        """It counts from nothing again, and that's no press."""
+        self.button()
+        self.screen.press("f1")
+        self.screen.shows("screen", 70)
+        self.screen.stop("Radio")
+        self.screen.start("Radio")
+        self.screen.rest()
+        self.screen.shows("screen", 70)
+        self.presses = 0
+        self.button()
+        self.screen.shows("dark", 0)
+
+    def test_the_last_minute_of_the_sleep_timer(self):
+        self.screen.tell("System", "sleep", {"off_at": 1, "last_minute": True})
+        self.screen.asks()
+        self.button()  # "Press any button to stay on."
+        self.asked(("change", "stay_on", {}))
+        self.screen.shows("screen", 70)
 
 
 class Alone(Around):

@@ -190,6 +190,13 @@ At the edge means the first or last two readings; these two lines are for Whole 
 | Start while transmitting or tuning | "Wait until the radio has finished sending." | message |
 | No power for 3 s, One band | "Stopped: no signal went out at 14.035 MHz." (All bands leaves a gap and goes on) | status line, `err` |
 | No readings from the radio for 3 s | "Stopped: the radio chip isn't answering." | status line, `err` |
+| Start in a gap nobody may send in | "Nobody may send a test signal here. Tune a little further." | message |
+| A transverter is on | "A transverter is on here, and it isn't the antenna." | status line, `warn` |
+| The chip sends more than it was told, into an antenna that doesn't match | "The antenna doesn't match, so the radio stopped. Is it connected?" | status line, `err` |
+| Repeat, and no match three times | "Stopped: no match anywhere in three sweeps. Check the antenna and the cable." | status line, `err` |
+| Somebody tunes between two bands | "Somebody tuned the radio, so the sweep stopped." | status line, `err` |
+| Too hot, and anything else Radio ends it for | Radio's own sentence | status line, `err` |
+| Keep, with no whole sweep | "There is no whole sweep to keep yet." | message |
 | The service restarted | "Antenna check stopped and has restarted." | message |
 
 There is no "are you sure": Start is the button that sends, and the first screen says so.
@@ -204,33 +211,13 @@ Only while it sends: frequency, mode, filter, power and the ATU, from the Radio 
 
 ## Data and actions
 
-**Antenna check service**
-
-| Field | Type | Unit, values |
-|---|---|---|
-| `show` | text | `one_band`, `all_bands` |
-| `band`, `from_hz`, `to_hz` | text, whole numbers | what One band covers now, Hz |
-| `width_hz`, `widths_hz[]` | whole numbers | Hz, 0 is the whole band |
-| `repeat`, `compare` | yes or no; text | `last`, `kept`, `off` |
-| `sending` | yes or no | |
-| `sending_hz`, `sending_band`, `left_s` | whole number, text, whole number | Hz, band name, seconds |
-| `cannot_start` | text | empty, `rx_only`, `not_allowed`, `receive_only`, `transmitting` |
-| `stopped_by` | text | empty, `you`, `no_power`, `no_readings` |
-| `now`, `last{band}`, `kept{band}` | sweep | `swept` (UTC seconds), `watts`, `readings[]` of `hz` and `reading` (the meter as it reads, empty where not read) |
-| `best_hz`, `best_word`, `good_from_hz`, `good_to_hz` | numbers, text | for each sweep; the word is `good`, `fair`, `poor` or `none` |
-| `advice` | text | `none`, `no_match`, `too_long`, `too_short`, `poor`, `usable`, `good_all`, `good_part` |
-
-| Door | Actions |
-|---|---|
-| Look | `state`, with the fields above |
-| Change | `show {what}`, `width {hz}`, `repeat {on}`, `compare {with}`, `keep` |
-| Send | `start`, `stop` |
+Every field and action is in `docs/services.md`, Antenna.
 
 Going to the marker or to a band is Radio's own `tune` and `band`.
 
 **`start` is on the Send door, which MCP's user can't open,** so there's nothing for it to call. The web page can, by the same rule as everything else that sends: only with Transmit on, and while it's in control. Antenna check passes the asking user on to Radio's `start`, as Sound does, and Radio checks both.
 
-**It needs from others:** Radio: borrow, send a carrier (Hz, watts), move it, stop it, readings while sending (SWR, watts), TX allowed, RX only, what the radio is doing, ATU off and back. Station names: the band plan's ham bands with their edges. Settings: keep and fetch sweeps.
+**It needs from others:** Radio: borrow, send a carrier (Hz, watts), move it, stop it, readings while sending (SWR, watts), TX allowed, RX only, what the radio is doing, ATU off and back. Station names: the band plan's ham bands with their edges. Settings: `keep`, for the sweeps.
 
 ## On the web page
 

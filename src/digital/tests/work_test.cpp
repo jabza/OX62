@@ -31,6 +31,32 @@ void a_thread() {
     CHECK(done == (std::vector<int>{0, 1, 2, 3, 4}));
 }
 
+// A processor that can't keep up: a minute of sound waits at most, and what comes after the hole begins anew.
+void more_sound_than_it_can_read() {
+    Loop loop;
+    std::atomic<bool> busy = true;
+    std::atomic<int> read = 0, begun = 0;
+    Worker worker(loop);
+    const auto hear = [&](int pieces) {
+        for (int i = 0; i < pieces; ++i) worker.hear([&] { ++read; }, [&] { worker.work([&] { ++begun; }); });
+    };
+    worker.work([&] {
+        while (busy && !worker.ending()) std::this_thread::sleep_for(Millis(1));
+    });
+    hear(10'000);
+    CHECK(worker.waiting() <= 3001);
+    CHECK_EQ(begun.load(), 0);
+    busy = false;
+    CHECK(wait_for(loop, 3000, [&] { return worker.waiting() == 0 && read >= 2999; }));
+    CHECK(read <= 3001);
+    hear(1);
+    CHECK(wait_for(loop, 3000, [&] { return begun == 1; }));
+    const int before = read;
+    hear(100);
+    CHECK(wait_for(loop, 3000, [&] { return read >= before + 100; }));
+    CHECK_EQ(begun.load(), 1);
+}
+
 // Whoever closes a mode doesn't wait for what it had still to do, and nothing of it arrives afterwards.
 void a_thread_that_ends() {
     Loop loop;
@@ -126,6 +152,7 @@ void one_that_hangs() {
 
 int main() {
     a_thread();
+    more_sound_than_it_can_read();
     a_thread_that_ends();
     a_program();
     its_environment_and_its_last_words();

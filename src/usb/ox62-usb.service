@@ -1,0 +1,27 @@
+[Unit]
+Description=USB cable: programs on a computer
+After=ox62-settings.service ox62-radio.service
+
+[Service]
+Type=notify
+User=ox62-usb
+Group=ox62
+ExecStart=/usr/bin/ox62-usb
+WatchdogSec=10
+# Whatever hangs, the radio is off within 20 seconds.
+TimeoutStopSec=3
+# Who goes first when memory runs out: docs/services.md.
+OOMScoreAdjust=300
+MemoryMax=100M
+
+# No network, and nobody to ask for a name on the internet either.
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/run/systemd/resolve
+MemoryDenyWriteExecute=yes
+# The cable's serial line. Its sound never passes through Linux, so there is nothing of PipeWire here.
+DevicePolicy=closed
+DeviceAllow=/dev/ttyS2 rw
+
+[Install]
+WantedBy=multi-user.target

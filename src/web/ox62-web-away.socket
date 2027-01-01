@@ -1,0 +1,12 @@
+[Unit]
+Description=Where the web server is reached through the tunnel
+PartOf=ox62-web.service
+
+[Socket]
+ListenStream=/run/ox62/web-away
+FileDescriptorName=away
+Service=ox62-web.service
+# Only for the tunnel's two openings: whoever comes in here is taken for a visitor from away.
+SocketGroup=ox62-away
+SocketMode=0660
+RemoveOnStop=yes

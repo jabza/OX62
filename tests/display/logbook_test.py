@@ -398,7 +398,7 @@ class NewContact(Logbook):
                          (7_031_000, "CW", "599", "001441", NOW + 120))
 
     def test_a_name_from_hamqth(self):
-        self.type_in("dl0new")
+        self.type_in("1q7new")
         self.screen.turn("outer", 1)
         self.screen.press("f2")
         given = self.saved()
@@ -406,7 +406,7 @@ class NewContact(Logbook):
 
     def test_another_callsign_takes_the_name_away_again(self):
         self.type_in("dl0call")
-        self.type_in("ok0abc")
+        self.type_in("1q0abc")
         self.screen.press("f2")
         given = self.saved()
         self.assertFalse({"name", "qth", "filled"} & set(given))
@@ -805,9 +805,9 @@ class Saved(Logbook):
         self.logbook.contacts[0]["filled"] = ["name", "gridsquare"]
         self.logbook.news("contact")
         self.screen.press("knob")
-        self.type_in("ok0abc")
+        self.type_in("1q0abc")
         self.screen.press("f2")
-        self.assertEqual(self.saved("contact_change"), {"id": 248, "call": "OK0ABC", "name": "", "gridsquare": ""})
+        self.assertEqual(self.saved("contact_change"), {"id": 248, "call": "1Q0ABC", "name": "", "gridsquare": ""})
 
     def test_one_on_a_site_is_locked_apart_from_its_paper_card(self):
         self.screen.turn("outer", 1)

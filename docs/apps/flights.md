@@ -101,24 +101,7 @@ Nothing. Airband is somewhere you chose to go, so you stay there when you leave 
 
 ## Data and actions
 
-**Flights**, Look `aircraft`, sent again when it changes:
-
-| Field | Type | Unit, values |
-|---|---|---|
-| `range_km` | whole number | km |
-| `updated` | whole number | UTC seconds, 0 for never |
-| `state` | text | `asking`, `ok`, `no_place`, `no_internet`, `no_answer`, `busy`, `refused` |
-| `again` | whole number | UTC seconds of the next try |
-| `credit` | text | "adsb.lol (ODbL)" |
-| `list[]` | list | nearest first |
-| ... `id`, `call`, `reg`, `type`, `name` | text | the 6-character code, flight, registration, short and full type |
-| ... `lat`, `lon` | number | degrees |
-| ... `km`, `bearing` | number | km, degrees from north, from your exact position |
-| ... `feet`, `on_ground` | whole number or null, yes or no | ft |
-| ... `knots`, `track`, `feet_a_minute` | whole number or null | kt, degrees, ft/min |
-| ... `squawk`, `emergency`, `low_and_near` | text, yes or no, yes or no | |
-
-Listen: `open`, `close` (a screen that goes away counts as closed), `range {km}`.
+Every field and action is in `docs/services.md`, Flights. A screen that goes away counts as closed.
 
 **From others:** Stations `place` (position). Radio `state` (`band`, `hz`, `mode`, `sending`), `band {name: "airband"}`, `tune {hz, mode}`. Settings: units.
 

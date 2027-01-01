@@ -77,6 +77,7 @@ TOP = pathlib.Path(__file__).resolve().parents[2]
 ROWS = json.loads((TOP / "data" / "settings.json").read_text())
 _folders = []
 HIDDEN = {row["name"] for row in ROWS if "hidden_until" in row}
+SOMETIMES = {"radio.wr12"}  # a row that is only there while a WR12 is plugged in: see wr12_test.py
 # Every page as the design has it, the left column and then the right one. With each row, what a click of the inner ring
 # to the right (or to the left, for a switch that's on) asks for.
 ORDER = {

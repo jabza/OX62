@@ -1,6 +1,6 @@
 # Birdies
 
-**Its reason:** it finds the false signals the radio makes itself, so that you, Scanner and Claude don't take them for stations. It was in Settings; the owner made it an app on 31 December.
+**Its reason:** it finds the false signals the radio makes itself, so that you, Scanner and MCP don't take them for stations. It was in Settings; the owner made it an app on 31 December.
 
 The pictures, in `docs/images/page-two.png`, are binding for the look. **Frame:** as Broadcasts. This page wins over `settings.md` 5.3.
 
@@ -17,6 +17,6 @@ The pictures, in `docs/images/page-two.png`, are binding for the look. **Frame:*
 - **The list:** frequency (right edge 12), where it is (18), strength (right). **Listen to** tunes there and the app stays open, so you can hear one; a press of the double knob is the same. **Not a birdie** takes one out that was a real station.
 - **Whether they're marked on the waterfall** stays in Settings, Display, Marks, with the other marks, and only there.
 
-Scanner does it: Change `birdie_search {on}`, Look `birdie_search`. Stations keeps the list: Change `add_birdies {birdies: [{hz, dbm}, …]}`, `remove_birdie {hz}`, `clear_birdies`, Look `birdies` {`searched` (time), `list` [{`hz`, `band`, `dbm`}, …]}.
+Scanner does it: Change `birdie_search {on}`, Look `birdie_search` while it runs and `birdie_result` for how it ended. Stations keeps the list: Change `add_birdies {birdies: [{hz, dbm}, …]}`, `remove_birdie {hz}`, `clear_birdies`, Look `birdies` {`searched` (time), `list` [{`hz`, `band`, `dbm`}, …]}.
 
 **Never** transmits. While sending: "Wait until the radio has finished sending."

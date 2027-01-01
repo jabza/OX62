@@ -4,9 +4,11 @@
 
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <thread>
 
 #include "chip/mic_keys.hpp"
+#include "common/clock.hpp"
 #include "common/geo.hpp"
 #include "common/log.hpp"
 #include "common/paths.hpp"
@@ -26,10 +28,6 @@ constexpr uint32_t ring_lines = 64;
 constexpr auto over_after = 1s;  // Morse has its rests
 // System has the radio switched off long before this, whatever hangs. So then it's System that does.
 constexpr Millis off_by_itself{20'000}, ask_again{2000};
-
-double wall_clock() {
-    return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
-}
 }  // namespace
 
 std::string Radio::calibration_file() {
@@ -44,9 +42,14 @@ Radio::Radio(Bus& bus, const std::string& chip_path, const std::string& stream_p
       pins_(chip_path),
       link_(service_.loop(), chip_path, stream_path, pins_,
             {[this](const chip::Link::Status& s) { chip_changed(s); },
-             [this](const chip::Packet& p) { packet(p); }, [this] { tell_about_the_chip(); }},
+             [this](const chip::Packet& p) { packet(p); },
+             [this] {
+                 tell_about_the_chip();
+                 look_if_shut();
+             }},
             calibration_file()),
-      sending_(service_, *this, link_, pins_) {
+      sending_(service_, *this, link_, pins_),
+      wr12_(service_.loop(), radio::Wr12::places(), [this] { return chip_is_shut(); }, [this] { apply(); }) {
     // If the one before us died with the key down, the radio is still sending.
     pins_.key_up();
     offer_look();
@@ -87,7 +90,8 @@ Radio::Radio(Bus& bus, const std::string& chip_path, const std::string& stream_p
     system_.follow("versions", [this](const json& v) {
         const json chip = v.is_object() ? v.value("radio_firmware", json()) : json();
         no_firmware_ = chip.is_object() && chip.value("unfinished", false);
-        link_.may_reset(!no_firmware_);
+        updater_died_ = false;
+        judge_reset();
         tell_about_the_chip();
     });
     // Posted, because each of the settings comes in just after this.
@@ -104,16 +108,23 @@ Radio::Radio(Bus& bus, const std::string& chip_path, const std::string& stream_p
     link_.start();
 }
 
+Radio::~Radio() {
+    write_line();  // of what ends with us
+}
+
 // ---- Beginning
 
 void Radio::take_place(const json& place) {
     // Settings can come back after a restart of its own. Then ours is newer.
-    const bool untouched = tuning_.place == radio::Place{} || !began_;
+    radio::Place empty;
+    empty.wr12_out = tuning_.place.wr12_out;  // which we know by ourselves
+    const bool untouched = tuning_.place == empty || !began_;
     if (!place_known_ && untouched) {
         const auto factory = tuning_.place.chip_bands;
         tuning_.place = radio::place_from(place);
         if (factory) tuning_.place.chip_bands = factory;
         to_save_ = radio::place_from(place);
+        if (began_) wr12_.begin(tuning_.place.wr12, tuning_.place.wr12_out);
     }
     place_known_ = true;
     if (began_) {
@@ -128,6 +139,8 @@ void Radio::take_place(const json& place) {
 void Radio::begin() {
     if (began_) return;
     began_ = true;
+    practice_lock_ = practice_marked_ = std::filesystem::exists(paths::run("practice"));
+    wr12_.begin(tuning_.place.wr12, tuning_.place.wr12_out);
     tuning_.lend({});  // so that the mode it was left in stays until the dial crosses into another part
     tuning_.give_back(false);
     apply();
@@ -146,16 +159,24 @@ bool Radio::hears_the_chip() const {
 }
 
 void Radio::chip_changed(const chip::Link::Status& status) {
-    const bool came_up = status.up && !chip_.up;
+    const bool came_up = status.up && !chip_.up, was_on_if = on_wr12_if();
     chip_ = status;
     if (came_up && status.block && chip::looks_right(*status.block)) {
         const auto bands = chip::table_of(*status.block).on;
         // All shut is our own RX only from before, and not how Xiegu made it.
         if (bands != chip::BandSwitches{}) tuning_.place.chip_bands = bands;
     }
-    if (came_up) apply();
+    if (chip_.up) updater_died_ = false;
+    judge_reset();
+    if (came_up || on_wr12_if() != was_on_if) apply();
     sending_.chip_says(status);
+    look_if_shut();
     tell_about_the_chip();
+}
+
+// A reset opens the chip's bands again.
+void Radio::judge_reset() {
+    link_.may_reset(!no_firmware_ && !updater_died_ && !wr12_.may_be_out());
 }
 
 void Radio::tell_about_the_chip() {
@@ -176,6 +197,7 @@ void Radio::packet(const chip::Packet& p) {
     if (p.sending) last_sent_ = now;
     if (relays_wait_ && relays_may_move()) apply();
     sending_.packet(p);
+    look_if_shut();
     // At first the chip can still send what a Radio that crashed left on it.
     if (!in_charge_since_ && link_.written()) in_charge_since_ = now;
     const bool in_charge = in_charge_since_ && now - *in_charge_since_ > old_news;
@@ -187,10 +209,11 @@ void Radio::packet(const chip::Packet& p) {
     follow_antenna(p, now);
     follow_warnings(p, now);
     write_down(p, now);
-    follow_keys(p, now);
+    follow_keys(p);
+    follow_power_button(p, now);
     follow_battery(p, now);
     follow_picture(p, now);
-    if (p.sending != was_sending || was_silent || tone_only_) tell_about_the_chip();
+    if (p.sending != was_sending || was_silent || tone_only_ || mic_asked_) tell_about_the_chip();
 }
 
 // The hand microphone, VOX and the KEY jack go to the chip without asking us.
@@ -198,7 +221,7 @@ void Radio::keyed_by_the_chip(bool sending) {
     chip_keyed_since_.reset();
     if (!sending) return;
     // A key that only sounds its tone puts nothing on the air.
-    if (!tone_only_) chip_keyed_since_ = std::round(wall_clock() * 10) / 10;
+    if (!tone_only_) chip_keyed_since_ = std::round(double(utc_us()) / 1e5) / 10;
     touched(false);
 }
 
@@ -224,7 +247,11 @@ void Radio::follow_warnings(const chip::Packet& p, Clock::time_point now) {
         key_down_since_.reset();
     else if (!key_down_since_)
         key_down_since_ = now;
-    if (std::exchange(was_hot_, p.too_hot) != p.too_hot) apply();  // with less power, or with all of it again
+    if (heat_.reading(now, p.too_hot)) {
+        log_warning(heat_.hot() ? "The transmitter is hot, so the power went down"
+                                : "The transmitter has cooled down");
+        apply();  // with less power, or with all of it again
+    }
     const char* w = warning();
     if (std::exchange(told_warning_, w) != w) tell_about_the_chip();
 }
@@ -232,37 +259,58 @@ void Radio::follow_warnings(const chip::Packet& p, Clock::time_point now) {
 // One line for each transmission, so that a report shows what the radio did. Never what was said or keyed.
 void Radio::write_down(const chip::Packet& p, Clock::time_point now) {
     if (p.sending && !tone_only_ && in_charge_since_) {
-        if (!log_) log_ = OnTheAir{sending_.log_words(), on_the_dial().hz, 0, 0, now, now};
+        const radio::Situation s = on_the_dial();
+        const uint64_t id = sending_.on_air_id();
+        if (log_ && log_->id != id) write_line();
+        if (!log_) log_ = {id, sending_.log_words(), s.hz, s.mode, 0, 0, now, now, std::time(nullptr)};
         log_->watts = std::max(log_->watts, p.watts);
         log_->swr = std::max(log_->swr, p.swr);
         log_->last = now;
     } else if (log_ && now - log_->last > over_after) {
-        const auto s = std::chrono::duration<double>(log_->last - log_->since).count();
-        char line[200];
-        std::snprintf(line, sizeof line, "Sent by %s: %.4f MHz, %.1f W, SWR %.1f, %.1f s", log_->who.c_str(),
-                      double(log_->hz) / 1e6, log_->watts, log_->swr, s);
-        log_info(line);
-        log_.reset();
+        write_line();
     }
 }
 
-void Radio::follow_keys(const chip::Packet& p, Clock::time_point now) {
-    if (p.mic_key != mic_key_) {
-        const std::string before = chip::mic_key(mic_key_).name;
-        const auto [key, band] = chip::mic_key(p.mic_key);
-        mic_key_ = p.mic_key;
-        if (!before.empty()) service_.changed("mic_key", {{"key", before}, {"band", ""}, {"down", false}});
-        if (!key.empty()) {
-            touched(true);
-            service_.changed("mic_key", {{"key", key}, {"band", band}, {"down", true}});
-        }
-    }
+void Radio::write_line() {
+    if (!log_) return;
+    const double seconds = std::chrono::duration<double>(log_->last - log_->since).count();
+    std::tm utc{};
+    gmtime_r(&log_->began, &utc);
+    char when[32], line[240];
+    std::strftime(when, sizeof when, "%F %T", &utc);
+    std::snprintf(line, sizeof line, "Sent %s UTC, %.1f s: %.4f MHz %s, %.1f W, SWR %.1f, by %s", when,
+                  seconds, double(log_->hz) / 1e6, mode_name(log_->mode), log_->watts, log_->swr,
+                  log_->who.c_str());
+    log_info(line);
+    log_.reset();
+}
+
+void Radio::follow_keys(const chip::Packet& p) {
+    if (p.mic_key == mic_key_) return;
+    const std::string before = chip::mic_key(mic_key_).name;
+    const auto [key, band] = chip::mic_key(p.mic_key);
+    mic_key_ = p.mic_key;
+    if (!before.empty()) service_.changed("mic_key", {{"key", before}, {"band", ""}, {"down", false}});
+    if (key.empty()) return;
+    touched(true);
+    service_.changed("mic_key", {{"key", key}, {"band", band}, {"down", true}});
+}
+
+// Held down it switches off. A short press is for the screen, so that's Display's.
+void Radio::follow_power_button(const chip::Packet& p, Clock::time_point now) {
     if (!p.power_button) {
+        if (button_since_ && button_is_short_ && !switching_off_) {
+            ++button_presses_;
+            service_.changed("power_button");
+        }
         button_since_.reset();
+        button_was_up_ = true;
     } else if (!button_since_) {
         button_since_ = now;
+        button_is_short_ = button_was_up_;
     } else if (now - *button_since_ >= button_held) {
         button_since_ = now;
+        button_is_short_ = false;
         switch_off();
     }
 }
@@ -322,14 +370,20 @@ void Radio::start_the_chip_again() {
 }
 
 void Radio::follow_picture(const chip::Packet& p, Clock::time_point now) {
+    if (waits_for_wr12()) {
+        packets_since_ = 0;
+        if (last_meter_.is_object() && !last_meter_["dbm"].is_null()) {
+            last_meter_["dbm"] = last_meter_["peak_dbm"] = nullptr;
+            service_.changed("meter", last_meter_);
+        }
+        return;
+    }
     if (link_.written() >= next_view_number_) ++packets_since_;
     if (packets_since_ > 2) view_ = next_view_;  // the first two can still be the old ones
 
     if (ring_) {
-        const auto time = std::chrono::system_clock::now().time_since_epoch();
         const auto picture = radio::picture(p, view_.dial_hz, view_.zoom, p.sending ? 0 : view_.add_db);
-        ring_->write(std::chrono::duration_cast<std::chrono::microseconds>(time).count(), picture.centre_hz,
-                     picture.span_hz, p.sending, picture.db.data());
+        ring_->write(utc_us(), picture.centre_hz, picture.span_hz, p.sending, picture.db.data());
     }
 
     json m{{"n", 0},

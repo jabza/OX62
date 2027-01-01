@@ -406,14 +406,14 @@ class WebPage(Test):
         self.screen.press("f5")
         self.asked(("change", "set", {"transmit.rx_only": False}))
         self.page("change", "press", key="f5")
-        self.asked(("change", "set", {"transmit.rx_only": True}))
+        self.asked(("change", "set", {"transmit.rx_only": True, "user": "ox62-web"}))
 
     def test_it_is_not_locked(self):
         self.screen.tell("Radio", "state", locked=True)
         self.page("change", "press", key="app")
         self.assertEqual(self.shown()["screen"], "apps")
         self.page("change", "turn", knob="volume", clicks=5)
-        self.asked(("change", "set", {"radio.volume": 35}))
+        self.asked(("change", "set", {"radio.volume": 35, "user": "ox62-web"}))
 
     def test_a_press_through_change_never_sends(self):
         self.screen.services["Settings"].tell("settings", {"web.transmit": "away"})
@@ -438,6 +438,20 @@ class WebPage(Test):
         with self.assertRaises(ox62.Refused):
             self.page("send", "press", key="talk", how="press", name="Phone")
         self.asked()
+
+    def test_what_a_page_changes_is_said_to_be_the_pages(self):
+        """Settings and System say no to it where only whoever is at the radio may change something."""
+        def changed():
+            return [args for door, _, args in self.screen.asks() if door == "change"]
+        self.screen.press("atu")
+        [mine] = changed()
+        self.assertNotIn("user", mine)
+        self.page("change", "press", key="atu", how="press")
+        [pages] = changed()
+        self.assertEqual(pages["user"], "ox62-web")
+        self.screen.press("atu")
+        [mine] = changed()
+        self.assertNotIn("user", mine)
 
     def test_the_page_does_not_count_as_a_touch(self):
         self.screen.asked.clear()
@@ -1000,6 +1014,15 @@ class Trouble(Test):
                     self.screen.lines(1, centre, span)
                 self.screen.press("app", "app")
         self.assertEqual(self.shown()["screen"], "main")
+
+    def test_dbus_goes_away(self):
+        """Display ends by itself, and systemd starts it again with the rest. It doesn't crash on its way out."""
+        self.screen.press("app")
+        self.screen.down("talk")
+        self.screen.daemon.kill()
+        self.screen.daemon.wait()
+        self.assertEqual(self.screen.display.wait(20), 1, self.screen.log())
+        self.assertNotIn("terminate", self.screen.log())
 
     def test_a_refusal_is_shown_as_it_is(self):
         before = self.screen.picture()

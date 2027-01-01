@@ -24,6 +24,11 @@ public:
     void start() { service_.start(); }
 
 private:
+    // MCP hands what it knows to somebody else's computer. It gets what helps to find a fault, and not where
+    // you are, your networks, or which devices you have.
+    void look_private(const char* what, std::function<json()> fn);
+    // An action that a person asks for, at the radio or on the web page. No other service may.
+    void change(const char* action, std::function<void(const json&, const Caller&)> fn);
     void offer_networks();
     void offer_bluetooth();
     void offer_clock();

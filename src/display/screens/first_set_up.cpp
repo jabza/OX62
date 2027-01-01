@@ -19,6 +19,11 @@ namespace ox {
 using enum Colour;
 
 namespace {
+// A cable without internet doesn't save you from joining Wi-Fi.
+bool by_cable(const Look& network) {
+    return network.get("cable_state", "") == "connected";
+}
+
 // ---- what it draws
 
 struct TitleLook {
@@ -288,7 +293,7 @@ private:
         switch (step_) {
             case wifi:
                 if (!network.known()) return tr("One moment...");
-                if (network.get("cable", false) || network.get("state", "") == "joined") return "";
+                if (by_cable(network) || network.get("state", "") == "joined") return "";
                 return tr("Join a network, or press Skip.");
             case call: {
                 const std::string text = call_->text();
@@ -316,7 +321,7 @@ private:
     void show_wifi() {
         search_.again(display);
         const Look& now = display.known.network;
-        const bool cable = now.get("cable", false);
+        const bool cable = by_cable(now);
         title_.show({tr("Wi-Fi"), cable ? tr("You're connected by cable, so you don't need Wi-Fi.")
                                   : have_app("activity") ? tr("For updates, Activity and Weather.")
                                                          : tr("For updates and the right time.")});
@@ -372,7 +377,7 @@ private:
                      tr("Turn the double knob to choose, press it to open."),
                      tr("GEN always brings you back to the main screen.")};
         if (have_app("guide")) look.help.push_back(tr("New to radio? Open Field guide."));
-        look.lines = {line("Wi-Fi", network.get("cable", false)            ? tr("By cable")
+        look.lines = {line("Wi-Fi", by_cable(network)                      ? tr("By cable")
                                     : network.get("state", "") == "joined" ? network.get("name", "")
                                                                            : ""),
                       line("Callsign", services.setting("me.call", "")),

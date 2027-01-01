@@ -17,13 +17,15 @@ double front_end_db(const FrontEnd& f) {
 void Meter::moved() {
     sum_ = 0;
     count_ = 0;
+    first_ = true;
     peak_ = -200;
 }
 
 std::optional<Meter::Reading> Meter::reading(const chip::Packet& p, double add_db, Time now) {
     constexpr double start_db = -22;  // OpenX6X00's value for every radio
     sum_ += p.dbm + add_db + start_db;
-    if (++count_ < 3) return {};
+    if (++count_ < 3 && !first_) return {};
+    first_ = false;
     const double dbm = sum_ / count_;
     sum_ = 0;
     count_ = 0;

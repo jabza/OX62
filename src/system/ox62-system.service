@@ -1,7 +1,10 @@
 [Unit]
 Description=System: updates, networks, Bluetooth, the clock, backups and switching off
-After=dbus.service ox62-settings.service
 Requires=dbus.service
+# These two drive a GPS on the USB port, and are loaded when one is plugged in. Until then nobody knows what "char-ttyUSB"
+# and "char-ttyACM" below are, and those lines would let nothing through.
+Wants=modprobe@usbserial.service modprobe@cdc_acm.service
+After=dbus.service ox62-settings.service modprobe@usbserial.service modprobe@cdc_acm.service
 
 [Service]
 Type=notify
@@ -17,17 +20,16 @@ TimeoutStopSec=5
 OOMScoreAdjust=-600
 Nice=5
 
-NoNewPrivileges=yes
-ProtectSystem=strict
 # Backups, updates, networks and the other system copy's settings. /data is a link to /var/lib.
 ReadWritePaths=/var/lib /run
-ProtectHome=yes
-PrivateTmp=yes
+NoExecPaths=/run
 ProtectControlGroups=yes
-ProtectKernelModules=yes
+# Updates come from the internet. Nothing at home: whoever breaks in here shouldn't get any further.
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-RestrictNamespaces=yes
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fc00::/7 link-local localhost multicast
 MemoryDenyWriteExecute=yes
+# Setting the clock, and a USB stick. These come on top of what every service may ask of Linux.
+SystemCallFilter=@clock @mount
 # The clock; a USB stick, and what systemd wants to see before it starts or stops anything; files of the other services.
 CapabilityBoundingSet=CAP_SYS_TIME CAP_SYS_ADMIN CAP_SYS_BOOT CAP_DAC_OVERRIDE CAP_CHOWN CAP_FOWNER
 DevicePolicy=closed

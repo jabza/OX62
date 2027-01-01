@@ -12,3 +12,9 @@ ProtectHome=yes
 PrivateNetwork=yes
 PrivateDevices=yes
 CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_CHOWN
+# It is root and reads whatever the service that failed has written, which can come from a stranger.
+RestrictNamespaces=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM

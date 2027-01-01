@@ -48,7 +48,19 @@ const std::string site_fields =
     "mode, submode, "
     "rst_sent, rst_rcvd, tx_pwr, name, qth, gridsquare, my_gridsquare, sota_ref, pota_ref, wwff_ref, iota, "
     "sig, "
-    "sig_info, my_sota_ref, my_pota_ref, my_wwff_ref, my_iota, my_sig, my_sig_info";
+    "sig_info, my_sota_ref, my_pota_ref, my_wwff_ref, my_iota, my_sig, my_sig_info, fields";
+// What else a site has to know about a contact over a satellite, or on two bands. The rest of what its own
+// log said stays here.
+const std::vector<std::string> more_site_fields = {"prop_mode", "sat_name", "band_rx", "freq_rx"};
+
+json for_a_site(json row) {
+    const json more =
+        row["fields"].is_string() ? json::parse(row["fields"].get<std::string>(), nullptr, false) : json();
+    row.erase("fields");
+    for (const auto& name : more_site_fields)
+        if (more.is_object() && more.contains(capitals(name))) row[name] = more[capitals(name)];
+    return row;
+}
 }  // namespace
 
 const std::vector<std::string>& Uploads::sites() {
@@ -116,15 +128,47 @@ json Uploads::waiting(const json& which) {
     if (clock_is_set())
         db_.run("UPDATE contacts SET send_after=? WHERE send_after>0 AND send_after<?",
                 {now + 3600, clock_start});
-    const bool at_once = which.value("now", false);
-    const std::string states = at_once ? "state IN('waiting','refused')" : "state='waiting'";
-    return db_.rows("SELECT " + site_fields + " FROM uploads JOIN contacts ON id=contact WHERE site=? AND " +
-                        states + " AND contact>? AND send_after<=? ORDER BY contact LIMIT ?",
-                    {site, which.value("after", int64_t{0}), at_once ? INT64_MAX : now,
-                     std::clamp<int64_t>(which.value("limit", int64_t{100}), 0, 1000)});
+    const bool lost = which.value("state", "") == "unknown", at_once = lost || which.value("now", false);
+    const std::string states = lost      ? "state IN('unknown','sending')"
+                               : at_once ? "state IN('waiting','refused')"
+                                         : "state='waiting'";
+    json rows =
+        db_.rows("SELECT " + site_fields +
+                     ", state, uploads.at AS told, reason FROM uploads JOIN contacts ON id=contact WHERE "
+                     "site=? AND " +
+                     states + " AND contact>? AND send_after<=? ORDER BY contact LIMIT ?",
+                 {site, which.value("after", int64_t{0}), at_once ? INT64_MAX : now,
+                  std::clamp<int64_t>(which.value("limit", int64_t{100}), 0, 1000)});
+    for (json& row : rows) row = for_a_site(std::move(row));
+    return rows;
 }
 
 json Uploads::done(const json& report) {
+    Transaction both(db_);
+    const json answer = tell(report);
+    both.commit();
+    return answer;
+}
+
+json Uploads::done_all(const std::string& site, const json& reports) {
+    json sending = json::array();
+    Transaction all(db_);
+    for (json report : reports) {
+        report["site"] = site;
+        try {
+            if (json contact = tell(report); !contact.is_null()) sending.push_back(std::move(contact));
+        } catch (const Refused&) {  // deleted meanwhile, or not waiting any more
+        }
+    }
+    all.commit();
+    return sending;
+}
+
+void Uploads::mark_confirmed(const std::string& site, int64_t contact, const std::string& date) {
+    tell({{"site", site}, {"id", contact}, {"state", "confirmed"}, {"date", date}});
+}
+
+json Uploads::tell(const json& report) {
     const Site site = site_called(report.at("site"));
     const std::string state = report.at("state"), reason = report.value("reason", "");
     const int64_t id = report.at("id"), now = std::time(nullptr);
@@ -135,18 +179,16 @@ json Uploads::done(const json& report) {
                      "state IN('waiting','refused')",
                      {now, site.id, id}))
             throw Refused("That contact isn't waiting for this site.");
-        return contact;
+        return for_a_site(contact);
     }
     if (state == "sent" || state == "confirmed") {
         const bool sent = state == "sent";
         const std::string mark = sent ? site.sent : site.confirmed, said = report.value("date", ""),
                           date = time_of(said, "") ? said : written(now).date;
-        Transaction both(db_);
         db_.run("UPDATE contacts SET " + (mark.empty() ? "" : mark + "='Y', ") +
                     (sent ? site.sent_date : site.confirmed_date) + "=? WHERE id=?",
                 {date, id});
         db_.run("DELETE FROM uploads WHERE site=? AND contact=?", {site.id, id});
-        both.commit();
         return {};
     }
     if (state != "waiting" && state != "refused" && state != "unknown")

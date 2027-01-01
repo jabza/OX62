@@ -53,9 +53,30 @@ def default_antenna(hz):
     return min(20.0, 1.15 + 14 * off + (30 * off) ** 2)
 
 
+class Spoken:
+    """How long somebody spoke into the microphone the last time, from the first loud piece to the last. There are
+    pauses in it, and on a busy computer some of it never reaches the wire."""
+
+    def __init__(self):
+        self.loud, self.speaks = [], False
+
+    def add(self, piece):
+        speaks = piece is not None
+        if speaks and not self.speaks:
+            self.loud = []
+        self.speaks = speaks
+        if speaks:
+            self.loud.append(bool(np.abs(piece).max() > 0.025))  # a twentieth of the loudest
+
+    def seconds(self):
+        at = np.flatnonzero(self.loud)
+        return float(at[-1] - at[0] + 1) * SOUND_S if at.size else 0.0
+
+
 class Radio:
     def __init__(self, options):
         self.options = options
+        self.spoken = Spoken()
         self.zero = time.monotonic()
         self.wall = time.time()
         self.chip = Chip(
@@ -256,10 +277,23 @@ class Radio:
         )
         if chip.is_set("voice_recorder"):  # the receiver makes way for the microphone
             open_mic = get(words, "hand_mic_gain") or get(words, "mic_gain")
-            x = self.voice(first * 2, 960) if "speak" in chip.held and open_mic else x * 0
-        elif chip.off or not chip.ready() or chip.sending or chip.squelched(self.receiver.to_noise):
+            speaks = "speak" in chip.held and open_mic
+            x = self.voice(first * 2, 960) if speaks else x * 0
+            if self.sound.play_radio(x):
+                self.spoken.add(x if speaks else None)
+            return
+        elif chip.off or not chip.ready():
+            x = x * 0
+        elif chip.key_is_down():
+            x = self.own_tone(first * 2, x.size)
+        elif chip.sending or chip.squelched(self.receiver.to_noise):
             x = x * 0
         self.sound.play_radio(x)
+
+    def own_tone(self, first, n):
+        """What you hear of your own keying, also when nothing is sent. It's far softer than a station."""
+        size = 10 ** ((-96.8 + 0.77 * get(self.chip.words, "key_volume")) / 20)
+        return size * np.sin(2 * np.pi * get(self.chip.words, "key_tone_hz") * (first + np.arange(n)) / 48000)
 
     @staticmethod
     def voice(first, n):
@@ -339,7 +373,10 @@ class Radio:
 
     def do_state(self):
         """How things are now. `now` is in the same seconds as everything else here."""
-        return {"now": self.now(), "dbm": self.receiver.dbm, "breaches": len(self.chip.breaches), **self.chip.state()}
+        return {
+            **{"now": self.now(), "dbm": self.receiver.dbm, "breaches": len(self.chip.breaches)},
+            **{"spoken_s": self.spoken.seconds(), **self.chip.state()},
+        }
 
     def do_air(self, since=0):
         """All that was transmitted, from entry number `since`."""
@@ -371,6 +408,15 @@ class Radio:
         if seconds:
             self.at(self.now() + seconds, lambda: self.chip.held.discard(what))
 
+    def do_key(self, text, wpm=20):
+        """Someone keys a text in the KEY jack. Answers how long that takes."""
+        begin = self.now()
+        steps = stations.keyed(text) + [0]
+        for n, down in enumerate(steps):
+            change = self.chip.held.add if down else self.chip.held.discard
+            self.at(begin + n * 1.2 / wpm, lambda change=change: change("key"))
+        return len(steps) * 1.2 / wpm
+
     def do_let_go(self, what=None):
         """One of them, or all."""
         self.chip.held -= {what} if what else set(self.chip.held)
@@ -382,8 +428,9 @@ class Radio:
                 raise ValueError(f"The battery has no {name}")
             setattr(self.chip.battery, name, value)
 
-    def do_antenna(self, swr=None, points=None, unplugged=False):
-        """The same SWR everywhere, or [[hz, swr], ...] with straight lines between them, or none, or the normal one."""
+    def do_antenna(self, swr=None, points=None, unplugged=False, drift_hz_s=0):
+        """The same SWR everywhere, or [[hz, swr], ...] with straight lines between them, or none, or the normal one.
+        drift_hz_s: all of it moves up by this much each second, like a wire that somebody trims."""
         self.band.unplugged = unplugged
         if unplugged:
             self.chip.antenna = lambda hz: 20.0
@@ -392,9 +439,13 @@ class Radio:
             self.chip.antenna = lambda hz: float(np.interp(hz, at, values))
         else:
             self.chip.antenna = (lambda hz: swr) if swr else default_antenna
+        if drift_hz_s:
+            begun, still = self.chip.now, self.chip.antenna
+            self.chip.antenna = lambda hz: still(hz - drift_hz_s * (self.chip.now - begun))
 
     def do_faults(self, **values):
-        """i2c_dead, i2c_errors, i2c_error_rate, silent, lose_rate, break_rate, slow_meters, packets_a_second, atu"""
+        """i2c_dead, i2c_errors, i2c_error_rate, silent, lose_rate, break_rate, slow_meters, packets_a_second, atu,
+        climb_s, times_the_power, hot"""
         for name, value in values.items():
             if not hasattr(self.chip.faults, name):
                 raise ValueError(f"There is no fault called {name}")
@@ -427,6 +478,14 @@ class Radio:
         recording = band.from_file(file, hz, dbm, kind, begin, repeat)
         self.band.signals.append(recording)
         return {"begins": begin, "seconds": recording.loop.size / stations.RATE}
+
+    def do_station(self, text, hz, wpm=20, dbm=-85, begin_s=0):
+        """Somebody sends this once in Morse, from begin_s seconds on. Answers how long that takes."""
+        loop = stations.morse(wpm, text)
+        self.band.signals.append(
+            band.Signal(hz, dbm, None, -60, 60, once_from=self.wall + self.now() + begin_s, loop=loop)
+        )
+        return loop.size / stations.RATE
 
     def do_quiet(self):
         """Takes every station off the band."""

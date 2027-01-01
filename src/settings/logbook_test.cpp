@@ -221,6 +221,17 @@ void test_contacts() {
              "That contact is saved already.");
     CHECK_EQ(refusal([&] { book.add(contact("DL0CALL", noon + 60)); }), "");
 
+    // Digital and Morse know when a new one begins, also in the same minute. One that is saved again because
+    // its answer was lost is still the same.
+    const auto again = [&](int64_t at) { book.add(contact("JA0CALL", at), {}, Logbook::Same::second); };
+    const int64_t begins = noon + 7 * 3600;
+    CHECK_EQ(refusal([&] { again(begins); }), "");
+    CHECK_EQ(refusal([&] { again(begins + 10); }), "");
+    CHECK_EQ(refusal([&] { again(begins + 10); }), "That contact is saved already.");
+    json two = book.contacts({{"since", begins}, {"until", begins + 60}})["contacts"];
+    CHECK_EQ(two.size(), size_t{2});
+    for (const auto& one : two) book.remove(one["id"]);
+
     book.set_countries(json::array({{{"call", "DL0CALL"}, {"name", "Germany"}, {"iso", "DE"}}}));
     CHECK_EQ(book.contacts({{"country", "Germany"}})["total"], json(3));
     CHECK_EQ(book.without_country(), json({"JA0CALL"}));
@@ -311,9 +322,14 @@ void test_summary_and_worked() {
                                        {{"call", "N0CALL"}}}},
                                      {"band", "20m"},
                                      {"mode", "SSB"}});
-    CHECK_EQ(worked["DL0CALL"],
-             json({{"times", 2}, {"last", noon + 86400}, {"here", true}, {"new_country", false}}));
+    CHECK_EQ(worked["DL0CALL"], json({{"times", 2},
+                                      {"last", noon + 86400},
+                                      {"here", true},
+                                      {"last_here", noon},
+                                      {"new_country", false}}));
     CHECK_EQ(worked["F1CALL"]["times"], json(0));
+    CHECK_EQ(worked["F1CALL"]["here"], json(false));
+    CHECK_EQ(worked["F1CALL"]["last_here"], json());
     CHECK_EQ(worked["F1CALL"]["new_country"], json(false));
     CHECK_EQ(worked["EA0CALL"]["new_country"], json(true));
     CHECK_EQ(worked["N0CALL"]["new_country"], json(false));

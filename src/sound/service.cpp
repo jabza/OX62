@@ -7,7 +7,6 @@
 #include <fstream>
 
 #include "common/log.hpp"
-#include "common/mcp.hpp"
 #include "common/morse.hpp"
 #include "common/paths.hpp"
 #include "common/text.hpp"
@@ -47,6 +46,7 @@ SoundService::SoundService(Bus& bus)
               service_.changed("recordings");
           },
           [this](const std::string& s) { tell(s); }),
+      watch_(recordings_.past()),
       speaker_(bus, [this] { state_changed(); }),
       playback_(speaker_, recordings_.past(), [this] { state_changed(); }),
       dictation_(
@@ -54,6 +54,7 @@ SoundService::SoundService(Bus& bus)
       sending_(service_, [this] { state_changed(); }, [this](const std::string& s) { tell(s); }) {
     open_doors();
     open_message_doors();
+    open_watch_doors();
     follow_others();
 }
 
@@ -134,6 +135,27 @@ void SoundService::open_message_doors() {
     add(Door::send, "message_stop", [this](const json&, const Caller&) { sending_.stop(); });
 }
 
+// A watch's recordings belong to Scanner, which also says when.
+void SoundService::open_watch_doors() {
+    recordings_.on_heard([this](std::span<const int16_t> samples) { watch_.heard(samples); });
+    const auto add = [this](const std::string& action, auto fn) {
+        service_.listen(action, [fn](const json& args, const Caller& caller) {
+            only_from({"ox62-scanner"}, caller);
+            fn(args, caller);
+            return json();
+        });
+    };
+    add("watch_record", [this](const json& args, const Caller& caller) {
+        watch_.start(args.at("watch"), args.at("file"), args.at("seconds"), args.value("before_s", 0.));
+        scanner_ = service_.when_gone(caller, [this] { watch_.stop(); });
+    });
+    add("watch_record_stop", [this](const json&, const Caller&) { watch_.stop(); });
+    add("watch_keep", [this](const json& args, const Caller&) {
+        const Tuned tuned{args.at("hz"), args.at("mode"), args.value("was", ""), offset_s_};
+        recordings_.keep(WatchRecorder::open(args.at("watch"), args.at("file")), tuned, args.at("time"));
+    });
+}
+
 void SoundService::follow_others() {
     radio_.follow("state", [this](const json& state) {
         const bool tuned = radio_state_.value("hz", json()) != state.value("hz", json()) ||
@@ -144,6 +166,7 @@ void SoundService::follow_others() {
         const std::string plays = state.value("speaker", "receiver");
         recordings_.receiver_is_there(!sending && plays != "linux" && plays != "mic");
         if (sending) dictation_.stop_because("Recording stopped, because the radio is sending.");
+        dictation_.hears_mic(state.value("hears_mic", false));
         speaker_.radio_says(state);
         sending_.radio_says(state);
     });
@@ -233,7 +256,9 @@ void SoundService::play(const json& args) {
     if (dictation_.n()) throw Refused("It's recording a message now.");
     if (args.contains("back_s")) return playback_.past(args["back_s"].get<double>());
     if (args.contains("example")) return playback_.example(args["example"].get<std::string>());
-    if (!args.contains("message")) return playback_.file(args.value("file", ""), args.value("from_s", 0.0));
+    const double from_s = args.value("from_s", 0.0);
+    if (args.contains("watch")) return playback_.watch(args["watch"], args.value("file", ""), from_s);
+    if (!args.contains("message")) return playback_.file(args.value("file", ""), from_s);
     const int n = args["message"].get<int>();
     auto voice = messages_.voice(n);
     change_level(voice, settings_.get("sound.recordings", 0.0));
@@ -285,6 +310,7 @@ void SoundService::message_record(const json& args) {
 }
 
 void SoundService::message_send(const json& args, const Caller& caller) {
+    not_from_mcp({caller.name, args.value("user", "")});
     const int n = which(args);
     if (sending_.n() == n) return sending_.stop();
     if (dictation_.n()) throw Refused("It's recording a message now.");

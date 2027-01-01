@@ -224,6 +224,7 @@ void Digital::band(int by) {
 void Digital::tune(int64_t hz) {
     if (!has_radio()) throw Refused("Whoever borrowed the radio tunes it.");
     if (hz < 100'000 || hz > 108'000'000) throw Refused("The radio can't go there.");
+    if (hz == open_->hz && borrow_.is_there()) return;  // what was heard here stays
     open_->hz = hz;
     open_->band = band_name(hz);
     if (open_->by == "person" && !open_->band.empty()) kept_.set("bands", open_->mode->name, open_->band);
@@ -247,11 +248,13 @@ void Digital::lost(const std::string& why) {
 
 // Another frequency, by our own doing or a person's.
 void Digital::moved() {
+    const bool by_itself = std::ranges::any_of(parts_, [](const auto& p) { return p->automatic() == true; });
     drop();
     // The other sideband has the sound upside down, which a reader and a sender are told as they begin.
     if (lsb_ != (radio_mode(*open_->mode, open_->hz) == "lsb-d")) begin_reading();
     if (reader_) reader_->moved();
     for (const auto& p : parts_) p->moved();
+    if (by_itself) tell("Auto is off, because the band has changed.");
     let_go_of_asker();
     changed();
 }

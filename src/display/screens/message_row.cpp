@@ -9,7 +9,7 @@
 #include "message.hpp"
 
 namespace ox {
-constexpr const char* explained_name = "message_row";  // what Settings keeps it under
+constexpr const char* explained_name = "display.message_row";  // what Settings keeps it under
 constexpr uint32_t to_see_it_ms = 1000;
 constexpr uint32_t a_moment = 500;
 

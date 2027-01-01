@@ -3,6 +3,7 @@
 #include <string>
 
 #include "common/bus.hpp"
+#include "remote.hpp"
 
 namespace ox::system {
 struct FixedAddress {
@@ -15,6 +16,13 @@ struct FixedAddress {
 json ipv4_settings(const FixedAddress& address);
 inline json automatic_ipv4() {
     return ipv4_settings({});
+}
+
+// The IPv6 part of a profile: only for the network itself. With a public address the radio could be reached
+// from the internet, and what else is at home would have one too, so that a service's unit can't tell it from
+// the internet. Everything on the internet that OX62 uses is also there with IPv4.
+inline json ipv6_settings() {
+    return {{"method", variant("s", "link-local")}};
 }
 
 // Whether two IPv4 parts come to the same. NetworkManager fills in much that we never set.

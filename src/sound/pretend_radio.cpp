@@ -17,6 +17,7 @@ PretendRadio::PretendRadio(Bus& bus) : service_(bus, "Radio"), loop_(bus.loop())
              {"on_air", false},
              {"borrowed", nullptr},
              {"speaker", "receiver"},
+             {"hears_mic", false},
              {"control", {{"who", "radio"}, {"name", ""}}}};
     service_.look("state", [this](const json&, const Caller&) { return state; });
     service_.look("chip", [this](const json&, const Caller&) { return chip; });
@@ -56,7 +57,15 @@ json PretendRadio::lend(const json& args) {
     if (!refuse_speaker.empty()) throw Refused(refuse_speaker);
     if (letting_go_ || !state["sending"].is_null()) throw Refused("The radio is sending.");
     plays.push_back(what);
-    set({{"speaker", what}});
+    set({{"speaker", what}, {"hears_mic", false}});
+    loop_.cancel(std::exchange(switching_, 0));
+    // The word takes its time to the chip, and that's when the microphone takes the receiver's place.
+    if (what == "mic")
+        switching_ = loop_.after(Millis(chip_takes_ms), [this] {
+            switching_ = 0;
+            if (on_mic) on_mic();
+            set({{"hears_mic", true}});
+        });
     return nullptr;
 }
 
@@ -71,7 +80,8 @@ json PretendRadio::start(const json& args, const Caller& caller) {
         if (!wanted_.contains("hold_ms")) wanted_["hold_ms"] = 1000;
     }
     if (state["speaker"] == "linux" || state["speaker"] == "mic") {
-        set({{"speaker", "receiver"}});
+        loop_.cancel(std::exchange(switching_, 0));
+        set({{"speaker", "receiver"}, {"hears_mic", false}});
         letting_go_ = loop_.after(Millis(300), [this] { letting_go_ = 0; });
     } else {
         begin();
@@ -98,9 +108,9 @@ void PretendRadio::begin() {
 }
 
 void PretendRadio::stop_sending(const std::string& why) {
+    if (state["sending"].is_null()) return;
     loop_.cancel(std::exchange(held_, 0));
     loop_.cancel(std::exchange(keying_, 0));
-    if (state["sending"].is_null()) return;
     if (!why.empty()) stopped = {{"id", id_}, {"why", why}};
     ++stops;
     if (on_stop) on_stop();

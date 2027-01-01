@@ -25,6 +25,7 @@ public:
 
     json status() const;
     void find();
+    bool is_keyboard(const std::string& id) const;
     void pair(const std::string& id);
     void connect(const std::string& id, bool on);
     void remove(const std::string& id);

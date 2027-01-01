@@ -35,10 +35,7 @@ bool has_news(const Setting& setting, const Known& known) {
 
 // ---- actions
 
-static void begin(Display& display, SettingValues& values, const Setting& setting, const Press& press) {
-    if (!values.may(setting, json(), press.at_radio)) return;
-    const auto act = [&values, &setting](const Press& last) { values.act(setting, last.at_radio); };
-    if (!setting.has("ask")) return act(press);
+void ask_about(Display& display, const Setting& setting, std::function<void(const Press&)> then) {
     // "Remove every device? Each one needs a new code." has its title in front.
     const std::string words = tr(setting.text("ask")), hold = setting.text("hold");
     const size_t end = std::min(words.find("? "), words.size() - 1) + 1;
@@ -48,7 +45,14 @@ static void begin(Display& display, SettingValues& values, const Setting& settin
                .deed = tr(hold.empty() ? setting.text("button") : hold),
                .danger = field(setting.entry, "deletes", false),
                .hold_ms = hold.empty() ? 0 : 3000},
-              act);
+              std::move(then));
+}
+
+static void begin(Display& display, SettingValues& values, const Setting& setting, const Press& press) {
+    if (!values.may(setting, json(), press.at_radio)) return;
+    const auto act = [&values, &setting](const Press& last) { values.act(setting, last.at_radio); };
+    if (!setting.has("ask")) return act(press);
+    ask_about(display, setting, act);
 }
 
 Button action_button(Display& display, SettingValues& values, const Setting& setting,

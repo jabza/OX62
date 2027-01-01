@@ -27,26 +27,26 @@ public:
     void remove(SoundStream* s);
     // Puts right in a moment whatever is broken by then.
     void repair_soon();
-    // Frees it on PipeWire's thread. Calls for a stream wait there in a queue, and PipeWire 1.0 doesn't look
-    // whether it's still there when their turn comes.
-    void free_soon(pw_stream* s);
+    // Ends it now, and frees it on PipeWire's thread. Its word that all was played may be waiting there, and
+    // would look for a stream that is gone: PipeWire 1.0 doesn't look for such words at all, and 1.6 only on
+    // its own thread.
+    void let_go(pw_stream* stream);
 
 private:
     Connection();
-    void free_now();
     void repair();
     void connect();
     void disconnect();
+    void bury();
 
     pw_thread_loop* thread_;
     pw_context* context_ = nullptr;
     pw_core* core_ = nullptr;
-    spa_source* timer_ = nullptr;
-    spa_source* freeing_ = nullptr;
+    spa_source *timer_ = nullptr, *burying_ = nullptr;
     spa_hook listener_{};
     bool lost_ = false;
     std::vector<SoundStream*> streams_;
-    std::vector<pw_stream*> disconnected_;
+    std::vector<pw_stream*> old_;  // ended, and not yet freed
 };
 }  // namespace
 
@@ -110,9 +110,9 @@ Connection::Connection() {
     timer_ = pw_loop_add_timer(
         pw_thread_loop_get_loop(thread_),
         [](void* data, uint64_t) { static_cast<Connection*>(data)->repair(); }, this);
-    freeing_ = pw_loop_add_event(
+    burying_ = pw_loop_add_event(
         pw_thread_loop_get_loop(thread_),
-        [](void* data, uint64_t) { static_cast<Connection*>(data)->free_now(); }, this);
+        [](void* data, uint64_t) { static_cast<Connection*>(data)->bury(); }, this);
     pw_thread_loop_start(thread_);
 }
 
@@ -120,7 +120,7 @@ Connection::~Connection() {
     pw_thread_loop_stop(thread_);
     disconnect();
     pw_loop_destroy_source(pw_thread_loop_get_loop(thread_), timer_);
-    pw_loop_destroy_source(pw_thread_loop_get_loop(thread_), freeing_);
+    pw_loop_destroy_source(pw_thread_loop_get_loop(thread_), burying_);
     pw_context_destroy(context_);
     pw_thread_loop_destroy(thread_);
 }
@@ -128,7 +128,7 @@ Connection::~Connection() {
 void Connection::add(SoundStream* s) {
     pw_thread_loop_lock(thread_);
     streams_.push_back(s);
-    if (!lost_) repair();  // or else PipeWire's own thread is about to
+    if (!lost_) repair();  // or else PipeWire's thread is about to
     pw_thread_loop_unlock(thread_);
 }
 
@@ -144,24 +144,25 @@ void Connection::repair_soon() {
     pw_loop_update_timer(pw_thread_loop_get_loop(thread_), timer_, &soon, nullptr, false);
 }
 
-void Connection::free_soon(pw_stream* s) {
-    disconnected_.push_back(s);
-    pw_loop_signal_event(pw_thread_loop_get_loop(thread_), freeing_);
-}
-
-void Connection::free_now() {
-    if (disconnected_.empty()) return;
-    // Nothing more comes for them, and this runs what is in the queue.
-    pw_loop_invoke(pw_thread_loop_get_loop(thread_), nullptr, 0, nullptr, 0, false, nullptr);
-    for (pw_stream* s : std::exchange(disconnected_, {})) pw_stream_destroy(s);
-}
-
 void Connection::repair() {
     if (lost_) disconnect();
     if (!core_) connect();
     if (!core_) return repair_soon();
     for (auto* s : streams_)
         if (!s->working()) s->open(core_);
+}
+
+void Connection::let_go(pw_stream* stream) {
+    pw_stream_disconnect(stream);  // nothing new comes from it after this
+    old_.push_back(stream);
+    pw_loop_signal_event(pw_thread_loop_get_loop(thread_), burying_);
+}
+
+// Only on PipeWire's thread, or when that has ended.
+void Connection::bury() {
+    // Whatever waits is handed out first, also the words of those that are about to go.
+    pw_loop_invoke(pw_thread_loop_get_loop(thread_), nullptr, 0, nullptr, 0, false, nullptr);
+    for (auto* stream : std::exchange(old_, {})) pw_stream_destroy(stream);
 }
 
 void Connection::connect() {
@@ -184,7 +185,7 @@ void Connection::connect() {
 
 void Connection::disconnect() {
     for (auto* s : streams_) s->close();
-    free_now();
+    bury();
     if (core_) pw_core_disconnect(core_);
     core_ = nullptr;
     lost_ = false;
@@ -252,8 +253,7 @@ void SoundStream::open(pw_core* core) {
 void SoundStream::close() {
     if (!stream_) return;
     spa_hook_remove(&listener_);
-    pw_stream_disconnect(stream_);
-    connection_->free_soon(stream_);
+    connection_->let_go(stream_);
     stream_ = nullptr;
     broken_ = false;
 }

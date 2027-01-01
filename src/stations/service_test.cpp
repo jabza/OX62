@@ -84,16 +84,25 @@ struct Test {
     Bus bus{loop};
     Others others{bus};
     Client stations{bus, "Stations"};
+    // The one that may tell what others have reported.
+    Bus theirs{loop};
+    Service activity{theirs, "Activity"};
+    Client from_activity{theirs, "Stations"};
     json last;  // the latest answer to ask()
+
+    Test() { activity.start(); }
 
     // Not wait(): the pretend services run on this loop too.
     Answer ask(Door door, const std::string& what, const json& args = json::object()) {
+        return ask(stations, door, what, args);
+    }
+    Answer ask(Client& from, Door door, const std::string& what, const json& args) {
         std::optional<Answer> got;
         const auto take = [&](const Answer& a) { got = a; };
-        if (door == Door::look) stations.look(what, args, take);
-        if (door == Door::listen) stations.listen(what, args, take);
-        if (door == Door::change) stations.change(what, args, take);
-        if (door == Door::send) stations.send(what, args, take);
+        if (door == Door::look) from.look(what, args, take);
+        if (door == Door::listen) from.listen(what, args, take);
+        if (door == Door::change) from.change(what, args, take);
+        if (door == Door::send) from.send(what, args, take);
         if (!CHECK(until(loop, [&] { return got.has_value(); }))) return {};
         return *got;
     }
@@ -128,7 +137,11 @@ void without_lists() {
     CHECK_EQ(t.look("name", {{"hz", 14'250'000}})["name"], "20m");
     for (const char* what : {"local", "global", "special", "aircraft", "countries", "find"})
         CHECK(t.look(what).is_object());
-    for (const char* what : {"volmet", "activity", "birdies"}) CHECK_EQ(t.look(what), json::array());
+    for (const char* what : {"volmet", "activity"}) CHECK_EQ(t.look(what), json::array());
+    CHECK_EQ(t.look("birdies"), json({{"searched", nullptr}, {"list", json::array()}}));
+    // CB goes by the part of the world, and needs no list.
+    CHECK_EQ(t.look("cb")["plan"], "europe");
+    CHECK_EQ(t.look("name", {{"hz", 27'185'000}})["name"], "CB 19");
     CHECK_EQ(t.look("find_town", {{"text", "london"}}), json::array());
     CHECK_EQ(t.look("country_of", {{"calls", {"N0CALL"}}}), json::array());
     CHECK_EQ(t.look("place")["region"], 1);
@@ -165,6 +178,11 @@ void the_name_under_the_frequency() {
     // Elsewhere those stations are out of reach.
     t.others.set("me.grid", "JO62");
     CHECK(shows("FM"));
+    // CB too goes by the country.
+    t.others.tune(26'605'400);
+    CHECK(shows("CB 45"));
+    CHECK_EQ(t.look("cb")["plan"], "germany");
+    CHECK_EQ(t.look("cb", {{"plan", "usa"}})["own"], false);
     t.others.set("me.country", "NZ");
     CHECK(until(t.loop, [&] { return place["cc"] == "NZ"; }));
     // Somebody reports a station.
@@ -175,7 +193,8 @@ void the_name_under_the_frequency() {
                       {"mode", "usb"},
                       {"time", std::time(nullptr)},
                       {"kind", "hill"}};
-    CHECK(t.ask(Door::listen, "spots", json::array({report})).ok);
+    CHECK_EQ(t.ask(Door::listen, "spots", json::array({report})).error, "That isn't for this program.");
+    CHECK(t.ask(t.from_activity, Door::listen, "spots", json::array({report})).ok);
     CHECK(shows("N0CALL/P"));
     CHECK_EQ(t.look("activity", {{"band", "20m"}}).size(), 1u);
     CHECK_EQ(program.end(SIGTERM), 0);
@@ -183,31 +202,53 @@ void the_name_under_the_frequency() {
 
 void birdies_are_kept() {
     Test t;
+    const json none{{"searched", nullptr}, {"list", json::array()}};
+    const auto add = [&t](const json& birdies, bool instead = false) {
+        return t.ask(Door::change, "add_birdies", {{"birdies", birdies}, {"instead", instead}}).ok;
+    };
+    const json first{{"hz", 21'200'000}, {"dbm", -104}}, beside{{"hz", 21'200'100}, {"dbm", -99}},
+        other{{"hz", 7'100'000}};
+    const int64_t began = std::time(nullptr);
     {
         Program program;
         CHECK(t.ready());
-        CHECK(t.ask(Door::change, "add_birdies", {{"hz", {21'200'000, 7'100'000, 21'200'100}}}).ok);
-        CHECK(!t.ask(Door::change, "add_birdies", {{"hz", "x"}}).ok);
-        CHECK(!t.ask(Door::change, "add_birdies", {{"hz", {5'000'000, "x"}}}).ok);  // all of them or none
-        CHECK_EQ(t.look("birdies").size(), 2u);
+        CHECK(add({first, other, beside}, true));
+        CHECK(!t.ask(Door::change, "add_birdies", {{"birdies", "x"}}).ok);
+        CHECK(!add({{{"hz", 5'000'000}}, {{"hz", "x"}}}));  // all of them or none
+        CHECK(!add({{{"hz", 5'000'000}, {"dbm", "loud"}}}, true));
+        CHECK_EQ(t.look("birdies")["list"].size(), 2u);
     }  // killed
     {
         Program program;
         CHECK(t.ready());
         const json birdies = t.look("birdies");
-        CHECK_EQ(birdies,
-                 json({{{"hz", 7'100'000}, {"band", "40m"}}, {{"hz", 21'200'000}, {"band", "15m"}}}));
+        CHECK_EQ(birdies["list"], json({{{"hz", 7'100'000}, {"band", "40m"}, {"dbm", nullptr}},
+                                        {{"hz", 21'200'000}, {"band", "15m"}, {"dbm", -104.0}}}));
+        CHECK(birdies["searched"] >= began);
         CHECK_EQ(t.look("name", {{"hz", 21'200'000}})["kind"], "birdie");
+        // That was a station.
+        CHECK(t.ask(Door::change, "remove_birdie", {{"hz", 21'200'000}}).ok);
+        CHECK_EQ(t.ask(Door::change, "remove_birdie", {{"hz", 21'200'000}}).error,
+                 "That one isn't in the list.");
+        CHECK_EQ(t.look("name", {{"hz", 21'200'000}})["kind"], "band");
+        CHECK_EQ(t.look("birdies")["list"].size(), 1u);
+        // The next search takes the place of this one.
+        CHECK(add(json::array({first}), true));
+        CHECK_EQ(t.look("birdies")["list"].size(), 1u);
+        CHECK_EQ(t.look("birdies")["list"][0]["hz"], 21'200'000);
         CHECK(t.ask(Door::change, "clear_birdies").ok);
-        CHECK_EQ(t.look("birdies"), json::array());
+        CHECK_EQ(t.look("birdies"), none);
     }
-    // A file that a power cut left half written is no reason not to start.
-    std::ofstream(paths::data("stations/birdies.json")) << "[7100000, 212";
+    // A file that a power cut left half written is no reason not to start, and neither is a strange one.
     std::ofstream(paths::data("stations/stations.db")) << "SQLite format 3";
-    Program program;
-    CHECK(t.ready());
-    CHECK_EQ(t.look("birdies"), json::array());
-    CHECK_EQ(t.look("lists")["from"], "system");
+    for (const char* text :
+         {"[7100000, 212", "[7100000]", R"({"birdies": 5})", R"({"birdies": [{"hz": "x"}]})"}) {
+        std::ofstream(paths::data("stations/birdies.json")) << text;
+        Program program;
+        CHECK(t.ready());
+        CHECK_EQ(t.look("birdies"), none);
+        CHECK_EQ(t.look("lists")["from"], "system");
+    }
 }
 
 // A part of the card that can't be read any more. Only the towns are gone.
@@ -268,15 +309,20 @@ void strange_questions() {
                                     {{"order", "x"}},
                                     {{"country", std::string(5000, 'x')}},
                                     {{"language", {1}}},
-                                    {{"search", "%"}}};
+                                    {{"search", "%"}},
+                                    {{"plan", 5}},
+                                    {{"plan", "mars"}},
+                                    {{"birdies", {1, 2}}},
+                                    {{"birdies", {{{"hz", 9e300}}}}}};
     // Any answer or refusal will do, but it has to be there still.
-    for (const char* what :
-         {"here", "name", "names", "find", "station", "global", "countries", "special", "aircraft", "volmet",
-          "local", "activity", "place", "find_town", "country_of", "birdies", "lists", "nothing"})
+    for (const char* what : {"here",       "name",     "names",  "find",  "station",  "global", "countries",
+                             "special",    "aircraft", "volmet", "local", "activity", "place",  "find_town",
+                             "country_of", "birdies",  "lists",  "cb",    "cb_plans", "nothing"})
         for (const json& args : strange) t.ask(Door::look, what, args);
     for (const json& args : strange) {
-        t.ask(Door::listen, "spots", args);
+        t.ask(t.from_activity, Door::listen, "spots", args);
         t.ask(Door::change, "add_birdies", args);
+        t.ask(Door::change, "remove_birdie", args);
     }
     CHECK_EQ(t.look("name", {{"hz", 14'074'000}})["name"], "FT8");
     // A hundred names at the most, however many are asked for.

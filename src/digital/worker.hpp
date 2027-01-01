@@ -22,6 +22,10 @@ public:
 
     // The jobs run one after the other. Called on the loop.
     void work(std::function<void()> job);
+    // The same for a piece of sound. When a minute of it waits nothing more is taken until all of that is
+    // done, and `anew` comes before the next piece: what goes over a hole would be half a picture of each
+    // side.
+    void hear(std::function<void()> job, const std::function<void()>& anew);
     // From a job: runs this on the loop, unless the worker is gone by then.
     void tell(std::function<void()> fn);
 
@@ -37,6 +41,7 @@ private:
     std::condition_variable wake_;
     std::deque<std::function<void()>> jobs_;
     std::atomic<bool> ending_ = false;
+    bool too_busy_ = false;  // the loop's
     std::thread thread_;
 };
 }  // namespace ox::digital

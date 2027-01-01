@@ -2,6 +2,7 @@
 
 #include <fcntl.h>
 #include <sys/epoll.h>
+#include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
 
@@ -43,7 +44,8 @@ void Gps::search() {
     std::error_code e;
     for (const auto& entry : std::filesystem::directory_iterator(place("/dev"), e)) {
         const std::string name = entry.path().filename();
-        if (name.starts_with("ttyACM") || name.starts_with("ttyUSB")) found.push_back(entry.path());
+        if ((name.starts_with("ttyACM") || name.starts_with("ttyUSB")) && !leave_alone(name))
+            found.push_back(entry.path());
     }
     std::erase_if(tried_, [&](const auto& t) { return std::ranges::find(found, t.first) == found.end(); });
     // The one that was tried least often, so that one which isn't a GPS doesn't stand in the way of one that
@@ -53,9 +55,25 @@ void Gps::search() {
         if (open(path)) break;
 }
 
+// SmartCW is a Morse keyer: what comes in there can go on the air.
+bool Gps::leave_alone(const std::string& port) const {
+    const std::string usb = place("/sys/class/tty/" + port + "/device/../");
+    const std::string id = read_line(usb + "idVendor") + ":" + read_line(usb + "idProduct");
+    if (id == "1209:ff42" || id == "1209:ff43") return true;
+    return id == "0483:5740" && std::ranges::find(not_wr12_, port) == not_wr12_.end();
+}
+
+void Gps::not_wr12(const std::vector<std::string>& ports) {
+    not_wr12_ = ports;
+    if (fd_ >= 0 && leave_alone(std::filesystem::path(path_).filename())) close();
+}
+
 bool Gps::open(const std::string& path) {
     fd_ = ::open(path.c_str(), O_RDONLY | O_NOCTTY | O_NONBLOCK | O_CLOEXEC);
     if (fd_ < 0) return false;
+    // Linux raises these two when it opens a port, and on some radio cables they are the talk button.
+    const int lines = TIOCM_DTR | TIOCM_RTS;
+    ::ioctl(fd_, TIOCMBIC, &lines);
     const speed_t speed = speeds[size_t(tried_[path]++) % std::size(speeds)];
     termios t{};
     if (tcgetattr(fd_, &t) == 0) {

@@ -1,7 +1,9 @@
+#include <signal.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
 #include <atomic>
+#include <filesystem>
 #include <thread>
 
 #include "bus.hpp"
@@ -9,6 +11,8 @@
 #include "help_test.hpp"
 #include "paths.hpp"
 #include "ring.hpp"
+#include "until.hpp"
+#include "who.hpp"
 
 using namespace ox;
 
@@ -110,8 +114,11 @@ static void odd_calls() {
     });
     radio.start();
     const std::string deep = std::string(300'000, '[') + std::string(300'000, ']');
+    std::string many = "[1";
+    while (many.size() < 400'000) many += ",[]";
+    many += "]";
     std::vector<std::string> errors;
-    for (const char* text : {"\u00e9", "{\u00e9}", "\"\u00e9", "[1", deep.c_str()})
+    for (const char* text : {"\u00e9", "{\u00e9}", "\"\u00e9", "[1", deep.c_str(), many.c_str()})
         sd_bus_call_method_async(
             there.raw(), nullptr, "org.ox62.Test", "/org/ox62/Test", "org.ox62.Listen1", "Do",
             [](sd_bus_message* m, void* data, sd_bus_error*) {
@@ -134,7 +141,7 @@ static void odd_calls() {
     });
     loop.after(Millis(20'000), [&] { loop.stop(); });
     loop.run();
-    CHECK((errors == std::vector<std::string>(5, SD_BUS_ERROR_INVALID_ARGS)));
+    CHECK((errors == std::vector<std::string>(6, SD_BUS_ERROR_INVALID_ARGS)));
     CHECK_EQ(half.error, "Ren\ufffd isn't there.");
     CHECK(air.ok && air.value["text"] == "ab\ufffd cd");
     CHECK(long_one.ok && long_one.value == much);
@@ -237,12 +244,141 @@ static void ring() {
     CHECK_EQ(torn, 0);
 }
 
+static void behind_it() {
+    const Caller web{":1.1", "ox62-web"}, display{":1.2", "ox62-display"};
+    CHECK(from_web(json::object(), web) && from_web(5, web) && from_web({{"user", ""}}, web));
+    CHECK(from_web({{"user", "ox62-web"}}, display));
+    CHECK(!from_web(json::object(), display) && !from_web("ox62-web", display));
+    CHECK(!from_web({{"user", 5}}, display));
+}
+
+static void only_some() {
+    const auto may = [](const std::string& user) {
+        try {
+            only_from({"ox62-web"}, {":1.1", user});
+            return true;
+        } catch (const Refused&) {
+            return false;
+        }
+    };
+    CHECK(may("ox62-web") && may("root"));
+    CHECK(!may("ox62-mcp") && !may("ox62") && !may("ox62-webs"));
+    CHECK(!may(""));  // when D-Bus couldn't say who it is
+
+    not_from_mcp({":1.1", "ox62"});
+    bool refused = false;
+    try {
+        not_from_mcp({":1.1", "ox62-mcp"});
+    } catch (const Refused&) {
+        refused = true;
+    }
+    CHECK(refused);
+}
+
 void settings_test();
 
+// D-Bus goes away under a program that has questions open, asks more of them in the meantime and when it
+// ends. It ends by itself, with a 1 for systemd, and doesn't crash.
+static void without_dbus() {
+    const std::string socket = paths::run("gone/bus");
+    std::filesystem::create_directories(paths::run("gone"));
+    const pid_t dbus = fork();
+    if (!dbus) {
+        execlp("dbus-daemon", "dbus-daemon", "--session", "--nofork",
+               ("--address=unix:path=" + socket).c_str(), nullptr);
+        _exit(127);
+    }
+    for (int i = 0; i < 300 && !std::filesystem::exists(socket); ++i) usleep(10'000);
+    const pid_t program = fork();
+    if (!program) {
+        setenv("OX62_BUS", ("unix:path=" + socket).c_str(), 1);
+        int code = 0;
+        {
+            Loop loop;
+            Bus bus(loop);
+            Service here(bus, "Test");
+            here.look("slow", [](const json&, const Caller&) -> json { return 1; });
+            here.start();
+            struct Asks {  // as a screen does when it's closed
+                Client& other;
+                ~Asks() { other.listen("closed"); }
+            };
+            Client other(bus, "Other"), test(bus, "Test");
+            Asks asks{other};
+            std::vector<Bus::Watch> watches;
+            std::vector<std::unique_ptr<Client>> more;
+            other.follow("state", [](const json&) {});
+            // Each answer asks again, also the one that says that D-Bus is gone.
+            std::function<void()> again = [&] {
+                test.look("slow", json::object(), [&](const Answer&) { again(); });
+            };
+            again();
+            loop.every(Millis(1), [&] {
+                other.change("anything");
+                here.changed("slow", 2);
+                watches.push_back(bus.on_presence("org.ox62.Other", [](bool) {}));
+                more.push_back(std::make_unique<Client>(bus, "Other"));
+                more.back()->follow("state", [](const json&) {});
+            });
+            code = loop.run();
+        }
+        _exit(code);
+    }
+    usleep(200'000);
+    kill(dbus, SIGKILL);
+    waitpid(dbus, nullptr, 0);
+    int status = 0;
+    for (int i = 0; i < 500 && waitpid(program, &status, WNOHANG) == 0; ++i) usleep(10'000);
+    CHECK(WIFEXITED(status));
+    CHECK_EQ(WEXITSTATUS(status), 1);
+}
+
+// A service that was too busy for the first question is asked again, or whoever follows it would know nothing
+// until it changes.
+static void too_busy_at_first() {
+    Loop loop;
+    Bus bus(loop), theirs(loop);
+    bus.patience_us = 200'000;
+    std::atomic<bool> busy = true;
+    std::thread service([&] {
+        Loop its_loop;
+        Bus its_bus(its_loop);
+        Service s(its_bus, "Busy");
+        int asked = 0;
+        s.look("state", [&](const json&, const Caller&) -> json {
+            if (++asked == 1) std::this_thread::sleep_for(Millis(400));
+            return asked;
+        });
+        s.start();
+        its_loop.every(Millis(20), [&] {
+            if (!busy) its_loop.stop();
+        });
+        its_loop.run();
+    });
+    int heard = 0;
+    {
+        Client client(bus, "Busy");
+        client.follow("state", [&](const json& value) { heard = value; });
+        CHECK(wait_for(loop, 5000, [&] { return heard >= 2; }));  // more often when this computer is busy
+        // One that is dropped while it waits to ask again.
+        Client dropped(bus, "Busy");
+        bus.patience_us = 1;
+        dropped.follow("state", [](const json&) {});
+        wait_for(loop, 300);
+    }
+    wait_for(loop, 1200);
+    busy = false;
+    service.join();
+}
+
 int main() {
+    without_dbus();
+    too_busy_at_first();
     settings_test();
     timers();
     calls();
+    only_some();
+    behind_it();
     odd_calls();
     a_caller_that_ends();
     ring();

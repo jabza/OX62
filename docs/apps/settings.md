@@ -2,7 +2,7 @@
 
 **Its reason:** one place for everything that has no button or knob of its own.
 
-**The list is `/home/user/ox62/data/settings.json`**: 50 settings on five pages of ten, 36 of them with more inside. `spec/settings.json` next to this file is the first draft, with older names: don't build from it. Display and the web page draw from the list and hold none of their own. The tables at the end say the same in words, with what each does on the radio. Word numbers are those of `maps/radio-chip.md`. Nothing here has run on a real X6200.
+**The list is `data/settings.json`**: 50 settings on five pages of ten, 36 of them with more inside. `spec/settings.json` next to this file is the first draft, with older names: don't build from it. Display and the web page draw from the list and hold none of their own. The tables at the end say the same in words, with what each does on the radio. Word numbers are those of `maps/radio-chip.md`. Nothing here has run on a real X6200.
 
 ## 1. Reading settings.json
 
@@ -41,7 +41,7 @@ Only where needed:
 | `button` | The word for an action on button 3 (section 4) |
 | `do`, `opens`, `ask` | What the action calls (service, door, action), what it opens, and the question first. A switch with `do` isn't kept here: its service has the value |
 | `receive` | MCP may change it while it borrows the radio |
-| `hidden_until` | Not shown yet: Language, until there's a second one |
+| `hidden_until` | Not shown yet: Language, until there's a second one, and whatever waits for a part that isn't built |
 
 A number shows as many decimals as its step has. The keys of `submenu`, `action` and `info` lines are names for the program, not stored settings.
 
@@ -231,7 +231,7 @@ Card: "Press the dot paddle.", then "Press the dash paddle.", then "Saved." Canc
 The same pages from the same file, one column on a phone. Differences:
 
 - Each line shows its help text. A slider is a real slider, a list a drop-down, text a box.
-- **What lets the radio send more is changed only at the radio** (`at_radio`): Transmit, RX only to off, TX allowed, SSH, the radio firmware, and Factory reset. On the page they show their value and "Change this at the radio." Settings itself refuses them from the Web server's user, so it doesn't depend on the page. Presses from the Screen tab get the same answer.
+- **What lets the radio send more is changed only at the radio** (`at_radio`): Transmit, RX only and Trainer to off, TX allowed, SSH, the radio firmware, and Factory reset. On the page they show their value and "Change this at the radio." Settings itself refuses them from the Web server's user, so it doesn't depend on the page. Presses from the Screen tab get the same answer.
 - From away, Networks, Hotspot, Network, Away from home and Remove all are shown but not changeable: a slip would lock you out.
 - Fault reports and backups can be downloaded there, and a backup brought back from a file.
 
@@ -522,7 +522,7 @@ Bold is a row on the page; the lines under it are inside. "Now" unless it says o
 | MCP server | `tunnel.mcp` | switch |  | on | As above |
 | **SSH** › | `system.ssh` | switch, with the rows of `terminal.md` inside |  | off | A new password each time, only on your home network, off after a restart. notices.md, "Codes". Logs in as `ox62` |
 | **Logbook** › | `logbook.auto_sync` | switch | Shows "Auto sync" beside the switch, on or off | on | Owner, 31 December. In the group Sharing, so that the page keeps to ten. The first row inside is the same switch, called Auto sync. On: contacts go to the sites that are turned on by themselves, an hour after saving, and confirmations are fetched once a day. Off: nothing goes or comes until Sync now, in Logbook under Sites |
-| Report stations heard | `report.on` | switch |  | off | Every 5 minutes, what the decoders have read since, never a row you added or a callsign you corrected (`logbook.md`, "Adding by hand"). Refused with either missing: "Add your callsign and choose your town first, in Settings, System." |
+| Report stations heard | `report.on` | switch |  | off | Every 5 minutes, what the decoders have read since, never a row you added or a callsign you corrected (`logbook.md`, "Adding by hand"). Without a callsign and a town nothing goes out, and Reporter's `state` is "no_call" |
 
 ### System
 

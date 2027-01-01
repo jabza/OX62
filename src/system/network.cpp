@@ -1,5 +1,7 @@
 #include "network.hpp"
 
+#include <array>
+
 #include <utility>
 
 #include "common/log.hpp"
@@ -11,7 +13,7 @@ constexpr size_t password_size = 10;
 }
 
 Network::Network(Bus& bus, Settings& settings, Client& keeper, Kept& kept, Screen& screen,
-                 std::function<void(const std::string&)> changed, WifiTimes times)
+                 std::function<void(const std::string&)> changed, WifiTimes times, CableTimes cable_times)
     : loop_(bus.loop()),
       settings_(settings),
       keeper_(keeper),
@@ -22,8 +24,13 @@ Network::Network(Bus& bus, Settings& settings, Client& keeper, Kept& kept, Scree
       wifi_(
           networks_, screen, [this] { tell_soon(); }, times),
       hotspot_(networks_, screen),
-      supplicant_(bus, "fi.w1.wpa_supplicant1") {
+      supplicant_(bus, "fi.w1.wpa_supplicant1"),
+      cable_times_(cable_times) {
     networks_.on_change([this] { apply(); });
+    loop_.after(cable_times_.at_start, [this] {
+        started_ = true;
+        apply();
+    });
     follow();
 }
 
@@ -31,6 +38,13 @@ void Network::follow() {
     settings_.on("wifi.", [this](const std::string&, const json&) { apply(); });
     settings_.on("network.", [this](const std::string& name, const json& value) {
         if (name == "network.name") apply_name(value);
+        // There is one address to type in, and two connections with the same one would be in each other's
+        // way.
+        const std::string other = name == "network.wifi_address"    ? "network.cable_address"
+                                  : name == "network.cable_address" ? "network.wifi_address"
+                                                                    : "";
+        if (!other.empty() && value == "hand" && settings_.get(other, std::string("auto")) == "hand")
+            settings_.set({{other, "auto"}});
         apply();
     });
     settings_.on("hotspot.", [this](const std::string&, const json&) { hotspot_changed(); });
@@ -54,12 +68,16 @@ void Network::apply() {
         return;
     }
     if (hotspot_step_ == HotspotStep::starting && hotspot_.on()) hotspot_step_ = HotspotStep::on;
-    if (hotspot_step_ == HotspotStep::on && !hotspot_.on()) hotspot_step_ = HotspotStep::off;
+    if (hotspot_step_ == HotspotStep::on && !hotspot_.on()) {
+        hotspot_step_ = HotspotStep::off;  // nobody here did that
+        screen_.tell("The hotspot has stopped. Turn it on again.", "warn");
+    }
     networks_.choose(settings_.get("wifi.adapter", std::string("built_in")));
     wifi_.set_address(ipv4_settings(fixed(true)));
     apply_radio();
     apply_country();
     apply_addresses();
+    look_at_cable();
     if (hotspot_step_ == HotspotStep::wanted) start_hotspot();
 }
 
@@ -109,13 +127,16 @@ FixedAddress Network::fixed(bool wifi) const {
 }
 
 void Network::apply_addresses() {
+    std::erase_if(addresses_told_,
+                  [this](const auto& told) { return !networks_.profiles().count(told.first); });
     for (const auto& [path, profile] : networks_.profiles()) {
         const std::string type = Networks::text(profile, "connection", "type");
         const bool wifi = type == "802-11-wireless";
         if ((!wifi && type != "802-3-ethernet") || Networks::text(profile, "802-11-wireless", "mode") == "ap")
             continue;
         const json want = ipv4_settings(fixed(wifi));
-        if (same_ipv4(profile.value("ipv4", json::object()), want)) {
+        if (same_ipv4(profile.value("ipv4", json::object()), want) &&
+            Networks::text(profile, "ipv6", "method") == "link-local") {
             addresses_told_.erase(path);
             continue;
         }
@@ -123,6 +144,7 @@ void Network::apply_addresses() {
         if (std::exchange(addresses_told_[path], want.dump()) == want.dump()) continue;
         json settings = profile;
         settings["ipv4"] = want;
+        settings["ipv6"] = ipv6_settings();
         networks_.ask().call(
             path, nm::profile, "Update", "a{sa{sv}}", json::array({settings}),
             [this, path = path](const Reply& r) {
@@ -133,6 +155,55 @@ void Network::apply_addresses() {
                                              {json::object(), 0, 0});
             });
     }
+}
+
+// ---- The cable. NetworkManager.conf decides when it goes before Wi-Fi.
+
+Network::Cable Network::cable() const {
+    constexpr int nothing_plugged_in = 20;
+    constexpr unsigned leads_to_internet = 4;
+    Cable best;
+    for (const auto& a : networks_.adapters()) {
+        const json& device = networks_.at(a.path, nm::device);
+        const int state = device.value("State", 0);
+        // Below that NetworkManager leaves it alone.
+        if (a.wifi || state < nothing_plugged_in) continue;
+        Cable one{Cable::connecting, networks_.address_of(a.path)};
+        if (state == nothing_plugged_in)
+            one = {Cable::unplugged, ""};
+        else if (device.value("Ip4Connectivity", 0u) == leads_to_internet ||
+                 device.value("Ip6Connectivity", 0u) == leads_to_internet)
+            one.state = Cable::connected;
+        else if (state == nm::joined)
+            one.state = cable_checked_ ? Cable::no_internet : Cable::checking;
+        if (one.state > best.state) best = one;
+    }
+    return best;
+}
+
+void Network::look_at_cable() {
+    const Cable now = cable();
+    if (now.state <= Cable::unplugged) {
+        loop_.cancel(cable_check_);
+        cable_check_ = 0;
+        cable_checked_ = false;
+        just_plugged_in_ = started_;
+        return;
+    }
+    if (now.state < Cable::no_internet) {
+        if (now.state == Cable::checking && !cable_check_)
+            cable_check_ = loop_.after(cable_times_.check, [this] {
+                cable_checked_ = true;
+                apply();
+            });
+        return;
+    }
+    if (!just_plugged_in_) return;
+    just_plugged_in_ = false;
+    if (now.state == Cable::connected)
+        screen_.tell("Connected by cable.", "ok");
+    else
+        screen_.tell("The cable works, but there's no internet on it.", "info");
 }
 
 // ---- The radio's name
@@ -231,19 +302,22 @@ json Network::status() const {
                 {"address", ""},
                 {"cable", false},
                 {"cable_address", ""},
+                {"cable_state", ""},
+                {"internet", ""},
                 {"hotspot", hotspot_step_ != HotspotStep::off || hotspot_.on()},
                 {"radio_name", read_line(place("/proc/sys/kernel/hostname"))}};
     out["adapters"] = json::array();
-    for (const auto& a : networks_.adapters()) {
-        if (a.wifi) {
-            out["adapters"].push_back({{"value", a.what.id}, {"label", a.what.label}});
-            continue;
-        }
-        const std::string address = networks_.address_of(a.path);
-        if (networks_.at(a.path, nm::device).value("State", 0) != nm::joined) continue;
-        out["cable"] = true;
-        out["cable_address"] = address;
-    }
+    for (const auto& a : networks_.adapters())
+        if (a.wifi) out["adapters"].push_back({{"value", a.what.id}, {"label", a.what.label}});
+    constexpr std::array cable_states = {"none",       "unplugged",   "connecting",
+                                         "connecting", "no_internet", "connected"};
+    const Cable wire = cable();
+    out["cable"] = wire.state >= Cable::checking;
+    out["cable_address"] = wire.address;
+    out["cable_state"] = cable_states[wire.state];
+    const std::string way_out = networks_.at(nm::root, nm::manager).value("PrimaryConnectionType", "");
+    if (way_out == "802-3-ethernet") out["internet"] = "cable";
+    if (way_out == "802-11-wireless") out["internet"] = "wifi";
     const auto adapter = networks_.wifi();
     if (!adapter)
         out["state"] = "missing";

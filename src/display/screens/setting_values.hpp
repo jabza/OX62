@@ -23,12 +23,12 @@ public:
 
     const Look& look(const std::string& service, const std::string& what);
 
-    json now(const Setting& setting);              // null while nobody has said
-    Words says(const Setting& setting);            // at the right of its row
-    std::string words_of(const Setting& setting);  // of its value: "100 Hz", "Off", "Ham bands"
-    std::string why_not(const Setting& setting);   // why it can't be changed now, or nothing
-    bool shown(const Setting& setting) const;      // some are only for the mode you're in, or not built yet
-    bool as_new(const Setting& setting);           // it has its first value
+    json now(const Setting& setting);                 // null while nobody has said
+    Words says(const Setting& setting);               // at the right of its row
+    std::string words_of(const Setting& setting);     // of its value: "100 Hz", "Off", "Ham bands"
+    std::string why_not(const Setting& setting);      // why it can't be changed now, or nothing
+    bool shown(const Setting& setting) const;         // some are only for one mode, or not built yet
+    bool as_new(const Setting& setting);              // it has its first value
     static bool has_default(const Setting& setting);  // the Default button puts it back
 
     struct Choice {

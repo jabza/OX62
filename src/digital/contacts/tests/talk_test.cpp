@@ -195,6 +195,10 @@ void js8() {
     // Another speed has the same people, another band hasn't.
     t.open("js8", "fast");
     CHECK_EQ(t.display.look("stations").size(), 2u);
+    // Tuned to where it is already, nobody is forgotten.
+    CHECK_EQ(t.display.listen("tune", {{"hz", t.display.state("hz")}}), "");
+    t.rest(200);
+    CHECK_EQ(t.display.look("stations").size(), 2u);
     CHECK_EQ(t.display.listen("band", {{"by", 1}}), "");
     CHECK(t.until(1000, [&] { return t.display.look("stations").empty(); }));
     t.next_turn();

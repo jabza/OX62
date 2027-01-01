@@ -18,13 +18,17 @@ struct Situation {
     bool anywhere = false;      // TX allowed
     bool receive_only = false;  // a borrower said that nothing may send
     bool trainer = false;       // the key only sounds its tone
-    int64_t hz = 0;             // where it would transmit, as shown
-    int64_t chip_hz = 0;        // and what the chip is tuned to for that
+    // The sentence that says why a WR12 may be between the transmitter and the antenna, or null when none is.
+    const char* wr12 = nullptr;
+    int64_t hz = 0;       // where it would transmit, as shown
+    int64_t chip_hz = 0;  // and what the chip is tuned to for that
     bool transverter = false;
     Mode mode = Mode::usb;
 
     // The key in the KEY jack makes a tone and nothing else.
     bool tone_only() const { return group_of(mode) == Group::morse && (trainer || receive_only); }
+    // Nothing may send, whoever keys it and wherever, so the chip is shut altogether.
+    bool shut() const { return rx_only || wr12; }
 };
 
 // The X6100 looks much the same, but its chip wants other settings, and says 1.1.something. An X6200's

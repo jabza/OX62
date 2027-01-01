@@ -27,9 +27,10 @@ Client& Services::client(const std::string& service) {
 
 Client::OnAnswer Services::answer(Done done, bool quiet, std::function<void()> not_done) {
     ++*waiting_;
-    return [this, waiting = waiting_, done = std::move(done), quiet,
-            not_done = std::move(not_done)](const Answer& a) {
+    return [this, waiting = waiting_, done = std::move(done), quiet, not_done = std::move(not_done),
+            page = for_page_](const Answer& a) {
         --*waiting;
+        const ForPage as(*this, page);
         if (a.ok) {
             if (done) done(a.value);
             return;
@@ -52,7 +53,8 @@ void Services::look(const std::string& service, const std::string& what, const j
     });
 }
 
-void Services::change(const std::string& service, const std::string& action, const json& args, Done done) {
+void Services::change(const std::string& service, const std::string& action, json args, Done done) {
+    if (for_page_) args["user"] = "ox62-web";
     client(service).change(action, args, answer(std::move(done)));
 }
 
@@ -82,7 +84,9 @@ void Services::set(const json& values) {
     for (const auto& [name, value] : values.items()) wished_[name] = {value, number, false};
     if (settings_changed) settings_changed();
     ++*waiting_;
-    settings.set(values, [this, waiting = waiting_, values, number](const Answer& a) {
+    json asked = values;
+    if (for_page_) asked["user"] = "ox62-web";
+    settings.set(asked, [this, waiting = waiting_, values, number](const Answer& a) {
         --*waiting;
         for (const auto& [name, value] : values.items()) {
             const auto it = wished_.find(name);

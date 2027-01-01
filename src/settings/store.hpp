@@ -17,6 +17,8 @@ class Store {
 public:
     Store(const List& list, std::unique_ptr<Db> db);
 
+    const List& list() const { return list_; }
+
     // What everyone may see: all of them but the secrets.
     const json& settings() const { return values_; }
     // The few that go back to their start when the radio is switched off.

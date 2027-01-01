@@ -152,7 +152,21 @@ A cable without internet doesn't end the Wi-Fi step of first switch-on, as you d
 
 ## 9. What was tried, and what wasn't
 
-WHAT_WAS_TRIED
+**Tried on a PC**, in a small Linux of its own (6.18.71) with the real NetworkManager 1.58.1 and OX62's own settings file. The cables are pretend ones, and there is no Wi-Fi in it: a second cable stands in for Wi-Fi, with Wi-Fi's place in the order. `os/tests/cable/run` does it again.
+
+| What | What happened |
+|---|---|
+| Only Wi-Fi | It joins, and nobody is asked about the internet |
+| A cable goes in | The internet is on the cable after less than a second, and was never away |
+| The cable comes out, or the adapter | Back on Wi-Fi after about 2 seconds |
+| A computer without internet | An address after 0.3 seconds, and the internet stays on Wi-Fi |
+| A computer that gives no address | The radio takes one of its own, keeps it, and the computer reaches it |
+| The router loses its own line | Off the cable after 25 seconds, as the test asks every 5 seconds. The radio asks every 5 minutes, so there it takes that long |
+| A phone on the hotspot | It reaches the radio, and nothing behind the cable |
+
+The System service was tried on the same NetworkManager too: the line in Settings, the messages, an address set by hand, and another adapter that gets the same address. "Connected by cable." came after 3 seconds, and "The cable works, but there's no internet on it." after 25.
+
+The drivers were built for the radio's processor, and their sizes above are measured on those files. The memory is their size once loaded, without what they keep for packets.
 
 **Only a real X6200 can show:**
 

@@ -33,6 +33,7 @@ void ReadAlongThread::moved() {
     tell([](ReadAlong& r) { r.moved(); });
     ++moves_;
     reading_ = {};
+    keyed_ = Keyed{};
 }
 
 void ReadAlongThread::sending(bool on) {
@@ -94,6 +95,10 @@ void ReadAlongThread::run() {
         const bool spoke = !commands.empty();
         commands.clear();
         listen(in_.load(std::memory_order_acquire));
+        {
+            std::lock_guard lock(mutex_);
+            if (moves == moves_) keyed_ = along_.keyed();
+        }
         const bool worked = along_.due();
         if (worked) {
             const auto before = clock::now();

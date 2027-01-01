@@ -19,8 +19,12 @@ public:
     ~Gps() { close(); }
 
     json status() const;
+    // A WR12 has the same USB id as many receivers, and only Radio may say anything to that one. These are
+    // the ports with that id where a person said that it's something else.
+    void not_wr12(const std::vector<std::string>& ports);
 
 private:
+    bool leave_alone(const std::string& port) const;
     void search();
     bool open(const std::string& path);
     void close();
@@ -35,6 +39,7 @@ private:
     std::string path_;
     std::string last_grid_;
     std::map<std::string, int> tried_;  // how many speeds each device was tried at
+    std::vector<std::string> not_wr12_;
     std::vector<double> ahead_;
     int fd_ = -1, same_grid_ = 0;
     bool heard_ = false;  // it really is a GPS

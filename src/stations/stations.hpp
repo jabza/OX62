@@ -36,7 +36,11 @@ private:
     json place() const;
     json lists() const;
     json country_of(const json& args) const;
+    json cb(const json& args) const;
+    json birdies() const;
     void add_birdies(const json& args);
+    void remove_birdie(int64_t hz);
+    void read_birdies();
     void birdies_changed();
     void save_birdies();
     void update_lists();
@@ -50,6 +54,7 @@ private:
     ListFile list_;
     std::unique_ptr<Database> towns_;
     Sources sources_;
+    time_t searched_ = 0;  // for birdies. 0: never, or they were cleared
     Place place_;
     std::string grid_, country_;  // as they were when place_ was found
     bool has_local_ = false;      // the list has local stations for this country

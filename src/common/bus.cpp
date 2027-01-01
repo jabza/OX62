@@ -17,6 +17,12 @@ int must(int r, const char* what) {
     return r;
 }
 
+// D-Bus may go away at any moment, also while somebody asks something. That's nobody's mistake: the loop ends
+// by itself then, and until it has, whoever asks doesn't get an answer.
+void must_unless_gone(int r, const char* what) {
+    if (r != -ENOTCONN && r != -ECONNRESET) must(r, what);
+}
+
 struct DoorName {
     Door door;
     const char* interface;
@@ -34,7 +40,7 @@ const DoorName& door_name(Door d) {
 
 constexpr const char* refused = "org.ox62.Refused";
 constexpr const char* failed = "org.ox62.Failed";
-constexpr uint64_t answer_limit_us = 20'000'000;
+constexpr Millis ask_again_after(1000);
 
 struct Message {
     sd_bus_message* m = nullptr;
@@ -48,7 +54,7 @@ struct Error {
 // On the radio each service has a Linux user of its own. In the tests they all run as one, and there the name
 // a program took on D-Bus says which it is.
 std::string user_by_name(sd_bus* bus, const std::string& sender) {
-    constexpr std::array<std::pair<const char*, const char*>, 14> services{{{"Radio", "ox62-radio"},
+    constexpr std::array<std::pair<const char*, const char*>, 15> services{{{"Radio", "ox62-radio"},
                                                                             {"Settings", "ox62-settings"},
                                                                             {"Sound", "ox62-sound"},
                                                                             {"Stations", "ox62-stations"},
@@ -57,6 +63,7 @@ std::string user_by_name(sd_bus* bus, const std::string& sender) {
                                                                             {"Scanner", "ox62-scanner"},
                                                                             {"Antenna", "ox62-antenna"},
                                                                             {"Activity", "ox62-online"},
+                                                                            {"Online", "ox62-online"},
                                                                             {"Display", "ox62-display"},
                                                                             {"Web", "ox62-web"},
                                                                             {"Mcp", "ox62-mcp"},
@@ -93,25 +100,33 @@ std::string user_of(sd_bus_message* m) {
 
 // No more than this inside one another: thousands would use up the stack wherever the value is copied. The
 // parser could count as well, but then it goes through a whole list again for each of its rows.
-bool too_deep(std::string_view text) {
+//
+// And no more values than `most`. Each takes many times the room that it has in the text, so that one long
+// question would fill the radio's memory.
+constexpr size_t most_in_a_question = 100'000;
+bool too_much(std::string_view text, size_t most) {
     constexpr int deepest = 50;
     int depth = 0;
+    size_t values = 0;
     bool in_words = false;
     for (size_t i = 0; i < text.size(); ++i) {
         const char c = text[i];
         if (c == '"') in_words = !in_words;
-        if (!in_words)
-            depth += (c == '[' || c == '{') - (c == ']' || c == '}');
-        else if (c == '\\')
-            ++i;  // the next letter doesn't end the words
-        if (depth > deepest) return true;
+        if (in_words) {
+            if (c == '\\') ++i;  // the next letter doesn't end the words
+            continue;
+        }
+        const bool opens = c == '[' || c == '{';
+        depth += opens - (c == ']' || c == '}');
+        values += opens || c == ',';
+        if (depth > deepest || values > most) return true;
     }
     return false;
 }
 
 // Discarded when it isn't JSON.
-json read_json(const char* text) {
-    return too_deep(text) ? json(json::value_t::discarded) : json::parse(text, nullptr, false);
+json read_json(const char* text, size_t most = SIZE_MAX) {
+    return too_much(text, most) ? json(json::value_t::discarded) : json::parse(text, nullptr, false);
 }
 
 // D-Bus only takes whole letters. What was cut short or came from the air may have halves, which become a
@@ -132,6 +147,9 @@ Answer read_answer(sd_bus_message* m) {
             a.error = e->message ? e->message : "";
         else
             a.error = "That part of the radio isn't answering";
+        a.late = e && e->name && std::string(e->name) == SD_BUS_ERROR_NO_REPLY;
+        if (e && e->name && std::string(e->name) == SD_BUS_ERROR_ACCESS_DENIED)
+            log_warning("Not allowed by D-Bus. Who may ask whom is in docs/services.md");
         return a;
     }
     const char* text = nullptr;
@@ -184,27 +202,29 @@ Bus::Watch Bus::on_presence(const std::string& name, std::function<void(bool)> f
     keep->fn = std::move(fn);
     const std::string match =
         "type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged',arg0='" + name + "'";
-    must(sd_bus_add_match(
-             bus_, &keep->match, match.c_str(),
-             [](sd_bus_message* m, void* data, sd_bus_error*) noexcept {
-                 const char *who, *before, *now;
-                 if (sd_bus_message_read(m, "sss", &who, &before, &now) >= 0) tell(data, *now != 0);
-                 return 0;
-             },
-             keep.get()),
-         "on_presence");
-    must(sd_bus_call_method_async(
-             bus_, &keep->ask, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-             "NameHasOwner",
-             [](sd_bus_message* m, void* data, sd_bus_error*) noexcept {
-                 int there = 0;
-                 if (sd_bus_message_is_method_error(m, nullptr) || sd_bus_message_read(m, "b", &there) < 0)
-                     return 0;
-                 tell(data, there);
-                 return 0;
-             },
-             keep.get(), "s", name.c_str()),
-         "NameHasOwner");
+    must_unless_gone(sd_bus_add_match(
+                         bus_, &keep->match, match.c_str(),
+                         [](sd_bus_message* m, void* data, sd_bus_error*) noexcept {
+                             const char *who, *before, *now;
+                             if (sd_bus_message_read(m, "sss", &who, &before, &now) >= 0)
+                                 tell(data, *now != 0);
+                             return 0;
+                         },
+                         keep.get()),
+                     "on_presence");
+    must_unless_gone(
+        sd_bus_call_method_async(
+            bus_, &keep->ask, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+            "NameHasOwner",
+            [](sd_bus_message* m, void* data, sd_bus_error*) noexcept {
+                int there = 0;
+                if (sd_bus_message_is_method_error(m, nullptr) || sd_bus_message_read(m, "b", &there) < 0)
+                    return 0;
+                tell(data, there);
+                return 0;
+            },
+            keep.get(), "s", name.c_str()),
+        "NameHasOwner");
     return keep;
 }
 
@@ -262,8 +282,8 @@ int Service::on_call(sd_bus_message* m, void* data, sd_bus_error* error) noexcep
         return sd_bus_error_setf(error, SD_BUS_ERROR_UNKNOWN_METHOD, "%s has no %s", self->name_.c_str(),
                                  what);
     try {
-        Caller caller{sd_bus_message_get_sender(m), door == Door::look ? "" : self->user(m)};
-        const json args = *text ? read_json(text) : json::object();
+        const Caller caller{sd_bus_message_get_sender(m), self->user(m)};
+        const json args = *text ? read_json(text, most_in_a_question) : json::object();
         if (args.is_discarded())
             return sd_bus_error_setf(error, SD_BUS_ERROR_INVALID_ARGS, "%s: that isn't JSON", what);
         return sd_bus_reply_method_return(m, "s", to_text(it->second(args, caller)).c_str());
@@ -307,6 +327,7 @@ struct Client::Pending {
 Client::Client(Bus& bus, std::string service) : bus_(bus), name_(std::move(service)) {}
 
 Client::~Client() {
+    for (const auto& [what, timer] : again_) bus_.loop().cancel(timer);
     sd_bus_slot_unref(changed_slot_);
 }
 
@@ -321,8 +342,9 @@ void Client::call(Door door, const std::string& what, const json& args, OnAnswer
                                         ("/org/ox62/" + name_).c_str(), d.interface, d.member),
          "sd_bus_message_new_method_call");
     must(sd_bus_message_append(m.m, "ss", what.c_str(), to_text(args).c_str()), "sd_bus_message_append");
-    must(sd_bus_call_async(bus_.raw(), &p->slot, m.m, on_answer, p.get(), answer_limit_us),
-         "sd_bus_call_async");
+    must_unless_gone(sd_bus_call_async(bus_.raw(), &p->slot, m.m, on_answer, p.get(), bus_.patience_us),
+                     "sd_bus_call_async");
+    if (!p->slot) return;
     auto* key = p.get();
     pending_[key] = std::move(p);
 }
@@ -364,7 +386,8 @@ void Client::follow(const std::string& what, std::function<void(const json&)> fn
     if (!changed_slot_) {
         const std::string match = "type='signal',sender='org.ox62." + name_ + "',path='/org/ox62/" + name_ +
                                   "',interface='org.ox62.Look1',member='Changed'";
-        must(sd_bus_add_match(bus_.raw(), &changed_slot_, match.c_str(), on_changed, this), "follow");
+        must_unless_gone(sd_bus_add_match(bus_.raw(), &changed_slot_, match.c_str(), on_changed, this),
+                         "follow");
     }
     if (first)
         on_presence([this, what](bool there) {
@@ -378,7 +401,12 @@ void Client::ask(const std::string& what) {
     const auto [from, to] = followers_.equal_range(what);
     for (auto it = from; it != to; ++it) {
         const json args = it->second.args ? it->second.args() : json::object();
-        look(what, args, [&follower = it->second, args](const Answer& a) {
+        look(what, args, [this, what, &follower = it->second, args](const Answer& a) {
+            if (a.late && !again_.contains(what))
+                again_[what] = bus_.loop().after(ask_again_after, [this, what] {
+                    again_.erase(what);
+                    ask(what);
+                });
             // It may ask something else by now, and then this is the answer to an older question.
             if (a.ok && (!follower.args || follower.args() == args)) follower.fn(a.value);
         });

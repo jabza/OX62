@@ -91,15 +91,19 @@ Why it can't send, from Radio (`state.can_send`). Digital modes, Morse, MSG, Ant
 |---|---|
 | RX only | "RX only is on, so nothing can be sent." |
 | Outside TX allowed | "This is outside the ham bands. TX allowed is in Settings, under Transmit." |
-| FM radio, airband | "FM radio and airband are only for listening." |
+| FM radio, airband, and above | "FM radio and airband are only for listening." Over 137 MHz: "Above 55 MHz the radio is only for listening." |
 | Outside 0.1 to 55 MHz | "The radio can only send from 0.1 to 55 MHz." |
 | Trainer | "The trainer is on, so your key only makes a tone." |
 | Chip silent for 3 s | "The radio chip isn't answering." |
-| Something else is sending | "The radio is already sending." Tuning, or starting something that needs the radio, then says "Wait until the radio has finished sending." |
-| The tuner is busy | "Wait for the tuner." |
-| Battery countdown | "The battery is empty." |
+| Too hot, and it isn't somebody at the radio who talks | "The radio is too hot to send by itself. Let it rest." On the web page: "The radio is hot, so nothing is sent from the web page. Let it rest." |
+| An app listens by itself, like Scanner | "An app has the radio for listening only." |
+| A few seconds after RX only or TX allowed changed | "The radio isn't ready to send here yet. Try again in a few seconds." |
+| Another radio than an X6200, like an X6100 | "This radio isn't an X6200, so nothing can be sent." |
+| Its firmware is being written | "The radio's firmware is being updated." |
+| The chip's own settings can't be right | "The radio chip's own settings are damaged, so nothing is sent. Switch the radio off and on." |
+| Something else is sending, the tuner too | "The radio is already sending." Tuning, or starting something that needs the radio, then says "Wait until the radio has finished sending." |
 | Web page, Transmit off | "Sending from the web page is off. It's in Settings, under Web server." |
-| Web page away, Transmit is At home | "Transmit is only on at home." |
+| Web page away, Transmit is At home | "Transmit is only on at home." From the Web server, as only that one knows where the page is |
 | Web page not in control | "Take control of the radio first." |
 
 | Other | Words |
@@ -110,7 +114,11 @@ Why it can't send, from Radio (`state.can_send`). Digital modes, Morse, MSG, Ant
 | MCP by the volume knob | "MCP is on." / "MCP is off." |
 | MCP has borrowed the radio | staying, `info`: "MCP is listening on 7.074 MHz. Touch anything to stop it." for its first 5 s |
 | A person ends it | "You have the radio back." |
-| Chip's own warnings, on receive too, at most every 30 s | "The battery is too hot." / "The battery is too cold." / "The radio is hot. Let it rest." / "The power supply is too low." |
+| Chip's own warnings, in every app, on receive too. The same one again after 30 s while sending, else after 5 minutes | "The battery is too hot." / "The battery is too cold." / "The radio is hot. Let it rest." / "The power supply is too low." |
+| Esc in another app while a message goes out or waits to repeat | "The message has stopped." |
+| A message ends before it was whole | Radio's reason for it, like "RX only is on, so nothing can be sent." |
+| The Morse key, with Bluetooth headphones | "Bluetooth headphones don't have your own Morse tone." Once each time they're put on |
+| The hotspot goes off by itself | "The hotspot has stopped. Turn it on again." |
 | Saved | "Saved to Memories." and the like: the thing, then where |
 | Sleep timer, a minute before | staying, `warn`: "Switching off in 1 minute. Press any button to stay on." Any button, knob or key at the radio takes it away and turns the timer off (`stay_on`) |
 
@@ -127,7 +135,7 @@ Why it can't send, from Radio (`state.can_send`). Digital modes, Morse, MSG, Ant
 
 ## 5. Starting, restarting and not working
 
-Every part is watched. One that stops or hangs for 10 s is started again within 1 s.
+Every part is watched. One that stops is started again within 1 s, and so is one that has hung for 10 s. Sound, Station names, Digital modes and System have 30 s, as some of their work takes long.
 
 | When | What you see |
 |---|---|
@@ -142,6 +150,7 @@ Every part is watched. One that stops or hangs for 10 s is started again within 
 | Radio itself stops | sending ends within 1 s, sound and picture pause about 2 s: "The radio part has restarted." Three times: the whole radio restarts |
 | Display stops | the picture stands still for up to 3 s, then the main screen: "The screen has restarted." You go on hearing |
 | Everything hangs | the processor's own timer restarts the radio after 30 s |
+| A setting, or that RX only is on, can't be written to the card | "Your settings aren't being saved. The card may be full." `err`, once until it works again. Everything goes on from memory |
 | The settings file can't be read | the last good copy is used: "Your settings were damaged. Yesterday's copy is back." None: the first switch-on starts |
 | Started from the other copy | `care.md` 1 |
 
@@ -237,12 +246,9 @@ With Root access on, the user line says "ox62 or root" (`terminal.md`). 12 lette
 
 ## 8. Data
 
-Display `tell {text, kind}` with `kind` ok, info, warn or err; `code {kind: "web" or "mcp", code, name, seconds}`, and the same with `seconds` 0 to take it away. Everything else Display reads from the services' Look doors.
+Display `tell {text, kind}` with `kind` ok, info, warn or err; `code {kind: "web", "mcp", "bluetooth" or "ssh", code, name, seconds}`, and the same with `seconds` 0 to take it away. Everything else Display reads from the services' Look doors.
 
-**Which door matters here.** `docs/services.md` has `press`, `turn`, `code` and `tell` on Display's Listen door, which everyone may use, MCP included. A `press` of MSG with `may_send` true would then transmit for MCP. So:
-
-- `press` without sending, `turn`, `code` and `tell` belong on **Change**, which every service but MCP has. The Web server shows MCP's code too, since New connection is on its page.
-- A press that may send belongs on **Send**, as its own action. `may_send` as an argument is only a promise by the caller; the door is not.
+**Which door a press comes through matters.** `press`, `turn`, `type`, `code` and `tell` are on **Change**, which MCP can't open. A press that may send is on **Send**, as its own action, which only the Web server can open. So nothing MCP asks for can end in sending.
 
 **On the web page** messages show at the bottom, questions in the middle, same words. A question asked on the page is answered on the page, one asked at the radio at the radio. Codes never show on the page.
 

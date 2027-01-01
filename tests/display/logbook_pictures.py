@@ -64,14 +64,14 @@ def take(program, pictures, theme, only=None):
         screen.turn("outer", -2)
 
         # New, and what it fills in
-        screen.services["Logbook"].looks["worked"] = {"DL0NEW": {"times": 2, "last": world.utc("2026-12-12 14:12"),
+        screen.services["Logbook"].looks["worked"] = {"1Q7NEW": {"times": 2, "last": world.utc("2026-12-12 14:12"),
                                                                 "here": False, "new_country": False}}
-        screen.tell("Stations", "country_of", [{"call": "DL0NEW", "name": "Germany"}])
+        screen.tell("Stations", "country_of", [{"call": "1Q7NEW", "name": "Germany"}])
         screen.press("f5")
         picture("new-empty")
         screen.keyboard(True)
         screen.press("knob")
-        screen.type("dl0new")
+        screen.type("1q7new")
         picture("new-typing")
         screen.press("enter")
         screen.keyboard(False)

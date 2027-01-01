@@ -8,6 +8,7 @@
 
 #include "past.hpp"
 #include "speaker.hpp"
+#include "wav.hpp"
 
 namespace ox {
 class Playback {
@@ -16,6 +17,8 @@ public:
     Playback(Speaker& speaker, const Past& past, std::function<void()> changed);
 
     void file(const std::string& file, double from_s);
+    // One that Watch made.
+    void watch(const std::string& watch, const std::string& file, double from_s);
     // One of the Field guide's, such as "rtty". They come with the system.
     void example(const std::string& name);
     void message(int n, std::vector<float> voice, int rate);
@@ -27,7 +30,8 @@ public:
 
     void stop();
     bool running() const { return now_.has_value(); }
-    json now() const;  // null, or {file or message, at_s, of_s}, or {past, behind_s, time}
+    json now() const;  // null, or {file, example or message, at_s, of_s}, with watch for one of those, or
+                       // {past, behind_s, time}
 
 private:
     struct Moment {
@@ -43,6 +47,7 @@ private:
         std::shared_ptr<Moment> past;
     };
     void play(int rate, Player::Fill fill, Now now);
+    void play_from(WavReader wav, json what, double from_s);
 
     Speaker& speaker_;
     const Past& past_;

@@ -10,7 +10,7 @@ namespace ox::stations {
 struct Name {
     std::string name;
     // "memory", "local", "broadcast", "volmet", "utility", "special", "aircraft", "activity", "birdie",
-    // "digital", "calling" or "band"
+    // "cb", "digital", "calling" or "band"
     std::string kind;
     std::string detail, mode;  // may be empty
     int64_t hz = 0;            // where the list has it, which can be a little beside the dial

@@ -67,6 +67,7 @@ bool SettingValues::has_default(const Setting& setting) {
 
 bool SettingValues::shown(const Setting& setting) const {
     if (setting.has("hidden_until") || !care_shown(setting, display_.known)) return false;
+    if (setting.name == "radio.wr12" && !display_.known.wr12.get("shown", false)) return false;
     const json& modes = field(setting.entry, "modes");
     const std::string mode = display_.known.radio.get("mode", "");
     return !modes.is_array() || mode.empty() || std::find(modes.begin(), modes.end(), mode) != modes.end();
@@ -292,6 +293,9 @@ Words SettingValues::says(const Setting& setting) {
     switch (setting.kind) {
         case on_off:
             if (now(setting).is_null()) return not_known();
+            if (const json& from = field(entry, "look"); from.contains("words"))
+                return {tr(field(*look(field(from, "service", ""), field(from, "what", "")),
+                                 field(from, "words", "").c_str(), ""))};
             return asks && !is_off(now(setting)) ? asked(setting) : Words{};
         case slider:
             return {words_of(setting)};
@@ -307,14 +311,17 @@ Words SettingValues::says(const Setting& setting) {
 // ---- changes
 
 bool SettingValues::may(const Setting& setting, const json& value, bool at_radio) {
-    const json& only = field(setting.entry, "at_radio");
-    if (at_radio || only.is_null() || (only == json("off") && value != json(false))) return true;
+    const json only = setting.entry.value("at_radio", json(false));
+    if (at_radio || only == json(false) || (only == json("off") && value != json(false))) return true;
     display_.say(tr("Change this at the radio."), MessageLook::Kind::warn);
     return false;
 }
 
 void SettingValues::set(const Setting& setting, const json& value, bool at_radio) {
     if (!may(setting, value, at_radio)) return;
+    // As long as Radio doesn't know, there's nothing to switch, only something to answer.
+    if (setting.name == "radio.wr12" && display_.known.wr12["question"].is_string())
+        return display_.notices().ask_about_wr12();
     if (setting.has("secret"))
         return display_.services.change("Settings", "set_secret", {{"name", setting.name}, {"value", value}});
     const json& how = field(setting.entry, "do");

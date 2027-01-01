@@ -1,0 +1,6 @@
+target_sources(ox62-online-parts PRIVATE packet.cpp part.cpp read.cpp waiting.cpp)
+ox62_test(online_psk_test tests/psk_test.cpp LIBRARIES ox62-online-pretend)
+ox62_test(online_psk_part_test tests/part_test.cpp LIBRARIES ox62-online-pretend)
+if(OX62_TESTS)
+  target_compile_definitions(online_psk_part_test PRIVATE OX62_VERSION="${PROJECT_VERSION}")
+endif()

@@ -107,7 +107,9 @@ public:
     int light() const { return light_; }                            // of its lamps, in percent
     // For the tests, the words of what lies over the screen: "Delete this? | You can't bring it back."
     std::string words_over() const;
+    bool says_something() const { return said_.has_value(); }  // a message, that goes away by itself
     const Notices& notices() const { return notices_; }
+    Notices& notices() { return notices_; }
     bool sent_by_talk(int64_t id) const { return talk_.was(id); }
     Pictures& pictures() { return pictures_; }
 
@@ -138,6 +140,8 @@ private:
     bool is_locked(bool at_radio) const;
     bool locked(bool at_radio);  // and says so
     std::optional<size_t> stop_meant(const Press& press);
+    bool stops_message(const Press& press);
+    void power_button();
     bool works_while_locked(const Press& press);
     bool just_stopped(size_t which) const;
     void press_button(size_t which, const Press& press);
@@ -202,6 +206,8 @@ private:
     uint32_t event_ = 0;
 
     LeftAlone left_alone_;
+    Look power_button_{services, "Radio", "power_button", [this] { power_button(); }};
+    std::optional<int> power_presses_;
     RestOfTouch rest_of_touch_;
     LeftAlone::Wishes wishes_;
     Jobs jobs_{*this};

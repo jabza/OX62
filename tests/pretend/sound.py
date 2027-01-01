@@ -61,9 +61,10 @@ class Sound:
         if self.radio is not None:
             both = np.repeat((np.clip(x, -1, 1) * 32767).astype("<i2"), 2)  # left and right are the same
             try:
-                os.write(self.radio, both.tobytes())
+                return os.write(self.radio, both.tobytes()) == both.nbytes
             except BlockingIOError:
                 pass  # nobody listens, or not fast enough
+        return False
 
     def take(self):
         """What Linux played on its wire since the last time."""

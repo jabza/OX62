@@ -65,7 +65,7 @@ static void which_name_wins() {
     // Activity, then birdies, then the marks. Digital reports share a dial, so they name nothing.
     w.s.spots = {{"N0CALL", 14'074'100, "usb", "", "", "", "", "", picture_time},
                  {"F0TEST", 7'074'000, "digital", "", "", "", "", "", 0}};
-    w.s.birdies = {14'074'000, 21'200'000};
+    w.s.birdies = {{14'074'000, {}}, {21'200'000, {}}};
     CHECK_EQ(at(w, 14'074'000), "N0CALL / activity");
     CHECK_EQ(at(w, 7'074'000), "FT8 / digital");
     CHECK_EQ(at(w, 21'200'150), "Birdie / birdie");
@@ -130,7 +130,7 @@ static void local_strength() {
 static void names_for_the_waterfall() {
     World w("IO91WM");
     w.s.memories = {{1, 5'505'100, "Mine", "usb"}};
-    w.s.birdies = {5'100'000};
+    w.s.birdies = {{5'100'000, {}}};
     const auto show = [&](const Kinds& kinds, size_t max) {
         std::string out;
         for (const Name& n : names_between(4'900'000, 5'600'000, w.s, kinds, max))
@@ -404,7 +404,7 @@ static void callsigns() {
     CHECK_EQ(country("N0CALL/LH"), "England");  // a whole call with its own country
     CHECK_EQ(country("F0TEST"), "United States");
     CHECK_EQ(country("3D22"), "France");   // a whole call, though it looks like one of CB
-    CHECK_EQ(country("IT9ABC"), "Italy");  // Sicily counts to Italy
+    CHECK_EQ(country("IT9CALL"), "Italy");  // Sicily counts to Italy
     for (const char* none :
          {"N0CALL/MM", "N0CALL/AM", "<...>", "1A123", "26AT101", "", "/", "///", "QQ0QQ", "\xff\xfe"})
         CHECK_EQ(country(none), "");

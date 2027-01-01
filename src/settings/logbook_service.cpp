@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <filesystem>
 
+#include "common/base64.hpp"
 #include "common/log.hpp"
 #include "common/who.hpp"
 #include "service.hpp"
@@ -11,6 +12,11 @@ namespace {
 const std::vector<std::string> people = {"ox62-display", "ox62-web"};
 // Morse and the digital modes write down who they've talked to, too.
 const std::vector<std::string> writers = {"ox62-display", "ox62-web", "ox62-digital", "ox62-morse"};
+
+Logbook::Same same_for(const Caller& caller) {
+    const bool program = caller.user == "ox62-digital" || caller.user == "ox62-morse";
+    return program ? Logbook::Same::second : Logbook::Same::minute;
+}
 }  // namespace
 
 LogbookService::LogbookService(Bus& bus, Logbook& logbook, const Store& settings)
@@ -61,7 +67,8 @@ void LogbookService::look() {
     look("uploads", [this](const json& args) -> json {
         const std::vector<std::string> on = sites();
         const std::string site = args.at("site");
-        const bool goes = args.value("now", false) || settings_.settings().value("logbook.auto_sync", true);
+        const bool goes = args.value("now", false) || args.value("state", "") == "unknown" ||
+                          settings_.settings().value("logbook.auto_sync", true);
         if (!goes || std::find(on.begin(), on.end(), site) == on.end()) return json::array();
         return logbook_.uploads.waiting(args);
     });
@@ -81,19 +88,23 @@ json LogbookService::with_mine(json contact) const {
 void LogbookService::contacts() {
     service_.change("contact_add", [this](const json& args, const Caller& caller) {
         only_from(writers, caller);
-        const int64_t id = logbook_.add(with_mine(args), sites());
+        const int64_t id = logbook_.add(with_mine(args), sites(), same_for(caller));
+        added_by_[id] = caller.user;
         contacts_changed();
         return json{{"id", id}};
     });
     service_.change("contact_change", [this](const json& args, const Caller& caller) {
-        only_from(writers, caller);
-        logbook_.change(args);
+        // Morse goes on filling in the contact that it has begun. All the others are for people only.
+        const auto its_own = added_by_.find(args.at("id"));
+        if (its_own == added_by_.end() || its_own->second != caller.user) only_from(people, caller);
+        logbook_.change(args, same_for(caller));
         contacts_changed();
         return json();
     });
     service_.change("contact_delete", [this](const json& args, const Caller& caller) {
         only_from(people, caller);
         logbook_.remove(args.at("id"));
+        added_by_.erase(args.at("id"));  // the next contact can get the same number
         contacts_changed();
         return json();
     });
@@ -114,9 +125,15 @@ void LogbookService::contacts() {
     });
     service_.change("upload_done", [this](const json& args, const Caller& caller) {
         only_from({"ox62-online"}, caller);
-        const json contact = logbook_.uploads.done(args);
+        const json contacts = logbook_.uploads.done_all(args.at("site"), args.at("contacts"));
         contacts_changed();
-        return contact;
+        return contacts;
+    });
+    service_.change("confirmed", [this](const json& args, const Caller& caller) {
+        only_from({"ox62-online"}, caller);
+        const int found = logbook_.mark_confirmed(args.at("site"), args.at("contacts"));
+        if (found) contacts_changed();
+        return json(found);
     });
 }
 
@@ -164,7 +181,12 @@ void LogbookService::files() {
     service_.change("import_adif", [this](const json& args, const Caller& caller) {
         only_from(people, caller);
         const bool only_count = args.value("only_count", false);
-        const json result = logbook_.import_adif(args.at("text"), only_count);
+        // A log in Latin-1 wouldn't come through as text.
+        const auto bytes = args.contains("base64") ? from_base64(args["base64"].get_ref<const std::string&>())
+                                                   : args.at("text").get<std::string>();
+        if (!bytes) throw Refused("That file didn't arrive as it should. Try again.");
+        const json result = logbook_.import_part(*bytes, args.value("from", size_t{0}),
+                                                 args.value("more", size_t{0}), only_count);
         if (only_count) return result;
         contacts_changed();
         heard_changed();

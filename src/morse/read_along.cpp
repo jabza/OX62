@@ -47,7 +47,8 @@ void ReadAlong::sending(bool on) {
         finder_.forget();
         fresh_s_ = now_s();
         skip_until_s_ = now_s() + settle_s;
-        pen_.at_s = -pause_s;  // the clock stands still while the radio sends: whoever comes next begins a line
+        // The clock stands still while the radio sends. Whoever comes next begins a line.
+        pen_.at_s = -pause_s;
     }
     sending_ = on;
 }
@@ -150,8 +151,10 @@ void ReadAlong::add(std::vector<Line>& lines, Pen& pen, const Letter& l) const {
         return;
     }
     const bool full = pen.space && !lines.empty() && lines.back().text.size() >= line_length;
-    if (lines.empty() || full || l.at - pen.at_s > pause_s)
-        lines.push_back({std::time(nullptr) - std::lround(now_s() - l.at), {}, 0, {}, {}});
+    if (lines.empty() || full || l.at - pen.at_s > pause_s) {
+        const uint64_t number = lines.empty() ? next_line_ : lines.back().number + 1;
+        lines.push_back({number, std::time(nullptr) - std::lround(now_s() - l.at), {}, 0, {}, {}});
+    }
     Line& line = lines.back();
     if (pen.space && !line.text.empty()) line.text += ' ';
     line.text += l.text;
@@ -197,10 +200,13 @@ void ReadAlong::show() {
     for (Line& l : reading_.lines)
         for (Call& c : l.calls)
             if (times[std::string_view(l.text).substr(c.start, c.length)] > 1) c.certain = true;
+    reading_.ended = !more;
     reading_.from = sender_in(whole, !more);
 }
 
 void ReadAlong::hide() {
+    for (const auto* lines : {&lines_, &reading_.lines})
+        if (!lines->empty()) next_line_ = std::max(next_line_, lines->back().number + 1);
     lines_.clear();
     pen_ = {};
     proved_ = false;

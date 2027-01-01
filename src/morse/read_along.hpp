@@ -21,7 +21,8 @@ namespace ox::morse {
 // What was sent without a pause of 4 seconds. Its beginning never changes, so the screen can break it from
 // there.
 struct Line {
-    int64_t time = 0;           // when it began, UTC in seconds
+    uint64_t number = 0;  // never used again, also when the dial has moved
+    int64_t time = 0;     // when it began, UTC in seconds
     std::string text;
     size_t sure = 0;            // so many characters won't change any more
     std::vector<float> likely;  // of each character, as in Letter
@@ -31,6 +32,7 @@ struct Line {
 struct Reading {
     bool live = false;  // somebody is being read: show the box
     std::vector<Line> lines;
+    bool ended = true;           // nobody sends just now, so the last line is whole
     std::optional<Sender> from;  // who is sending, once the words say it
     int wpm = 0;                 // 0 while it isn't known
     float hz = 0;                // their tone
@@ -51,6 +53,8 @@ public:
     void work();
 
     const Reading& reading() const { return reading_; }
+    // Somebody keys here, whether it can be read or not. It costs next to nothing to ask.
+    Keyed keyed() const { return sending_ ? Keyed{} : finder_.who(); }
     const Proof& proof() const { return proof_; }  // the last one, to see why something showed
 
 private:
@@ -84,6 +88,7 @@ private:
     double proof_s_ = 0;  // when it last agreed
     bool known_ = false;  // somebody was read shortly before the reader started
 
+    uint64_t next_line_ = 1;
     std::vector<Line> lines_;  // what is sure
     size_t shown_ = 0;         // so many of letters_ are in lines_
     Pen pen_;                  // behind those

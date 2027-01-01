@@ -84,16 +84,24 @@ void FakeNetworkManager::add_wifi(const std::string& interface) {
 }
 
 void FakeNetworkManager::add_cable() {
-    const std::string path = nm::root + "/Devices/eth0";
+    set_cable(nm::joined);
+}
+
+void FakeNetworkManager::set_cable(int state, int connectivity, const std::string& interface) {
     fake.put(
         nm::root + "/IP4Config/9", nm::manager + ".IP4Config",
         {{"AddressData", variant("aa{sv}", json::array({{{"address", variant("s", "192.168.1.60")}}}))}});
-    fake.put(path, nm::device,
-             {{"Interface", variant("s", "eth0")},
+    fake.put(nm::root + "/Devices/" + interface, nm::device,
+             {{"Interface", variant("s", interface)},
               {"DeviceType", variant("u", 1)},
-              {"State", variant("u", 100)},
+              {"State", variant("u", state)},
+              {"Ip4Connectivity", variant("u", connectivity)},
               {"ActiveConnection", variant("o", "/")},
-              {"Ip4Config", variant("o", nm::root + "/IP4Config/9")}});
+              {"Ip4Config", variant("o", state == nm::joined ? nm::root + "/IP4Config/9" : "/")}});
+}
+
+void FakeNetworkManager::set_way_out(const std::string& type) {
+    fake.put(nm::root, nm::manager, {{"PrimaryConnectionType", variant("s", type)}});
 }
 
 void FakeNetworkManager::set_routers(std::vector<Router> routers) {

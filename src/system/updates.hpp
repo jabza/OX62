@@ -61,8 +61,10 @@ private:
     bool installing() const;
     void on_progress(const json& changed);
     void on_completed(int result);
+    void failed(const std::string& error);
     void finish(bool ok, const std::string& words);
     std::string file() const;
+    void ask_what_starts_next();
 
     Loop& loop_;
     Kept& kept_;
@@ -78,7 +80,9 @@ private:
     std::optional<Release> ready_;
     bool looked_ = false;  // since the start
     Progress progress_;
-    std::string restart_to_;  // the version that starts next
+    std::string written_over_;  // the version that was on the other copy until now
+    std::string restart_to_;    // the version that was installed just now, and starts next
+    std::string next_copy_;     // what starts by itself: not this one when VOL was held. Empty: nobody knows
     int tries_ = 0;
     double download_began_ = 0, had_ = 0;
     Loop::Id next_look_ = 0, again_ = 0;

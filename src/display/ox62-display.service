@@ -1,15 +1,18 @@
 [Unit]
 Description=Display: the screen, the buttons and the knobs
-Wants=ox62-settings.service ox62-radio.service
-After=ox62-settings.service
+# What drives the screen is a part of Linux that is loaded while the radio starts. Until then nobody knows what
+# "char-drm" below is, and that line would let nothing through.
+Wants=ox62-settings.service ox62-radio.service modprobe@drm.service
+After=ox62-settings.service modprobe@drm.service
 
 [Service]
 Type=notify
 User=ox62-display
 Group=ox62
-# The screen, and the buttons, knobs and keyboards.
+# The screen; the buttons, knobs and keyboards.
 SupplementaryGroups=video render input
 ExecStart=/usr/bin/ox62-display
+Sockets=ox62-display-video.socket
 Restart=always
 RestartSec=0.2
 WatchdogSec=10
@@ -20,13 +23,13 @@ OOMScoreAdjust=-700
 # The knob has to feel at once, but sound goes first.
 CPUWeight=500
 
-NoNewPrivileges=yes
-ProtectSystem=strict
-ProtectHome=yes
-PrivateTmp=yes
+# No network, and nobody to ask for a name on the internet either.
 PrivateNetwork=yes
-RestrictAddressFamilies=AF_UNIX AF_NETLINK
-ReadWritePaths=/run/ox62 /data/ox62/screenshots
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/run/systemd/resolve
+# /run/ox62 is for knowing that the screen has restarted.
+ReadWritePaths=/data/ox62/screenshots /run/ox62
+NoExecPaths=/run/ox62
 DevicePolicy=closed
 DeviceAllow=char-drm rw
 DeviceAllow=char-input r

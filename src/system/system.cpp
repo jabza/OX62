@@ -5,6 +5,7 @@
 #include <cstdlib>
 
 #include "common/log.hpp"
+#include "common/who.hpp"
 #include "files.hpp"
 #include "places.hpp"
 #include "reset.hpp"
@@ -16,9 +17,13 @@ std::string or_else(const char* name, const char* otherwise) {
     return value ? value : otherwise;
 }
 
+void by_a_person(const Caller& who) {
+    only_from({"ox62-display", "ox62-web"}, who);
+}
+
 // For what could leave you with a radio that you can't reach any more, or let a stranger in.
-void at_the_radio(const Caller& who) {
-    if (who.user == "ox62-web") throw Refused("Change this at the radio.");
+void at_the_radio(const json& a, const Caller& who) {
+    if (from_web(a, who)) throw Refused("Change this at the radio.");
 }
 }  // namespace
 
@@ -82,6 +87,13 @@ void System::follow_others() {
         const bool answers = v.is_object() && v.value("answering", false);
         firmware_.chip_says(answers ? v.value("firmware", "") : "");
     });
+    radio_.follow("wr12", [this](const json& v) {
+        const json others = v.is_object() ? v.value("others", json()) : json();
+        std::vector<std::string> ports;
+        for (const json& port : others)
+            if (port.is_string()) ports.push_back(port);
+        gps_.not_wr12(ports);
+    });
     // Where you are, from the grid square.
     stations_.follow("place", [this](const json& v) {
         if (!v.is_object()) return;
@@ -99,75 +111,90 @@ void System::follow_others() {
 
 // ---- The doors
 
+void System::look_private(const char* what, std::function<json()> fn) {
+    service_.look(what, [fn](const json&, const Caller& who) {
+        not_from_mcp(who);
+        return fn();
+    });
+}
+
+void System::change(const char* action, std::function<void(const json&, const Caller&)> fn) {
+    service_.change(action, [fn](const json& a, const Caller& who) -> json {
+        by_a_person(who);
+        fn(a, who);
+        return nullptr;
+    });
+}
+
 json System::network() const {
     json out = network_.status();
     out["ssh"] = ssh_.on();
+    out["ssh_root"] = ssh_.root();
     return out;
 }
 
 void System::offer_networks() {
-    service_.look("network", [this](const json&, const Caller&) { return network(); });
-    service_.look("wifi_networks", [this](const json&, const Caller&) { return network_.wifi_list(); });
+    look_private("network", [this] { return network(); });
+    look_private("wifi_networks", [this] { return network_.wifi_list(); });
     service_.look("countries", [](const json&, const Caller&) { return countries(); });
-    const auto change = [this](const char* action, std::function<void(const json&)> fn) {
-        service_.change(action, [fn](const json& a, const Caller&) -> json {
-            fn(a);
-            return nullptr;
-        });
-    };
-    service_.listen("wifi_scan", [this](const json&, const Caller&) -> json {
+    service_.listen("wifi_scan", [this](const json&, const Caller& who) -> json {
+        not_from_mcp(who);
         network_.scan();
         return nullptr;
     });
-    change("wifi_join", [this](const json& a) { network_.join(a); });
-    change("wifi_button", [this](const json&) { network_.press_button(); });
-    change("wifi_stop", [this](const json&) { network_.stop(); });
-    change("wifi_forget", [this](const json& a) { network_.forget(a.at("name")); });
-    change("hotspot", [this](const json& a) { network_.hotspot(a.at("on")); });
-    service_.change("hotspot_show",
-                    [this](const json&, const Caller&) { return network_.hotspot_details(); });
-    service_.change("ssh", [this](const json& a, const Caller& who) -> json {
-        at_the_radio(who);
-        const json now = network_.status();
-        const std::string wifi = now.value("address", ""), cable = now.value("cable_address", "");
-        ssh_.turn(a.at("on"), cable.empty() ? wifi : cable);
-        return nullptr;
+    change("wifi_join", [this](const json& a, const Caller&) { network_.join(a); });
+    change("wifi_button", [this](const json&, const Caller&) { network_.press_button(); });
+    change("wifi_stop", [this](const json&, const Caller&) { network_.stop(); });
+    change("wifi_forget", [this](const json& a, const Caller&) { network_.forget(a.at("name")); });
+    change("hotspot", [this](const json& a, const Caller&) { network_.hotspot(a.at("on")); });
+    service_.change("hotspot_show", [this](const json& a, const Caller& who) {
+        by_a_person(who);
+        at_the_radio(a, who);  // it has the password
+        return network_.hotspot_details();
     });
+    const auto ssh = [this](const char* action, std::function<void(const json&, const std::string&)> fn) {
+        change(action, [this, fn](const json& a, const Caller& who) {
+            at_the_radio(a, who);
+            const json now = network_.status();
+            const std::string wifi = now.value("address", ""), cable = now.value("cable_address", "");
+            fn(a, cable.empty() ? wifi : cable);
+        });
+    };
+    ssh("ssh", [this](const json& a, const std::string& address) { ssh_.turn(a.at("on"), address); });
+    ssh("ssh_root",
+        [this](const json& a, const std::string& address) { ssh_.let_root_in(a.at("on"), address); });
+    ssh("ssh_show", [this](const json&, const std::string& address) { ssh_.show(address); });
 }
 
 void System::offer_bluetooth() {
-    service_.look("bluetooth", [this](const json&, const Caller&) { return bluetooth_.status(); });
-    const auto change = [this](const char* action, std::function<void(const json&)> fn) {
-        service_.change(action, [fn](const json& a, const Caller&) -> json {
-            fn(a);
-            return nullptr;
-        });
-    };
-    change("bluetooth_find", [this](const json&) { bluetooth_.find(); });
-    change("bluetooth_stop", [this](const json&) { bluetooth_.stop(); });
-    change("bluetooth_pair", [this](const json& a) { bluetooth_.pair(a.at("id")); });
+    look_private("bluetooth", [this] { return bluetooth_.status(); });
+    change("bluetooth_find", [this](const json&, const Caller&) { bluetooth_.find(); });
+    change("bluetooth_stop", [this](const json&, const Caller&) { bluetooth_.stop(); });
+    change("bluetooth_pair", [this](const json& a, const Caller& who) {
+        // A keyboard is a hand at the radio. Headphones only listen.
+        if (bluetooth_.is_keyboard(a.at("id"))) at_the_radio(a, who);
+        bluetooth_.pair(a.at("id"));
+    });
     change("bluetooth_connect",
-           [this](const json& a) { bluetooth_.connect(a.at("id"), a.value("on", true)); });
-    change("bluetooth_remove", [this](const json& a) { bluetooth_.remove(a.at("id")); });
+           [this](const json& a, const Caller&) { bluetooth_.connect(a.at("id"), a.value("on", true)); });
+    change("bluetooth_remove", [this](const json& a, const Caller&) { bluetooth_.remove(a.at("id")); });
 }
 
 void System::offer_clock() {
-    service_.look("clock", [this](const json&, const Caller&) { return clock_.status(); });
+    look_private("clock", [this] { return clock_.status(); });
     service_.look("time_zones", [](const json&, const Caller&) { return time_zones(); });
-    service_.look("gps", [this](const json&, const Caller&) { return gps_.status(); });
-    service_.change("clock_set", [this](const json& a, const Caller&) -> json {
+    look_private("gps", [this] { return gps_.status(); });
+    change("clock_set", [this](const json& a, const Caller&) {
         if (a.contains("unix_ms"))
             clock_.from_phone(a["unix_ms"], a.at("round_trip_ms"));
         else
             clock_.by_hand(a);
-        return nullptr;
     });
-    service_.change("clock_from_radio", [this](const json& a, const Caller&) -> json {
+    change("clock_from_radio", [this](const json& a, const Caller&) {
         if (a.value("on", true))
             clock_.from_radio();
         else
             clock_.stop_radio();
-        return nullptr;
     });
 }
 
@@ -180,12 +207,6 @@ void System::offer_updates() {
         out["spare"] = spare.is_object() ? spare["version"] : json();
         return out;
     });
-    const auto change = [this](const char* action, std::function<void(const json&, const Caller&)> fn) {
-        service_.change(action, [fn](const json& a, const Caller& who) -> json {
-            fn(a, who);
-            return nullptr;
-        });
-    };
     change("update_check", [this](const json&, const Caller&) { updates_.check(true); });
     change("update_install", [this](const json&, const Caller&) { updates_.install(); });
     change("update_stop", [this](const json&, const Caller&) {
@@ -195,27 +216,20 @@ void System::offer_updates() {
     change("update_stay", [this](const json&, const Caller&) { updates_.stay(); });
     change("update_go_back", [this](const json&, const Caller&) { updates_.go_back(); });
     change("firmware_install", [this](const json& a, const Caller& who) {
-        at_the_radio(who);
+        at_the_radio(a, who);
         firmware_.install(a.value("write", false));
     });
 }
 
 void System::offer_backups() {
-    service_.look("backups", [this](const json&, const Caller&) { return backup_.list(); });
-    const auto change = [this](const char* action, std::function<void(const json&, const Caller&)> fn) {
-        service_.change(action, [fn](const json& a, const Caller& who) -> json {
-            fn(a, who);
-            return nullptr;
-        });
-    };
+    look_private("backups", [this] { return backup_.list(); });
     change("backup_save", [this](const json&, const Caller&) { backup_.save(); });
-    change("backup_restore", [this](const json& a, const Caller& who) {
-        backup_.bring_back(a.at("id"), who.user != "ox62-web");
-    });
+    change("backup_restore",
+           [this](const json& a, const Caller& who) { backup_.bring_back(a.at("id"), !from_web(a, who)); });
     change("backup_delete", [this](const json& a, const Caller&) { backup_.remove(a.at("id")); });
     change("backup_add", [this](const json& a, const Caller&) { backup_.add(a.at("name")); });
     change("factory_reset", [this](const json& a, const Caller& who) {
-        at_the_radio(who);
+        at_the_radio(a, who);
         if (firmware_.writing()) throw Refused("The radio firmware is being written.");
         ask_for_reset(a.at("everything"));
         screen_.tell("Deleting...", "info");
@@ -238,16 +252,13 @@ void System::offer_the_rest() {
         return {{"id", id}};
     });
     service_.look("sleep", [this](const json&, const Caller&) { return sleep_.status(); });
-    service_.change("stay_on", [this](const json&, const Caller&) -> json {
-        sleep_.stay_on();
+    change("stay_on", [this](const json&, const Caller&) { sleep_.stay_on(); });
+    change("restart", [this](const json&, const Caller&) { switch_off(true); });
+    // Radio too: for POWER, and before the battery is empty.
+    service_.change("switch_off", [this](const json&, const Caller&) -> json {
+        switch_off(false);
         return nullptr;
     });
-    for (const bool restart : {false, true})
-        service_.change(restart ? "restart" : "switch_off",
-                        [this, restart](const json&, const Caller&) -> json {
-                            switch_off(restart);
-                            return nullptr;
-                        });
 }
 
 // ---- Switching off

@@ -1,10 +1,11 @@
 #pragma once
-// Protects the transmitter from an antenna that doesn't match, by lowering the power, and in the end by not
-// sending at all. It works for the hand microphone too, because the chip takes a new power while it sends.
+// What protects the transmitter.
 #include <chrono>
 #include <optional>
 
 namespace ox::radio {
+// From an antenna that doesn't match, by lowering the power, and in the end by not sending at all. It works
+// for the hand microphone too, because the chip takes a new power while it sends.
 class AntennaGuard {
 public:
     using Time = std::chrono::steady_clock::time_point;
@@ -24,5 +25,18 @@ private:
     std::chrono::milliseconds bad_{0};       // how long it sent into a bad antenna, pauses left out
     std::chrono::milliseconds very_bad_{0};  // and with the least power into a very bad one
     bool hopeless_ = false;
+};
+
+// From its own heat. The chip's word for that comes and goes in quick turns around the limit, so it counts as
+// hot until the chip has said nothing of it for half a minute.
+class HeatGuard {
+public:
+    using Time = std::chrono::steady_clock::time_point;
+
+    bool reading(Time now, bool too_hot);  // for each packet. True when hot() changed
+    bool hot() const { return last_.has_value(); }
+
+private:
+    std::optional<Time> last_;  // when the chip last said so
 };
 }  // namespace ox::radio

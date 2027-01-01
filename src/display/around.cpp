@@ -27,7 +27,8 @@ static StatusLook status_of(const Services& services, const Known& known, bool k
                   {tr("PRE"), services.setting("radio.pre", false)},
                   {tr("ATT"), services.setting("radio.att", false)},
                   {tr("ATU"), services.setting("radio.atu", false)}}};
-    look.icons = {known.network.get("state", "") == "joined",
+    look.cable = known.network.get("internet", "") == "cable";
+    look.icons = {look.cable || known.network.get("state", "") == "joined",
                   bluetooth == "on" || bluetooth == "connected",
                   music,
                   keyboard,
@@ -152,6 +153,7 @@ static BarLook bar_of(const Services& services, const Known& known) {
     if (can_send && radio.get("xit_hz", 0)) tag(tr("XIT"), true);
     if (!on_air && radio.get("rit_hz", 0)) tag(tr("RIT"), true);
     if (can_send && radio.get("split", false)) tag(tr("SPL"), true);
+    if (radio.get("wr12", false)) tag(tr("WR12"), true);
     if (on_air)
         look.small.push_back({tr("TX"), Small::Is::red});
     else if (trainer)

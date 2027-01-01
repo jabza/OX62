@@ -49,7 +49,8 @@ public:
     using Clock = std::chrono::steady_clock;
     struct Event {
         Clock::time_point time;
-        char kind;    // 'W' a write, 'R' a read, 'G' a pin
+        char kind;  // 'W' a write, 'R' a read, 'G' a pin, 'F' it forgot everything, 'S' it took its own block
+                    // again
         int address;  // or the pin
         std::vector<uint8_t> data;
     };
@@ -86,6 +87,7 @@ public:
 
     // ---- What a test wants from it
     std::atomic<bool> packets = true, answers = true, ready = true;
+    std::atomic<bool> hangs = false;    // whoever asks it something waits, and gets no answer
     std::atomic<int> fail = 0;          // this many of the next writes fail
     std::atomic<int> spoil = 0;         // this many of the next readings of the block have one wrong bit
     std::atomic<int> spoil_writes = 0;  // and this many of the next writes of it leave one
@@ -109,6 +111,7 @@ public:
         std::lock_guard lock(mutex_);
         words_.fill(0);
         block_ = factory_;
+        events_.push_back({Clock::now(), 'F', 0, {}});
     }
 
     // ---- What it was told
@@ -140,6 +143,12 @@ public:
     size_t count() const {
         std::lock_guard lock(mutex_);
         return events_.size();
+    }
+    // Without what it did by itself.
+    size_t told() const {
+        std::lock_guard lock(mutex_);
+        return static_cast<size_t>(
+            std::ranges::count_if(events_, [](const Event& e) { return e.kind != 'S' && e.kind != 'F'; }));
     }
 
     template <class Fn>
@@ -184,6 +193,7 @@ private:
         block_ = factory_;
         words_[12] &= ~0x46000u;
         words_[15] &= 0xff;
+        events_.push_back({heard_, 'S', 0, {}});
     }
 
     bool answer(int fd) {
@@ -201,6 +211,8 @@ private:
                 block_ = factory_;
                 stuck = false;
             }
+        } else if (hangs) {
+            return true;
         } else {
             const int address = m[1] << 8 | m[2];
             const std::vector<uint8_t> data(m.begin() + 3, m.begin() + n);

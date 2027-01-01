@@ -326,6 +326,16 @@ Picture: `docs/images/logbook.png` in the ox62 repository, made by `$S/ox62ui/id
   - Heard: rows you added, everything; rows the decoders made, callsign, name and note. Recordings and Pictures: name and note. None of these goes to a site.
 - What comes back only marks a contact as confirmed (`confirmed` {site, date}); it never changes, adds or deletes one.
 - CB contacts (11 m) and contacts without a mode are never sent.
+- **What a site says,** on its page and in its row, is one of these, and a site's own reason comes after its name as it is:
+
+| Site | Words |
+|---|---|
+| LoTW | "Add your certificate on the web page first.", "Add your username and password from LoTW to get confirmations.", "LoTW refused the username or the password.", "LoTW doesn't answer as it should." For one contact: "LoTW doesn't know this mode.", "LoTW doesn't know this band.", "LoTW doesn't know this satellite.", "LoTW doesn't take a callsign like this.", "It has no day or time." |
+| The certificate, on the web page | "That isn't a certificate file. It ends in .p12.", "That isn't the password of this file.", "There's no callsign certificate in that file.", "This certificate has ended. Ask LoTW for a new one." |
+| QRZ | "Add your API key from QRZ first.", "QRZ refused the key. Is it the right one, and is your subscription paid?", "QRZ doesn't say why.", "QRZ doesn't answer as it should." |
+| eQSL | "Add your username from eQSL first.", "Add your password from eQSL first." |
+| Club Log | "Type your callsign first, in Settings.", "Add your token from Club Log first.", "Club Log refused the token.", "That's a token for trying out: Club Log keeps nothing that is sent with it.", "Club Log doesn't say why.", "Club Log doesn't answer as it should." |
+| Sync now | "There's no internet." or, straight after another one, "Try again in a moment." |
 - Keys, passwords and the certificate: with the other secrets, never shown again, never in logs, fault reports, screenshots or MCP; in a backup only when Backup's "passwords" is on. HTTPS always checked.
 - Nothing is sent to a site that isn't on. MCP can see the states and can't start anything.
 

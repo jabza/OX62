@@ -25,8 +25,12 @@ public:
     // What is on a copy, as far as we were told; or empty.
     std::string version_on(const std::string& copy) const;
 
+    void on_other(const std::string& version);   // empty: nothing that starts, as while it's written over
     void installed(const std::string& version);  // on the other copy: it starts next, and has to prove itself
-    void back_by_hand();                         // so that the old one doesn't say the new one failed
+    // The version on the other copy used up its tries, so nobody should be sent back to it.
+    bool other_failed() const;
+    void other_starts_next();  // so it has tries left: VOL was held to start this one, and nothing failed
+    void back_by_hand();       // so that the old one doesn't say the new one failed
 
 private:
     void at_start();

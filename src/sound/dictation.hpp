@@ -1,7 +1,9 @@
 #pragma once
 // Records your voice for a message, from the hand microphone.
+#include <chrono>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -17,13 +19,16 @@ public:
     // done gets the recording, ready to send, when it's kept.
     void start(int n, int rate, std::function<void(std::vector<float>)> done);
     void stop(bool keep);
+    // From Radio's state: whether what it hears is the hand microphone now, and no longer the receiver.
+    void hears_mic(bool now);
     // Forgets it, and says why.
     void stop_because(const std::string& sentence);
     int n() const { return n_; }  // 0 when nothing is being recorded
     json now() const;             // null, or {n, state, left_s, level_db}
 
 private:
-    void heard(std::span<const float> samples);
+    using Moment = std::chrono::steady_clock::time_point;
+    void heard(std::span<const float> samples, Moment from);
     void end();
 
     Loop& loop_;
@@ -34,7 +39,8 @@ private:
     std::function<void(std::vector<float>)> done_;
     std::unique_ptr<Listener> listener_;
     std::vector<float> samples_;
-    size_t to_skip_ = 0;  // of what is heard, before the first that's kept
+    std::optional<Moment> mic_since_;  // what was heard before this was the receiver
+    Loop::Id waits_for_mic_ = 0;
     double level_db_ = -100;
     bool heard_something_ = false;
 };

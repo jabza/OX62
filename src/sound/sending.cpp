@@ -100,10 +100,12 @@ void Sending::radio_says(const json& state) {
         case Step::nothing:
             return;
         case Step::before:
-            if (state.is_object() && quiet(state)) ask();
+            if (!state.is_object()) return;
+            if (!still_theirs(state)) return give_up("The radio isn't where it was, so nothing was sent.");
+            if (quiet(state)) ask();
             return;
         case Step::asked:
-            if (!ours) return begun_ ? finish() : void();
+            if (!ours) return begun_ ? radio_ended_it() : void();
             begun_ = true;
             // Radio has agreed, but the first word waits until the transmitter is on. Morse is Radio's to
             // key.
@@ -116,10 +118,11 @@ void Sending::radio_says(const json& state) {
             return changed_();
         case Step::sending:
             if (ours) break;
-            // Radio stopped it, or it's the end of the Morse.
-            return message_.text.empty() ? finish() : ask_if_whole();
+            return radio_ended_it();
         case Step::ending:
-            if (!ours && message_.text.empty()) return sending.is_null() ? wait() : finish();
+            if (!ours) return sending.is_null() ? wait() : finish();
+            break;
+        case Step::over:
             break;
         case Step::waiting:
             break;
@@ -129,22 +132,39 @@ void Sending::radio_says(const json& state) {
     message_.repeat = false;
 }
 
-// Radio keys a text by itself. If it had to stop before the end, `stopped` has the reason.
-void Sending::ask_if_whole() {
-    step_ = Step::ending;
+// It's the end of a text, which Radio keys by itself, or Radio had to stop. Then `stopped` has the reason,
+// and nobody else would say it to whoever pressed. What the web page sends is told there and by Display.
+void Sending::radio_ended_it() {
+    step_ = Step::over;
+    player_.reset();
     radio_.look("stopped", json::object(), [this, turn = turn_](const Answer& a) {
-        if (turn != turn_ || step_ != Step::ending) return;
-        const bool cut_off = !a.ok || (a.value.is_object() && a.value.value("id", json()) == id_);
-        cut_off ? finish() : wait();
+        if (turn != turn_ || step_ != Step::over) return;
+        const bool early = a.ok && a.value.is_object() && a.value.value("id", json()) == id_;
+        const std::string why = !a.ok   ? "The radio part has restarted, so the message stopped."
+                                : early ? a.value.value("why", "")
+                                        : "";
+        id_ = nullptr;  // there is nothing left for Radio to stop
+        if (!why.empty() && device_.empty()) return give_up(why);
+        message_.text.empty() || !why.empty() ? finish() : wait();
     });
+}
+
+// Only somebody on a web page has a name, as in Radio.
+bool Sending::from_a_page() const {
+    return user_ == "ox62-web" || !device_.empty();
+}
+
+// Whether the radio is still where it was asked to send, and the page that asked still in control.
+bool Sending::still_theirs(const json& state) const {
+    if (!state.is_object() || place_of(state) != tuned_) return false;
+    const json control = state.value("control", json::object());
+    return !from_a_page() || (control.value("who", "") == "web" && control.value("name", "") == device_);
 }
 
 // Whether it can still repeat: nobody has touched the radio since.
 bool Sending::may_go_on(const json& state) const {
-    if (!state.is_object() || place_of(state) != tuned_ || !state.value("can_send", json()).is_null())
-        return false;
-    if (step_ == Step::waiting && !state.value("sending", json()).is_null()) return false;
-    return user_ != "ox62-web" || state.value("control", json::object()).value("who", "") == "web";
+    if (!still_theirs(state) || !state.value("can_send", json()).is_null()) return false;
+    return step_ != Step::waiting || state.value("sending", json()).is_null();
 }
 
 void Sending::play() {
@@ -175,7 +195,7 @@ void Sending::sent() {
 void Sending::wait() {
     loop_.cancel(std::exchange(timer_, 0));
     const auto next = steady_clock::now() + std::chrono::seconds(message_.wait_s);
-    if (!message_.repeat || (user_ == "ox62-web" && next - began_ > web_limit)) return finish();
+    if (!message_.repeat || (from_a_page() && next - began_ > web_limit)) return finish();
     step_ = Step::waiting;
     until_ = next;
     timer_ = loop_.after(std::chrono::seconds(message_.wait_s), [this] {
@@ -207,7 +227,7 @@ void Sending::finish() {
 }
 
 void Sending::give_up(const std::string& sentence) {
-    log_info("Message " + std::to_string(message_.n) + " wasn't sent: " + sentence);
+    log_info("Message " + std::to_string(message_.n) + " didn't go out whole: " + sentence);
     stop();
     tell_(sentence);
 }

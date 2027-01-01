@@ -1,0 +1,37 @@
+[Unit]
+Description=Online: Activity, Bands and Explore, and what else comes from the internet
+After=ox62-settings.service
+
+[Service]
+Type=notify
+User=ox62-online
+Group=ox62
+ExecStart=/usr/bin/ox62-online
+Restart=always
+WatchdogSec=10
+# Whatever hangs, the radio is off within 20 seconds.
+TimeoutStopSec=3
+# Who goes first when memory runs out: docs/services.md.
+OOMScoreAdjust=500
+MemoryMax=250M
+# The forecast is long sums, which the radio and its screen go before.
+CPUWeight=50
+
+# The internet, but nothing at home: whoever breaks in here shouldn't get any further.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fc00::/7 link-local localhost multicast
+PrivateDevices=yes
+MemoryDenyWriteExecute=yes
+# /data/ox62/online, for what is still good tomorrow. /data is a link to /var/lib.
+StateDirectory=ox62/online
+StateDirectoryMode=0700
+# /run/ox62/online, for the rest. It stays when this starts again, so that the sites aren't asked again at once.
+RuntimeDirectory=ox62/online
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+NoExecPaths=/run/ox62/online
+# What everybody else may read, but what has no reason to leave the radio.
+InaccessiblePaths=-/data/ox62/recordings -/data/ox62/screenshots -/data/ox62/pictures -/data/ox62/watch
+
+[Install]
+WantedBy=multi-user.target

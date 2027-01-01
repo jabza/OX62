@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <map>
 
+#include "address.hpp"
+
 namespace ox::system {
 namespace {
 constexpr int tries = 3;
@@ -152,7 +154,8 @@ void Wifi::join(const std::string& name, const std::string& password, bool hidde
 
     join->settings = {{"connection", {{"id", variant("s", name)}, {"type", variant("s", "802-11-wireless")}}},
                       {"802-11-wireless", {{"ssid", variant("ay", join->ssid)}}},
-                      {"ipv4", ipv4_}};
+                      {"ipv4", ipv4_},
+                      {"ipv6", ipv6_settings()}};
     if (!ap) join->settings["802-11-wireless"]["hidden"] = variant("b", true);
     if (!open)
         join->settings["802-11-wireless-security"] = {
@@ -370,7 +373,8 @@ void Wifi::look_for_button(bool sure) {
         {"802-11-wireless", {{"ssid", variant("ay", join_->ssid)}}},
         {"802-11-wireless-security",
          {{"key-mgmt", variant("s", "wpa-psk")}, {"wps-method", variant("u", button_method)}}},
-        {"ipv4", ipv4_}};
+        {"ipv4", ipv4_},
+        {"ipv6", ipv6_settings()}};
     try_join();
 }
 }  // namespace ox::system

@@ -1,9 +1,11 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <utility>
 
 #include "common/log.hpp"
 #include "common/paths.hpp"
+#include "common/who.hpp"
 #include "service.hpp"
 
 namespace ox {
@@ -11,15 +13,13 @@ namespace {
 constexpr Millis save_after{800};  // so that it's on its way to the card within a second
 constexpr Millis try_again_after{10'000};
 
-// The web page may be far away, and in the wrong hands.
-bool at_radio(const Caller& caller) {
-    return caller.user != "ox62-web";
-}
+// These two act for the person. D-Bus lets other services through to Change as well, because they keep
+// something here, so each action below says who it's for.
+const std::vector<std::string> person{"ox62-display", "ox62-web"};
 
-// Where the radio was, and Xiegu's own bands. Only Radio knows them, or a person trying things on a computer.
-void only_from_radio(const Caller& caller) {
-    if (caller.user != "ox62-radio" && (caller.user.empty() || caller.user.starts_with("ox62")))
-        throw Refused("That isn't for this program.");
+std::vector<std::string> person_and(std::vector<std::string> users) {
+    users.insert(users.end(), person.begin(), person.end());
+    return users;
 }
 
 std::string until_off_file() {
@@ -88,33 +88,49 @@ void SettingsService::look() {
 
 void SettingsService::change() {
     service_.change("set", [this](const json& args, const Caller& caller) {
-        tell_changed(store_.set(args, at_radio(caller)));
+        json values = args;
+        if (values.is_object()) values.erase("user");
+        for (const auto& [name, value] : values.items())
+            only_from(person_and(store_.list().by(name)), caller);
+        tell_changed(store_.set(values, !from_web(args, caller)));
         return json();
     });
     service_.change("reset", [this](const json& args, const Caller& caller) {
+        only_from({"root"}, caller);
         const std::string prefix = args.at("prefix");
-        tell_changed(store_.reset(prefix, at_radio(caller)));
+        tell_changed(store_.reset(prefix, true));
         service_.changed("secrets");
         // Yesterday's copy would still have everything in it.
         if (prefix.empty()) forget_copies(store_.path());
         return json();
     });
-    service_.change("secret",
-                    [this](const json& args, const Caller&) { return store_.secret(args.at("name")); });
-    service_.change("set_secret", [this](const json& args, const Caller&) {
+    service_.change("secret", [this](const json& args, const Caller& caller) {
+        // Besides the service it's for, Display may have it, to put it in the field where you change it. The
+        // web page may be far away, and in the wrong hands.
+        if (from_web(args, caller)) throw Refused("Change this at the radio.");
+        std::vector<std::string> users = store_.list().by(args.at("name"));
+        users.push_back("ox62-display");
+        only_from(users, caller);
+        return store_.secret(args.at("name"));
+    });
+    service_.change("set_secret", [this](const json& args, const Caller& caller) {
+        only_from(person_and(store_.list().by(args.at("name"))), caller);
         store_.set_secret(args.at("name"), args.at("value"));
         save_soon();
         service_.changed("secrets");
         return json();
     });
-    service_.change("keep", [this](const json& args, const Caller&) {
-        if (args.at("name") == "place") throw Refused("That name can't be used.");
-        store_.keep(args.at("name"), args.at("value"));
+    service_.change("keep", [this](const json& args, const Caller& caller) {
+        // Each under its own name, or one that begins with it: "digital", "display.logbook".
+        const std::string name = args.at("name");
+        if (name == "place") throw Refused("That name can't be used.");
+        only_from({"ox62-" + name.substr(0, name.find('.'))}, caller);
+        store_.keep(name, args.at("value"));
         save_soon();
         return json();
     });
     service_.change("place", [this](const json& args, const Caller& caller) {
-        only_from_radio(caller);
+        only_from({"ox62-radio"}, caller);
         store_.keep("place", args);
         save_soon();
         return json();
@@ -131,17 +147,20 @@ void SettingsService::memories() {
         changed();
         return added;
     });
-    service_.change("memory_change", [this, changed](const json& args, const Caller&) {
+    service_.change("memory_change", [this, changed](const json& args, const Caller& caller) {
+        only_from(person, caller);
         store_.memory_change(args);
         changed();
         return json();
     });
-    service_.change("memory_delete", [this, changed](const json& args, const Caller&) {
+    service_.change("memory_delete", [this, changed](const json& args, const Caller& caller) {
+        only_from(person, caller);
         store_.memory_remove(args.at("id"));
         changed();
         return json();
     });
-    service_.change("memory_move", [this, changed](const json& args, const Caller&) {
+    service_.change("memory_move", [this, changed](const json& args, const Caller& caller) {
+        only_from(person, caller);
         store_.memory_move(args.at("id"), args.at("to"));
         changed();
         return json();
@@ -149,14 +168,16 @@ void SettingsService::memories() {
 }
 
 void SettingsService::backup() {
-    service_.change("export", [this](const json& args, const Caller&) {
+    service_.change("export", [this](const json& args, const Caller& caller) {
+        only_from({"root"}, caller);
         const std::string file = backup_file("settings.db");
         store_.export_to(file, args.at("memories"), args.at("passwords"));
         return json{{"file", file}};
     });
     service_.change("import", [this](const json& args, const Caller& caller) {
+        only_from({"root"}, caller);
         const BackupFile file("settings.db");
-        const json changed = store_.import_from(file.path, at_radio(caller) && args.value("at_radio", false));
+        const json changed = store_.import_from(file.path, args.value("at_radio", false));
         tell_changed(changed);
         save();
         service_.changed("memories");
@@ -182,10 +203,11 @@ void SettingsService::bring_back() {
 
 void SettingsService::mark_rx_only() {
     std::error_code none;
-    if (store_.settings().value("transmit.rx_only", false))
-        std::ofstream(rx_only_file(), std::ios::app).close();
-    else
+    if (store_.settings().value("transmit.rx_only", false)) {
+        if (!std::ofstream(rx_only_file(), std::ios::app)) not_saved(rx_only_file());
+    } else {
         std::filesystem::remove(rx_only_file(), none);
+    }
     folder_.sync();
 }
 
@@ -228,12 +250,15 @@ void SettingsService::save() {
         told_ = false;
     } catch (const std::exception& e) {
         // Everything goes on working from memory meanwhile.
-        log_error(std::string("Not saved: ") + e.what());
-        if (!told_)
-            display_.change("tell", {{"text", "Your settings aren't being saved. The card may be full."},
-                                     {"kind", "err"}});
-        told_ = true;
+        not_saved(e.what());
         saving_ = service_.loop().after(try_again_after, [this] { save(); });
     }
+}
+
+void SettingsService::not_saved(const std::string& why) {
+    log_error("Not saved: " + why);
+    if (!std::exchange(told_, true))
+        display_.change(
+            "tell", {{"text", "Your settings aren't being saved. The card may be full."}, {"kind", "err"}});
 }
 }  // namespace ox

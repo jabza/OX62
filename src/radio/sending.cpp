@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cmath>
 
+#include "common/clock.hpp"
 #include "common/log.hpp"
+#include "common/who.hpp"
 #include "radio.hpp"
 
 namespace ox {
@@ -22,9 +24,6 @@ int shift_from(const json& args) {
     return static_cast<int>(std::lround(hz));
 }
 
-double wall_clock() {
-    return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
-}
 }  // namespace
 
 Sending::Sending(Service& service, Radio& radio, chip::Link& link, chip::Pins& pins)
@@ -63,6 +62,7 @@ Sending::Lease Sending::ask(const std::string& why, const json& args, const Call
     const auto it = senders.find(caller.user);
     if (caller.user.empty() || (it == senders.end() && caller.user.starts_with("ox62")))
         throw Refused("This program isn't allowed to send.");
+    not_from_mcp({caller.name, args.value("user", "")});
     l.by = it == senders.end() ? "radio" : it->second;
     // Sound, Morse and the others say for whom they send.
     l.name = args.value("name", "").substr(0, 60);
@@ -83,7 +83,7 @@ Sending::Lease Sending::ask(const std::string& why, const json& args, const Call
     l.hold_until = most.hold ? now + *most.hold : Clock::time_point::max();
     l.end_at = most.most ? now + *most.most : Clock::time_point::max();
     if (args.contains("watts")) l.watts = std::max(0.0, args["watts"].get<double>());
-    l.since = std::round(wall_clock() * 10) / 10;
+    l.since = std::round(double(utc_us()) / 1e5) / 10;
     return l;
 }
 
@@ -97,6 +97,8 @@ json Sending::begin(Lease lease, int shift_hz) {
     lease.caller_gone = service_.when_gone(lease.caller, [this, id] {
         if (lease_ && lease_->id == id) stop("The program that was sending has stopped.");
     });
+    last_who_ =
+        lease.by + (lease.web && lease.by != "web" ? " for the web page" : "") + " (" + lease.why + ")";
     lease_ = std::move(lease);
     shift_hz_ = shift_hz;
     // From here on the chip's settings are those for sending: the frequency, the power and the sound's way
@@ -279,10 +281,11 @@ std::optional<std::string> Sending::wrong_mode(const Lease& l) const {
     return {};
 }
 
-// With nobody's finger on a button it could go on for hours, in an empty room.
+// With nobody's finger on a button of the radio it could go on for hours, in an empty room.
 std::optional<std::string> Sending::too_hot(const Lease& l) const {
-    if (!radio_.too_hot() || l.why == "talk") return {};
-    return "The radio is too hot to send by itself. Let it rest.";
+    if (!radio_.too_hot() || (l.why == "talk" && !l.web)) return {};
+    return l.web ? "The radio is hot, so nothing is sent from the web page. Let it rest."
+                 : "The radio is too hot to send by itself. Let it rest.";
 }
 
 std::optional<std::string> Sending::wrong_mode() const {
@@ -348,6 +351,7 @@ void Sending::stop(const std::string& why) {
         service_.changed("atu", atu_);
     }
     if (!why.empty()) {
+        log_info("Sending by " + last_who_ + " ended early: " + why);
         stopped_ = {{"id", ended.id}, {"name", ended.name}, {"why", why}};
         service_.changed("stopped", stopped_);
     }
@@ -363,13 +367,6 @@ json Sending::morse_stop(const Caller& caller) {
     if (text_ && !owned_by(caller)) throw Refused("Somebody else is sending.");
     if (text_) stop("");
     return nullptr;
-}
-
-// Who sends, for the log. No names: they are people's phones.
-std::string Sending::log_words() const {
-    if (!lease_) return "the hand microphone, VOX or the key";
-    return lease_->by + (lease_->web && lease_->by != "web" ? " for the web page" : "") + " (" + lease_->why +
-           ")";
 }
 
 json Sending::state() const {

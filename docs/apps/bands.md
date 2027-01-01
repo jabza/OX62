@@ -156,7 +156,10 @@ Times in this app are your own.
 | Check bands while transmitting | "Wait until the radio has finished sending." | message |
 | Beacons, Hear beacons off and nothing heard | "Turn Hear beacons on to see which reach you. It takes 15 minutes." | status left |
 | Beacons, clock not set | Hear beacons is dimmed: "The clock isn't set, so it can't tell the beacons apart." | message, and status left |
-| Another app is listening by itself (Watch, Scanner) | "Watch is using the radio. Stop it first." | message |
+| Another app is listening by itself (Watch, Scanner) | "Something else is using the radio. Stop it first." | message |
+| FT8 isn't to be had | "FT8 can't be read now. Try again in a minute." | status left, `err` |
+| A person opened Digital modes meanwhile | "Digital modes has the radio." | status left, `warn` |
+| Somebody else took the radio | "Somebody took the radio back." | status left, `warn` |
 | No sound for 5 s | "Check stopped: no sound from the radio." | status left, `err` |
 
 There are no pop-ups that ask anything.
@@ -167,23 +170,7 @@ For good: List, View for each, Heard by, Band. On the card: the sun's figures wi
 
 ## Data and actions
 
-**Reports**, from the Activity service: `counts[]` for each band: `band` (text), `stations` (whole number), `span_min` (minutes really covered), `updated` (UTC seconds); `places[]` for the map: `band`, `lat`, `lon`, `stations`; `state` (`ok`, `no_internet`, `no_answer`, `getting`).
-
-**Bands service**
-
-| Field | Type | Unit, values |
-|---|---|---|
-| `day_here` | yes or no, empty with no grid square | |
-| `forecast[]` | list | `band`, `day`, `night`: `good`, `fair`, `poor`, `none` |
-| `k`, `sunspots`, `flux`, `flare` | numbers, text | flare as "M2.1", empty under M1 |
-| `forecast_from`, `forecast_state` | UTC seconds, text | states as above |
-| `you[]` | list | `band`, `stations`, `farthest_km`, `listened` (UTC seconds, 0 never), `places[]` {`lat`, `lon`} |
-| `checking` | null, or a record | `band`, `number`, `of`, `left_s` |
-| `cannot_check` | text | empty, `clock`, `transmitting`, `busy`, `no_sound` |
-
-For the beacons: `listening` (yes or no), `cannot_listen`, `band_choice` (`all`, `20m` ... `10m`), `following` (callsign or empty), `now` {`hz`, `band`, `beacon`, `left_s`, `heard`}, `beacons[]` (18: `call`, `place`, `lat`, `lon`, `km`, and for each band `snr_db`, `when`, `power_w`).
-
-On Look `state`. Listen: `open`, `close`, `check {on}`, `listen {on}`, `band {name}`, `follow {call}`. Going to a band is Radio's `band {name}`.
+Every field and action is in `docs/services.md`, Bands, and what others hear in Activity, `counts`. Going to a band is Radio's `band {name}`.
 
 ## The forecast (owner, 31 December: tables built in for offline use; the sun's figures fetched and kept)
 

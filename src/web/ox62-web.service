@@ -1,0 +1,36 @@
+[Unit]
+Description=Web server
+After=ox62-settings.service
+
+[Service]
+Type=notify
+User=ox62-web
+Group=ox62
+# This group opens PipeWire's socket: Listen and Hold to talk.
+SupplementaryGroups=pipewire
+ExecStart=/usr/bin/ox62-web
+WatchdogSec=10
+# Whatever hangs, the radio is off within 20 seconds.
+TimeoutStopSec=3
+# Who goes first when memory runs out: docs/services.md.
+OOMScoreAdjust=700
+MemoryMax=200M
+TasksMax=100
+
+# Where visitors come in: from home, and through the tunnel. systemd opens the two and hands them over. So this program
+# has no network of its own, and whoever breaks in here can't go on to anything else in your home.
+Sockets=ox62-web.socket ox62-web-away.socket
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/run/systemd/resolve
+PrivateDevices=yes
+MemoryDenyWriteExecute=yes
+# /data/ox62/web, for the devices you let in.
+StateDirectory=ox62/web
+StateDirectoryMode=0700
+# A backup on its way in to System.
+ReadWritePaths=/run/ox62/web
+NoExecPaths=/run/ox62/web
+
+[Install]
+WantedBy=multi-user.target

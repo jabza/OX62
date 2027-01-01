@@ -4,7 +4,8 @@
     "meter": {"dbm": -73, "peak_dbm": -63, "squelched": false},
     "power": {"percent": 83, "volts": 7.9, "plugged_in": false, "charging": false, "minutes_left": 236, "steady": true},
     "chip": {"firmware": "1.0", "expected": true, "answering": true},
-    "mic_key": {"key": "", "down": false}
+    "mic_key": {"key": "", "down": false},
+    "power_button": {"presses": 0}
   },
   "answers": {
     "start": {"id": 1}

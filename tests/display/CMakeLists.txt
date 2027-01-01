@@ -32,6 +32,10 @@ add_test(NAME display-settings
          COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/settings_test.py $<TARGET_FILE:ox62-display>
                  $<TARGET_FILE:ox62-display-parts>)
 set_tests_properties(display-settings PROPERTIES ${limits} TIMEOUT 1200)
+add_test(NAME display-wr12
+         COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/wr12_test.py $<TARGET_FILE:ox62-display>
+                 $<TARGET_FILE:ox62-display-parts>)
+set_tests_properties(display-wr12 PROPERTIES ${limits})
 add_test(NAME display-tough
          COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tough_test.py $<TARGET_FILE:ox62-display>
                  $<TARGET_FILE:ox62-display-parts>)

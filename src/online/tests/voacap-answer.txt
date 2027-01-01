@@ -1,0 +1,147 @@
+  IONOSPHERIC COMMUNICATIONS ANALYSIS AND PREDICTION PROGRAM
+                     VOACAP   VERSION 16.1207W
+
+
+          1         2         3         4         5         6         7
+ 123456789012345678901234567890123456789012345678901234567890123456789012345
+
+ LINEMAX      55       number of lines-per-page
+ COEFFS    CCIR
+ TIME         20   21    1    1
+ MONTH      202612.00
+ SUNSPOT     81.
+ LABEL     A                   B
+ CIRCUIT   51.52N     0.13W    60.30N    24.30E  S     0
+ SYSTEM       1. 145. 0.10  50. 40.0 3.00 0.10
+ FPROB      1.00 1.00 1.00 1.00
+ ANTENNA       1    1    2   30     0.000[default/isotrope     ]  0.0    1.0000
+ ANTENNA       2    2    2   30     0.000[default/isotrope     ]  0.0    0.0000
+ FREQUENCY  3.6514.1528.40 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00
+ METHOD       30    0
+ EXECUTE       0
+ LINEMAX      55       number of lines-per-page
+ COEFFS    CCIR
+ TIME         20   21    1    1
+ MONTH      202612.00
+ SUNSPOT     81.
+ LABEL     A                   B
+ CIRCUIT   51.52N     0.13W    41.00S   175.60E  S     0
+ SYSTEM       1. 145. 0.10  50. 40.0 3.00 0.10
+ FPROB      1.00 1.00 1.00 1.00
+ FREQUENCY  7.1014.15 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00
+ METHOD       30    0
+ EXECUTE       0
+ QUIT
+     CCIR Coefficients        ~METHOD 30   VOACAP L 16.1207W  PAGE   1
+
+  Dec    2026          SSN =  81.                Minimum Angle= 0.100 degrees
+  A                   B                     AZIMUTHS          N. MI.      KM
+  51.52 N    0.13 W - 60.30 N   24.30 E     47.56  247.95     967.8   1792.3
+  XMTR  2-30 +  0.0 dBi[default/isotrope     ] Az=  0.0 OFFaz= 47.6   1.000kW
+  RCVR  2-30 +  0.0 dBi[default/isotrope     ] Az=  0.0 OFFaz=247.9
+  3 MHz NOISE = -145.0 dBW     REQ. REL = 50%    REQ. SNR = 40.0 dB
+  MULTIPATH POWER TOLERANCE =  3.0 dB   MULTIPATH DELAY TOLERANCE =  0.100 ms
+
+  20.0  7.4  3.7 14.1 28.4  0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0 FREQ
+        1F2  1F2  1ES  1F2   -    -    -    -    -    -    -    -  MODE  
+       19.9 13.1  2.9 19.9   -    -    -    -    -    -    -    -  TANGLE
+        6.7  6.4  6.1  6.7   -    -    -    -    -    -    -    -  DELAY 
+        411  283  110  411   -    -    -    -    -    -    -    -  V HITE
+       0.50 1.00 0.27 0.00   -    -    -    -    -    -    -    -  MUFday
+        125  124  144  256   -    -    -    -    -    -    -    -  LOSS  
+         30   25   16  -90   -    -    -    -    -    -    -    -  DBU   
+        -95  -94 -114 -226   -    -    -    -    -    -    -    -  S DBW 
+       -154 -145 -163 -172   -    -    -    -    -    -    -    -  N DBW 
+         59   51   49  -54   -    -    -    -    -    -    -    -  SNR   
+        -19  -11   -9   94   -    -    -    -    -    -    -    -  RPWRG 
+       0.95 0.94 0.69 0.00   -    -    -    -    -    -    -    -  REL   
+       0.00 0.00 0.00 0.00   -    -    -    -    -    -    -    -  MPROB 
+       0.99 0.89 0.87 0.00   -    -    -    -    -    -    -    -  S PRB 
+       12.0  2.5 21.6  4.3   -    -    -    -    -    -    -    -  SIG LW
+        6.5  5.0 13.1  0.5   -    -    -    -    -    -    -    -  SIG UP
+       15.0  9.2 23.6 10.6   -    -    -    -    -    -    -    -  SNR LW
+        8.2  7.3 14.3  5.9   -    -    -    -    -    -    -    -  SNR UP
+        0.0  0.0  0.0  0.0   -    -    -    -    -    -    -    -  TGAIN 
+        0.0  0.0  0.0  0.0   -    -    -    -    -    -    -    -  RGAIN 
+         59   51   49  -54   -    -    -    -    -    -    -    -  SNRxx 
+
+  21.0  7.0  3.7 14.1 28.4  0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0 FREQ
+        1F2  1F2  1ES  1F2   -    -    -    -    -    -    -    -  MODE  
+       20.4 13.8  2.9 20.4   -    -    -    -    -    -    -    -  TANGLE
+        6.8  6.4  6.1  6.8   -    -    -    -    -    -    -    -  DELAY 
+        422  295  110  422   -    -    -    -    -    -    -    -  V HITE
+       0.50 0.99 0.27 0.00   -    -    -    -    -    -    -    -  MUFday
+        124  124  145  253   -    -    -    -    -    -    -    -  LOSS  
+         30   25   16  -87   -    -    -    -    -    -    -    -  DBU   
+        -94  -94 -115 -223   -    -    -    -    -    -    -    -  S DBW 
+       -153 -144 -163 -172   -    -    -    -    -    -    -    -  N DBW 
+         59   51   49  -52   -    -    -    -    -    -    -    -  SNR   
+        -19  -11   -9   92   -    -    -    -    -    -    -    -  RPWRG 
+       0.94 0.93 0.70 0.00   -    -    -    -    -    -    -    -  REL   
+       0.00 0.00 0.00 0.00   -    -    -    -    -    -    -    -  MPROB 
+       0.99 0.88 0.87 0.00   -    -    -    -    -    -    -    -  S PRB 
+       12.3  4.3 20.1  5.0   -    -    -    -    -    -    -    -  SIG LW
+        6.3  4.8 13.2  0.5   -    -    -    -    -    -    -    -  SIG UP
+       15.2  9.7 22.3 10.9   -    -    -    -    -    -    -    -  SNR LW
+        8.0  7.1 14.4  5.9   -    -    -    -    -    -    -    -  SNR UP
+        0.0  0.0  0.0  0.0   -    -    -    -    -    -    -    -  TGAIN 
+        0.0  0.0  0.0  0.0   -    -    -    -    -    -    -    -  RGAIN 
+         59   51   49  -52   -    -    -    -    -    -    -    -  SNRxx 
+     CCIR Coefficients        ~METHOD 30   VOACAP L 16.1207W  PAGE   2
+
+  Dec    2026          SSN =  81.                Minimum Angle= 0.100 degrees
+  A                   B                     AZIMUTHS          N. MI.      KM
+  51.52 N    0.13 W - 41.00 S  175.60 E     17.25  345.85   10150.8  18797.7
+  XMTR  2-30 +  0.0 dBi[default/isotrope     ] Az=  0.0 OFFaz= 47.6   1.000kW
+  RCVR  2-30 +  0.0 dBi[default/isotrope     ] Az=  0.0 OFFaz=247.9
+  3 MHz NOISE = -145.0 dBW     REQ. REL = 50%    REQ. SNR = 40.0 dB
+  MULTIPATH POWER TOLERANCE =  3.0 dB   MULTIPATH DELAY TOLERANCE =  0.100 ms
+
+  20.0 10.5  7.1 14.1  0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0 FREQ
+       F2 E F2 E F2F1   -    -    -    -    -    -    -    -    -  MODE  
+        3.0  3.0  4.5   -    -    -    -    -    -    -    -    -  TANGLE
+        1.0  1.0  6.5   -    -    -    -    -    -    -    -    -  RANGLE
+       65.2 64.6 66.2   -    -    -    -    -    -    -    -    -  DELAY 
+        264  199  357   -    -    -    -    -    -    -    -    -  V HITE
+       0.50 0.96 0.09   -    -    -    -    -    -    -    -    -  MUFday
+        200  240  205   -    -    -    -    -    -    -    -    -  LOSS  
+        -42  -85  -45   -    -    -    -    -    -    -    -    -  DBU   
+       -170 -210 -175   -    -    -    -    -    -    -    -    -  S DBW 
+       -160 -155 -163   -    -    -    -    -    -    -    -    -  N DBW 
+        -10  -55  -11   -    -    -    -    -    -    -    -    -  SNR   
+         50   95   51   -    -    -    -    -    -    -    -    -  RPWRG 
+       0.00 0.00 0.01   -    -    -    -    -    -    -    -    -  REL   
+       0.00 0.00 0.00   -    -    -    -    -    -    -    -    -  MPROB 
+       0.00 0.00 0.00   -    -    -    -    -    -    -    -    -  S PRB 
+       23.8  9.7 25.0   -    -    -    -    -    -    -    -    -  SIG LW
+       17.5  4.3 25.0   -    -    -    -    -    -    -    -    -  SIG UP
+       25.7 13.6 26.8   -    -    -    -    -    -    -    -    -  SNR LW
+       18.4  7.2 25.7   -    -    -    -    -    -    -    -    -  SNR UP
+        0.0  0.0  0.0   -    -    -    -    -    -    -    -    -  TGAIN 
+        0.0  0.0  0.0   -    -    -    -    -    -    -    -    -  RGAIN 
+        -10  -55  -11   -    -    -    -    -    -    -    -    -  SNRxx 
+
+  21.0 10.8  7.1 14.1  0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0 FREQ
+       F2 E F2 E F2F1   -    -    -    -    -    -    -    -    -  MODE  
+        3.0  3.0  4.7   -    -    -    -    -    -    -    -    -  TANGLE
+        0.5  0.5  9.0   -    -    -    -    -    -    -    -    -  RANGLE
+       65.2 64.6 66.2   -    -    -    -    -    -    -    -    -  DELAY 
+        265  200  354   -    -    -    -    -    -    -    -    -  V HITE
+       0.50 0.97 0.12   -    -    -    -    -    -    -    -    -  MUFday
+        211  271  208   -    -    -    -    -    -    -    -    -  LOSS  
+        -53 -117  -48   -    -    -    -    -    -    -    -    -  DBU   
+       -181 -241 -178   -    -    -    -    -    -    -    -    -  S DBW 
+       -160 -155 -163   -    -    -    -    -    -    -    -    -  N DBW 
+        -21  -86  -14   -    -    -    -    -    -    -    -    -  SNR   
+         61  126   54   -    -    -    -    -    -    -    -    -  RPWRG 
+       0.00 0.00 0.00   -    -    -    -    -    -    -    -    -  REL   
+       0.00 0.00 0.00   -    -    -    -    -    -    -    -    -  MPROB 
+       0.00 0.00 0.00   -    -    -    -    -    -    -    -    -  S PRB 
+       25.0 12.4 25.0   -    -    -    -    -    -    -    -    -  SIG LW
+       15.4  2.3 25.0   -    -    -    -    -    -    -    -    -  SIG UP
+       26.8 15.7 26.8   -    -    -    -    -    -    -    -    -  SNR LW
+       16.4  6.3 25.7   -    -    -    -    -    -    -    -    -  SNR UP
+        0.0  0.0  0.0   -    -    -    -    -    -    -    -    -  TGAIN 
+        0.0  0.0  0.0   -    -    -    -    -    -    -    -    -  RGAIN 
+        -21  -86  -14   -    -    -    -    -    -    -    -    -  SNRxx 
+ *****END OF RUN*****     VOACAP 16.1207W

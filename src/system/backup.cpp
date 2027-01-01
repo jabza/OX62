@@ -1,7 +1,6 @@
 #include "backup.hpp"
 
 #include <fcntl.h>
-#include <pwd.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -52,11 +51,6 @@ std::string read_plain_file(const std::string& path, size_t most) {
     }
     if (fd >= 0) close(fd);
     return out;
-}
-
-void give_to(const std::string& path, const char* user) {
-    if (const passwd* p = getpwnam(user))
-        if (chown(path.c_str(), p->pw_uid, gid_t(-1))) log_warning(path + " couldn't be given to " + user);
 }
 
 json about(const std::string& tar) {
@@ -137,8 +131,7 @@ void put_folder(const Folder& f, const std::vector<TarFile>& parts) {
     for (const auto& [full, content] : parts) {
         if (!full.starts_with(f.start) || !f.right(full.substr(f.start.size()), content)) continue;
         const std::string file = f.path + "/" + full.substr(f.start.size());
-        write_file(file, content, 0600);
-        give_to(file, f.owner);
+        write_file(file, content, 0600, f.owner);
     }
 }
 }  // namespace
@@ -261,15 +254,14 @@ void Backup::put_together(What what, std::vector<TarFile> parts, const std::stri
             const std::string file = in + "/" + name + ending;
             try {
                 fs::create_directories(in);
-                write_file(file, make_tar(parts), 0400);
+                // The Web server lets you download it. MCP is in the same group as the others, so the group
+                // can't.
+                write_file(file, make_tar(parts), 0400, usb ? nullptr : "ox62-web");
             } catch (const std::exception& e) {
                 log_warning(e.what());
                 throw Refused(usb ? "The USB stick couldn't be written." : "The card couldn't be written.");
             }
             if (!usb) {
-                // The Web server lets you download it. MCP is in the same group as the others, so the group
-                // can't.
-                give_to(file, "ox62-web");
                 const json all = files_in("card", in);
                 for (size_t i = kept_on_card; i < all.size(); ++i)
                     fs::remove(in + "/" + all[i]["name"].get<std::string>());
@@ -336,8 +328,7 @@ void Backup::put_back(const std::vector<TarFile>& parts, bool at_radio, const st
         for (const auto& part : parts) {
             if (part.first != "settings.db" && part.first != "logbook.db") continue;
             const std::string file = paths::data("backup/" + part.first);
-            write_file(file, part.second, 0600);
-            give_to(file, "ox62-settings");
+            write_file(file, part.second, 0600, "ox62-settings");
             logbook |= part.first == "logbook.db";
         }
     } catch (const std::exception& e) {
@@ -388,7 +379,7 @@ void Backup::remove(const std::string& id) {
 
 void Backup::add(const std::string& name) {
     if (name.empty() || name.starts_with(".") || name.find('/') != std::string::npos) throw Refused(damaged);
-    const std::string from = paths::run(name), tar = read_plain_file(from, biggest);
+    const std::string from = paths::run("web/" + name), tar = read_plain_file(from, biggest);
     std::error_code e;
     fs::remove(from, e);
     json about_it;
@@ -397,8 +388,7 @@ void Backup::add(const std::string& name) {
     const std::string to =
         folder() + "/ox62-" + here("%Y-%m-%d-%H%M", about_it["time"].get<time_t>()) + ending;
     fs::create_directories(folder());
-    write_file(to, tar, 0400);
-    give_to(to, "ox62-web");
+    write_file(to, tar, 0400, "ox62-web");
     look_again();
 }
 }  // namespace ox::system

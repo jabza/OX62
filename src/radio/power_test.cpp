@@ -233,12 +233,13 @@ static void what_is_in_front() {
 static void the_meter() {
     Meter m;
     chip::Packet p;
-    p.dbm = -51;  // less the 22 every radio begins with: S9
-    CHECK(!m.reading(p, 0, zero));
-    CHECK(!m.reading(p, 0, zero));
-    auto r = m.reading(p, 0, zero);
+    p.dbm = -51;                     // less the 22 every radio begins with: S9
+    auto r = m.reading(p, 0, zero);  // the first at once, and then every third
     if (!CHECK(r.has_value())) return;
     CHECK_EQ(r->dbm, -73.0);
+    CHECK(!m.reading(p, 0, zero));
+    CHECK(!m.reading(p, 0, zero));
+    CHECK(m.reading(p, 0, zero).has_value());
     const auto three = [&](Time at) {
         m.reading(p, 0, at);
         m.reading(p, 0, at);
@@ -253,6 +254,7 @@ static void the_meter() {
     three(zero + 2s);
     p.dbm = -81;
     m.moved();
+    CHECK_EQ(m.reading(p, 0, zero + 2100ms)->peak_dbm, -103.0);
     CHECK_EQ(three(zero + 2100ms).peak_dbm, -103.0);
 }
 
@@ -273,7 +275,21 @@ static void the_picture() {
     }
 }
 
+static void a_hot_transmitter() {
+    HeatGuard g;
+    CHECK(!g.reading(zero, false) && !g.hot());
+    CHECK(g.reading(zero + 1s, true) && g.hot());
+    // Ten times a second on and off, for a minute, is one warning.
+    for (auto at = 1100ms; at < 61s; at += 100ms) CHECK(!g.reading(zero + at, at % 200ms == 0ms));
+    CHECK(g.hot());
+    CHECK(!g.reading(zero + 90s, false) && g.hot());
+    CHECK(g.reading(zero + 91s, false) && !g.hot());
+    CHECK(!g.reading(zero + 92s, false));
+    CHECK(g.reading(zero + 93s, true) && g.hot());
+}
+
 int main() {
+    a_hot_transmitter();
     a_bad_antenna();
     a_good_antenna();
     no_antenna_at_all();

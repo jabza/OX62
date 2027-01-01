@@ -14,6 +14,7 @@
 #include "common/log.hpp"
 #include "common/paths.hpp"
 #include "common/releases.hpp"
+#include "common/who.hpp"
 #include "find.hpp"
 #include "names.hpp"
 #include "number.hpp"
@@ -29,13 +30,18 @@ std::string birdies_file() {
     return paths::data("stations/birdies.json");
 }
 
-std::vector<int64_t> read_birdies() {
-    std::ifstream in(birdies_file());
-    const json all = json::parse(in, nullptr, false);
-    std::vector<int64_t> out;
-    if (all.is_array())
-        for (const json& hz : all)
-            if (hz.is_number_integer() && out.size() < most_birdies) out.push_back(hz);
+json level_json(const Birdie& b) {
+    return b.dbm ? json(*b.dbm) : json();
+}
+
+// {"birdies": [{"hz": 7100000, "dbm": -104}, ...]}. Throws when one of them is none.
+std::vector<Birdie> birdies_in(const json& args) {
+    std::vector<Birdie> out;
+    for (const json& b : args.at("birdies")) {
+        Birdie birdie{whole(b.at("hz")), {}};
+        if (b.contains("dbm") && !b["dbm"].is_null()) birdie.dbm = b["dbm"].get<double>();
+        if (birdie.hz > 0) out.push_back(birdie);
+    }
     return out;
 }
 
@@ -68,7 +74,7 @@ Stations::Stations(Bus& bus)
       radio_(bus, "Radio"),
       memories_(bus, "Settings"),
       updater_(bus.loop()) {
-    sources_.birdies = read_birdies();
+    read_birdies();
     towns_ = open_towns(paths::share("towns.db"));
     open_lists();
     use_place();
@@ -163,6 +169,7 @@ void Stations::use_place() {
     }
     sources_.region = place_.region;
     sources_.aircraft_area = aircraft_area(place_);
+    sources_.cb = &own_cb_plan(place_.cc, place_.region);
     sources_.timetable.set_place(place_.at);
     sources_.local.clear();
     has_local_ = list_.db && has_word(info(*list_.db, "local"), place_.cc);
@@ -211,6 +218,17 @@ json Stations::lists() const {
             {"percent", percent_},
             {"message", message_},
             {"failed", failed_}};
+}
+
+json Stations::cb(const json& args) const {
+    const std::string id = args.value("plan", "");
+    const CbPlan* plan = id.empty() ? sources_.cb : cb_plan(id);
+    if (!plan) throw Refused("There is no such plan.");
+    json channels = json::array();
+    for (const CbChannel& c : plan->channels)
+        channels.push_back(
+            {{"n", c.n}, {"hz", c.hz}, {"mode", c.mode}, {"modes", c.modes}, {"used_for", c.used_for}});
+    return {{"plan", plan->id}, {"name", plan->name}, {"own", plan == sources_.cb}, {"channels", channels}};
 }
 
 json Stations::country_of(const json& args) const {
@@ -290,10 +308,12 @@ void Stations::add_looks() {
         return out;
     });
     look("country_of", [this](const json& args) { return country_of(args); });
-    look("birdies", [this](const json&) {
+    look("birdies", [this](const json&) { return birdies(); });
+    look("cb", [this](const json& args) { return cb(args); });
+    look("cb_plans", [this](const json&) {
         json out = json::array();
-        for (int64_t hz : sources_.birdies)
-            out.push_back({{"hz", hz}, {"band", band_title(hz, sources_.region)}});
+        for (const CbPlan& p : cb_plans())
+            out.push_back({{"plan", p.id}, {"name", p.name}, {"own", &p == sources_.cb}});
         return out;
     });
     look("lists", [this](const json&) { return lists(); });
@@ -302,7 +322,8 @@ void Stations::add_looks() {
 // ---- What others tell
 
 void Stations::add_changes() {
-    service_.listen("spots", [this](const json& reports, const Caller&) -> json {
+    service_.listen("spots", [this](const json& reports, const Caller& caller) -> json {
+        only_from({"ox62-online"}, caller);
         add_spots(sources_.spots, reports, std::time(nullptr));
         sources_changed();
         service_.changed("activity");
@@ -312,8 +333,13 @@ void Stations::add_changes() {
         add_birdies(args);
         return {};
     });
+    service_.change("remove_birdie", [this](const json& args, const Caller&) -> json {
+        remove_birdie(whole(args.at("hz")));
+        return {};
+    });
     service_.change("clear_birdies", [this](const json&, const Caller&) -> json {
         sources_.birdies.clear();
+        searched_ = 0;
         birdies_changed();
         return {};
     });
@@ -323,17 +349,49 @@ void Stations::add_changes() {
     });
 }
 
+// Those of a new search come instead of all the others, or beside them.
 void Stations::add_birdies(const json& args) {
+    const std::vector<Birdie> found = birdies_in(args);
     auto& all = sources_.birdies;
-    std::vector<int64_t> found;
-    for (const json& hz : args.at("hz")) found.push_back(whole(hz));
-    for (const int64_t hz : found) {
-        const bool known =
-            std::any_of(all.begin(), all.end(), [&](int64_t b) { return std::abs(b - hz) <= birdie_width; });
-        if (!known && hz > 0 && all.size() < most_birdies) all.push_back(hz);
+    if (args.value("instead", false)) {
+        all.clear();
+        searched_ = std::time(nullptr);
     }
-    std::sort(all.begin(), all.end());
+    for (const Birdie& b : found) {
+        const bool known = std::any_of(all.begin(), all.end(), [&](const Birdie& other) {
+            return std::abs(other.hz - b.hz) <= birdie_width;
+        });
+        if (!known && all.size() < most_birdies) all.push_back(b);
+    }
+    std::sort(all.begin(), all.end(), [](const Birdie& a, const Birdie& b) { return a.hz < b.hz; });
     birdies_changed();
+}
+
+void Stations::remove_birdie(int64_t hz) {
+    const auto gone = std::erase_if(sources_.birdies,
+                                    [hz](const Birdie& b) { return std::abs(b.hz - hz) <= birdie_width; });
+    if (!gone) throw Refused("That one isn't in the list.");
+    birdies_changed();
+}
+
+json Stations::birdies() const {
+    json list = json::array();
+    for (const Birdie& b : sources_.birdies)
+        list.push_back({{"hz", b.hz}, {"band", band_title(b.hz, sources_.region)}, {"dbm", level_json(b)}});
+    return {{"searched", searched_ ? json(searched_) : json()}, {"list", list}};
+}
+
+// After a file that can't be read the radio has none, and the next search brings them back.
+void Stations::read_birdies() {
+    std::ifstream in(birdies_file());
+    const json all = json::parse(in, nullptr, false);
+    if (!all.is_object()) return;
+    try {
+        sources_.birdies = birdies_in(all);
+        searched_ = all.at("searched").get<time_t>();
+    } catch (const std::exception& e) {
+        log_warning(std::string("the birdies can't be read: ") + e.what());
+    }
 }
 
 void Stations::save_birdies() {
@@ -341,7 +399,9 @@ void Stations::save_birdies() {
     std::error_code error;
     std::filesystem::create_directories(std::filesystem::path(file).parent_path(), error);
     // On the card before it takes the old one's place: a power cut would leave neither.
-    const std::string text = json(sources_.birdies).dump();
+    json list = json::array();
+    for (const Birdie& b : sources_.birdies) list.push_back({{"hz", b.hz}, {"dbm", level_json(b)}});
+    const std::string text = json{{"searched", searched_}, {"birdies", list}}.dump();
     FILE* out = std::fopen((file + ".new").c_str(), "w");
     bool written = out && std::fwrite(text.data(), 1, text.size(), out) == text.size() &&
                    std::fflush(out) == 0 && fsync(fileno(out)) == 0;

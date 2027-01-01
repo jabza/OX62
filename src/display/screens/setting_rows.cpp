@@ -101,6 +101,14 @@ void SettingRows::show() {
 
 void SettingRows::change(const Setting& setting, const json& value, bool at_radio) const {
     if (touched) touched();
+    // Root access asks first, but not to turn it off.
+    if (setting.kind == on_off && setting.has("ask") && value == json(true)) {
+        if (values_.may(setting, value, at_radio))
+            ask_about(display_, setting, [&values = values_, &setting](const Press& press) {
+                values.set(setting, true, press.at_radio);
+            });
+        return;
+    }
     values_.set(setting, value, at_radio);
 }
 

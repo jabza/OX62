@@ -21,6 +21,7 @@ struct Proof {
     float fits = 0;      // how well the loudness around the tone follows their dots and dashes, 1 at best
     float turns = 0;     // the same for the other tone that does so most, below 0 for one that fills the gaps
     float together = 0;  // and above 0 for one that comes along
+    float beside = 0;    // and for the two 50 Hz to its sides
     bool morse = false;
 };
 // The letters and spaces that two readings agree on, at most 8 seconds of them. sound begins at from_s,

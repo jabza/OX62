@@ -24,6 +24,8 @@ public:
     std::vector<std::string> plays;           // everything the speaker was asked to play
     std::string refuse_speaker;               // a sentence, or empty to lend it
     std::function<void()> on_start, on_stop;  // when the transmitter goes on and off
+    std::function<void()> on_mic;             // when what comes to Linux is the hand microphone
+    int chip_takes_ms = 40;                   // until then
     int starts = 0, stops = 0;
 
 private:
@@ -35,7 +37,7 @@ private:
     json wanted_;
     Bus::Watch sender_;
     int id_ = 0;
-    Loop::Id held_ = 0, letting_go_ = 0, keying_ = 0;
+    Loop::Id held_ = 0, letting_go_ = 0, keying_ = 0, switching_ = 0;
 };
 
 class PretendSettings {

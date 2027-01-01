@@ -17,8 +17,8 @@ enum class Group { voice, morse, digital, am, fm, fm_radio };
 Group group_of(Mode m);
 const char* group_name(Group g);  // "fm_radio", as in the names of the settings
 
-enum class Use { cw, digital, phone, beacon, broadcast, fm_radio, airband };
-const char* use_name(Use u);  // "cw", "dig", "phone", "beacon", "broadcast", "fm", "airband"
+enum class Use { cw, digital, phone, beacon, broadcast, fm_radio, airband, above };
+const char* use_name(Use u);  // "cw", "dig", "phone", "beacon", "broadcast", "fm", "airband", ""
 
 struct Part {
     int64_t from_hz, to_hz;  // ends just before to_hz, so neighbours never overlap
@@ -34,6 +34,7 @@ Mode usual_mode(const Part& part);
 // "TX allowed: Ham bands". A worldwide list, wider than some countries allow; both edges belong to it.
 struct Range {
     int64_t from_hz, to_hz;
+    bool operator==(const Range&) const = default;
 };
 std::span<const Range> ham_ranges();
 bool in_ham_band(int64_t hz);
@@ -51,7 +52,9 @@ struct Band {
 };
 // Lowest first.
 const std::vector<Band>& bands(int region);
-const Band* band_at(int64_t hz, int region);
+// Those it takes a WR12 to hear. None is in ham_ranges(): the radio can't send there.
+const std::vector<Band>& wr12_bands(int region);
+const Band* band_at(int64_t hz, int region);  // of both
 // For the screen: "20m", "Medium wave", "FM", or empty outside every band.
 std::string band_title(int64_t hz, int region);
 

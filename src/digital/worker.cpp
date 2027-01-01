@@ -3,10 +3,15 @@
 #include <sys/resource.h>
 #include <unistd.h>
 
+#include <utility>
+
+#include "common/log.hpp"
+
 namespace ox::digital {
 namespace {
 constexpr int nice = 10;
-}
+constexpr size_t most_sound = 3000;  // pieces of 20 ms
+}  // namespace
 
 Worker::Worker(Loop& loop) : loop_(loop), thread_([this] { run(); }) {}
 
@@ -25,6 +30,15 @@ void Worker::work(std::function<void()> job) {
         jobs_.push_back(std::move(job));
     }
     wake_.notify_one();
+}
+
+void Worker::hear(std::function<void()> job, const std::function<void()>& anew) {
+    const size_t behind = waiting();
+    if (behind >= most_sound && !std::exchange(too_busy_, true))
+        log_warning("The radio is too busy, so some of what came in isn't read");
+    if (too_busy_ && behind) return;
+    if (std::exchange(too_busy_, false)) anew();
+    work(std::move(job));
 }
 
 void Worker::tell(std::function<void()> fn) {

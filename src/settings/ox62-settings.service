@@ -17,15 +17,18 @@ TimeoutStopSec=3
 OOMScoreAdjust=-800
 CPUWeight=500
 
-NoNewPrivileges=yes
-ProtectSystem=strict
-ProtectHome=yes
-PrivateTmp=yes
-PrivateDevices=yes
+# No network, and nobody to ask for a name on the internet either.
 PrivateNetwork=yes
 RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/run/systemd/resolve
+PrivateDevices=yes
 MemoryDenyWriteExecute=yes
+# /run/ox62 is for when the card can't be written to.
 ReadWritePaths=/data/ox62 /run/ox62
+NoExecPaths=/run/ox62
+# It has all your passwords, so what the others leave on the card isn't for it.
+InaccessiblePaths=-/data/ox62/recordings -/data/ox62/screenshots -/data/ox62/pictures
+InaccessiblePaths=-/data/ox62/watch
 
 [Install]
 WantedBy=multi-user.target

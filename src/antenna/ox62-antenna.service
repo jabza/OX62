@@ -1,0 +1,31 @@
+[Unit]
+Description=Antenna check: where in a band the antenna works best
+Wants=ox62-settings.service ox62-radio.service
+After=ox62-settings.service ox62-radio.service
+
+[Service]
+Type=notify
+User=ox62-antenna
+Group=ox62
+ExecStart=/usr/bin/ox62-antenna
+Restart=always
+RestartSec=0.2
+# It sends. Radio ends that within a second when this hangs, whatever systemd does.
+WatchdogSec=10
+# Whatever hangs, the radio is off within 20 seconds.
+TimeoutStopSec=3
+# Who goes first when memory runs out: docs/services.md.
+OOMScoreAdjust=300
+MemoryMax=50M
+
+# No network, and nobody to ask for a name on the internet either.
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/run/systemd/resolve
+PrivateDevices=yes
+MemoryDenyWriteExecute=yes
+# It writes nothing, as Settings keeps its sweeps. And it has nothing to do with PipeWire: it sends in FM, where silence
+# is a plain carrier.
+
+[Install]
+WantedBy=multi-user.target

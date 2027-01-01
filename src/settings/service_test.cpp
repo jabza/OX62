@@ -7,6 +7,8 @@
 
 #include <atomic>
 #include <chrono>
+#include <map>
+#include <set>
 #include <thread>
 
 #include "common/paths.hpp"
@@ -96,7 +98,14 @@ void test_over_dbus() {
         CHECK_EQ(from_web.wait(Door::change, "set", {{"web.transmit", "home"}}).error,
                  "Change this at the radio.");
         CHECK(from_web.wait(Door::change, "set", {{"radio.squelch", 7}}).ok);
+        CHECK(from_web.wait(Door::change, "set", {{"morse.trainer", true}}).ok);
+        CHECK_EQ(from_web.wait(Door::change, "set", {{"morse.trainer", false}}).error,
+                 "Change this at the radio.");
     }
+    // Nor when a page has pressed a button of Display's, which says so.
+    CHECK_EQ(settings.wait(Door::change, "set", {{"web.transmit", "home"}, {"user", "ox62-web"}}).error,
+             "Change this at the radio.");
+    CHECK(settings.wait(Door::change, "set", {{"radio.squelch", 0}, {"user", "ox62-web"}}).ok);
     CHECK(settings.wait(Door::change, "set", {{"web.transmit", "home"}}).ok);
 
     // A password is only ever given to who asks for it at the Change door.
@@ -138,7 +147,7 @@ void test_over_dbus() {
               .ok);
     CHECK(until(loop, [&] { return contacts == 2 && heard == 2; }));
     {
-        Bus theirs(loop);
+        Bus theirs(loop);  // or Settings would take us for Stations from here on
         Service stations(theirs, "Stations");
         int asked = 0;
         stations.look("country_of", [&](const json& args, const Caller&) {
@@ -177,26 +186,16 @@ void test_over_dbus() {
         CHECK(!fs::exists(paths::data(std::string("backup/") + name)));
     }
 
-    // Only the radio's own screen can say that this is done at the radio.
-    const auto transmits = [&] {
-        return settings.wait(Door::look, "settings").value["web.transmit"].get<std::string>();
-    };
-    const auto away_again = [&] {
-        settings.wait(Door::change, "set", {{"web.transmit", "home"}});
+    // Restored from the web page, what is only changed at the radio stays as it is. System says which it was.
+    for (const bool at_radio : {false, true}) {
+        settings.wait(Door::change, "set", {{"web.transmit", "home"}, {"transmit.watts", 3}});
         settings.wait(Door::change, "export", {{"memories", true}, {"passwords", false}});
-        settings.wait(Door::change, "set", {{"web.transmit", "off"}});
-    };
-    away_again();
-    {
-        Bus theirs(loop);
-        Service web(theirs, "Web");
-        web.start();
-        CHECK(Client(theirs, "Settings").wait(Door::change, "import", {{"at_radio", true}}).ok);
-        CHECK_EQ(transmits(), "off");
+        settings.wait(Door::change, "set", {{"web.transmit", "off"}, {"transmit.watts", 7}});
+        CHECK(settings.wait(Door::change, "import", {{"at_radio", at_radio}}).ok);
+        const json now = settings.wait(Door::look, "settings").value;
+        CHECK_EQ(now["web.transmit"], json(at_radio ? "home" : "off"));
+        CHECK_EQ(now["transmit.watts"], json(3));
     }
-    away_again();
-    CHECK(settings.wait(Door::change, "import", {{"at_radio", true}}).ok);
-    CHECK_EQ(transmits(), "home");
 
     // Where the radio was, with Xiegu's own bands in it, comes from Radio and nobody else.
     const json place = {{"vfo", "A"}, {"chip_bands", {1, 0, 1}}};
@@ -222,6 +221,109 @@ void test_over_dbus() {
     CHECK(contents(log).find("tell anyone") == std::string::npos);
     CHECK_EQ(static_cast<int>(fs::status(paths::data("settings.db")).permissions() & fs::perms::others_all),
              0);
+}
+
+// Every service tries to change every setting, and everything else at the Change door. What it may is written
+// here a second time, so that a `by` in the list is never there by accident.
+void test_who_may_change() {
+    const std::map<std::string, std::set<std::string>> theirs = {
+        // The FST button, and the tuner when it has found a match.
+        {"Radio",
+         {"radio.step_voice_hz", "radio.step_morse_hz", "radio.step_digital_hz", "radio.step_am_hz",
+          "radio.step_airband_hz", "radio.step_fm_hz", "radio.step_fm_radio_hz", "radio.atu"}},
+        // What a program on a computer can set with CI-V.
+        {"Usb",
+         {"radio.volume",
+          "radio.rf_gain",
+          "radio.squelch",
+          "radio.nr",
+          "radio.nr_strength",
+          "radio.nb",
+          "radio.nb_strength",
+          "radio.notch",
+          "radio.notch_hz",
+          "radio.notch_kind",
+          "radio.agc",
+          "radio.pre",
+          "radio.att",
+          "radio.atu",
+          "transmit.watts",
+          "transmit.hand_mic_gain",
+          "transmit.compression",
+          "transmit.vox",
+          "transmit.split",
+          "transmit.xit_hz",
+          "morse.wpm",
+          "morse.tone_hz",
+          "morse.break_in_ms",
+          "sound.monitor",
+          "display.brightness"}},
+        // The passwords it logs in with. It gets further than the others, and then hears that this isn't the
+        // way.
+        {"Activity",
+         {"logbook.clublog.token", "logbook.eqsl.password", "logbook.hamqth.password",
+          "logbook.lotw.certificate", "logbook.lotw.password", "logbook.qrz.key"}},
+    };
+    const std::string no = "That isn't for this program.";
+    Loop loop;
+    Program program(test_folder("log") + "who");
+    {
+        Bus bus(loop);
+        Client settings(bus, "Settings");
+        CHECK(answers(settings, "settings"));
+    }
+    const List list(the_list());
+    for (const std::string name : {"Radio", "Sound", "Stations", "Digital", "Morse", "Scanner", "Antenna",
+                                   "Activity", "Usb", "Mcp", "Display", "Web", "System"}) {
+        Bus bus(loop);
+        Service pretend(bus, name);
+        pretend.start();
+        Client settings(bus, "Settings");
+        const bool person = name == "Display" || name == "Web", system = name == "System";
+        // D-Bus itself doesn't let MCP, Sound and Stations through at all. Here they may knock.
+        const auto may = [&](const char* action, const json& args, bool expected) {
+            const bool got = settings.wait(Door::change, action, args).error != no;
+            if (got != expected)
+                check_that(false, (name + (got ? " may " : " may not ") + action + " " + args.dump()).c_str(),
+                           __FILE__, __LINE__);
+        };
+        const auto own = theirs.find(name);
+        for (const auto& [setting, entry] : list.all()) {
+            const bool mine = own != theirs.end() && own->second.contains(setting);
+            // Something it can't be, so that nothing changes.
+            may("set", {{setting, nullptr}}, person || system || mine);
+        }
+        // One that isn't its own spoils all of them.
+        const json all = {{"radio.atu", true}, {"radio.volume", 31}, {"me.name", "Someone"}};
+        may("set", all, person || system);
+        for (const char* secret : {"hotspot.password", "tunnel.key"}) {
+            // The web page gets another answer, below.
+            may("secret", {{"name", secret}}, system || person);
+            may("set_secret", {{"name", secret}, {"value", "\t"}}, person || system);
+        }
+        const std::string user =
+            name == "Activity" ? "online" : std::string(1, char(std::tolower(name[0]))) + name.substr(1);
+        may("keep", {{"name", user}, {"value", 1}}, true);
+        may("keep", {{"name", user + ".more"}, {"value", 1}}, true);
+        for (const std::string& another :
+             std::vector<std::string>{"somebody", "somebody." + user, user + "s"})
+            may("keep", {{"name", another}, {"value", 1}}, system);
+        may("place", json::object(), system || name == "Radio");
+        for (const char* action : {"memory_change", "memory_delete", "memory_move"})
+            may(action, {{"id", -1}}, person || system);
+        for (const char* action : {"reset", "export", "import"}) may(action, json::object(), system);
+        if (person) {
+            // Display comes first and switches it on.
+            const json change = {{"system.backup_passwords", name == "Display"}};
+            CHECK_EQ(settings.wait(Door::change, "set", change).error,
+                     name == "Web" ? "Change this at the radio." : "");
+            // Nor does a page get to read a password, by itself or with Display's buttons.
+            json ask = {{"name", "tunnel.key"}};
+            if (name == "Display") ask["user"] = "ox62-web";
+            CHECK_EQ(settings.wait(Door::change, "secret", ask).error, "Change this at the radio.");
+        }
+    }
+    program.end(SIGTERM);
 }
 
 // Two damaged files: it starts all the same, and says so once Display is there. Display takes messages at its
@@ -276,7 +378,7 @@ void test_who_writes_in_the_log() {
         std::string who;  // of our own services, and none but these. Activity is one of Online's names
     } const tries[] = {
         {Door::change, "contact_add", {{"call", ""}}, "Display Web Digital Morse"},
-        {Door::change, "contact_change", {{"id", id}, {"name", "Anna"}}, "Display Web Digital Morse"},
+        {Door::change, "contact_change", {{"id", id}, {"name", "Anna"}}, "Display Web"},
         {Door::change, "contact_delete", {{"id", 0}}, "Display Web"},
         {Door::change, "contacts_add", {{"contacts", {contact}}, {"only_check", true}}, "Display Web"},
         {Door::change, "heard_write", {{"entries", {contact}}, {"only_check", true}}, "Display Web"},
@@ -286,13 +388,14 @@ void test_who_writes_in_the_log() {
         {Door::change, "send_older", {{"site", "nobody"}}, "Display Web"},
         {Door::change, "export_adif", json::object(), "Display Web"},
         {Door::change, "import_adif", {{"text", ""}}, "Display Web"},
-        {Door::change, "upload_done", {{"id", 0}, {"site", "lotw"}, {"state", "sent"}}, "Activity"},
+        {Door::change, "upload_done", {{"site", "lotw"}, {"contacts", json::array()}}, "Online Activity"},
+        {Door::change, "confirmed", {{"site", "lotw"}, {"contacts", json::array()}}, "Online Activity"},
         {Door::change, "export", json::object(), ""},  // only System
         {Door::change, "import", json::object(), ""},
         {Door::listen, "heard_add", json::array({heard}), "Digital Morse"},
     };
-    for (const std::string name :
-         {"Display", "Web", "Digital", "Morse", "Mcp", "Activity", "Usb", "Sound", "Radio", "Scanner"}) {
+    for (const std::string name : {"Display", "Web", "Digital", "Morse", "Mcp", "Activity", "Online", "Usb",
+                                   "Sound", "Radio", "Scanner"}) {
         Bus theirs(loop);
         Service them(theirs, name);
         them.start();
@@ -303,6 +406,38 @@ void test_who_writes_in_the_log() {
                 (name + " " + t.what).c_str(), __FILE__, __LINE__);
     }
     CHECK_EQ(me.wait(Door::look, "contact", {{"id", id}}).value["name"], json("Anna"));
+
+    // Morse and Digital may go on filling in what they've added themselves, and nobody else's.
+    json anothers = {{"id", id}, {"name", "Otto"}};
+    std::vector<json> theirs_too;
+    for (const std::string name : {"Morse", "Digital"}) {
+        Bus theirs(loop);
+        Service them(theirs, name);
+        them.start();
+        Client client(theirs, "Logbook");
+        CHECK_EQ(client.wait(Door::change, "contact_change", anothers).error, no);
+        json own = contact;
+        own["call"] = name == "Morse" ? "EA0CALL" : "F1CALL";
+        own = client.wait(Door::change, "contact_add", own).value;
+        own["name"] = name;
+        CHECK(client.wait(Door::change, "contact_change", own).ok);
+        CHECK_EQ(me.wait(Door::look, "contact", {{"id", own["id"]}}).value["name"], json(name));
+        theirs_too.push_back(anothers = own);
+
+        // The same station answers again ten seconds after the goodbye. Whoever types is asked for another
+        // minute, as that is what gets typed twice.
+        json next = {{"call", "DL0CALL"}, {"at", 1'750'000'020}, {"freq", "40m"}, {"mode", "ssb"}};
+        CHECK(client.wait(Door::change, "contact_add", next).ok);
+        next["at"] = 1'750'000'030;
+        const Answer second = client.wait(Door::change, "contact_add", next);
+        CHECK(second.ok);
+        next["at"] = 1'750'000'040;
+        CHECK_EQ(me.wait(Door::change, "contact_add", next).error, "That contact is saved already.");
+        const json two = me.wait(Door::look, "contacts", {{"band", "40m"}}).value;
+        CHECK_EQ(two["total"], json(2));
+        for (const auto& one : two["contacts"]) me.wait(Door::change, "contact_delete", {{"id", one["id"]}});
+    }
+    for (const auto& own : theirs_too) me.wait(Door::change, "contact_delete", {{"id", own["id"]}});
 
     // Whoever looks at one contact is told when it's gone.
     json seen = 0;
@@ -434,6 +569,31 @@ void test_rx_only_is_kept_at_once() {
         }
     }
 }
+// That the radio stays shut is kept in a file of its own. When that one can't be written a person hears of
+// it.
+void test_rx_only_that_cannot_be_kept() {
+    const std::string file = paths::data("rx-only");
+    fs::remove(file);
+    Loop loop;
+    Bus bus(loop);
+    Program program;
+    Client settings(bus, "Settings");
+    if (!CHECK(answers(settings, "settings"))) return;
+    Service display(bus, "Display");
+    std::vector<std::string> told;
+    display.change("tell", [&](const json& args, const Caller&) {
+        told.push_back(args.at("text"));
+        return json();
+    });
+    display.start();
+    CHECK(settings.wait(Door::change, "set", {{"transmit.rx_only", false}}).ok);
+    fs::create_symlink("/nowhere/at/all", file);
+    CHECK(settings.wait(Door::change, "set", {{"transmit.rx_only", true}}).ok);
+    CHECK(until(loop, [&] { return !told.empty(); }));
+    if (!told.empty()) CHECK_EQ(told[0], "Your settings aren't being saved. The card may be full.");
+    fs::remove(file);
+    CHECK(settings.wait(Door::change, "set", {{"transmit.rx_only", false}}).ok);
+}
 // Older settings come back after some damage, and when a person goes back to the version before. But a radio
 // that was made safe since then stays that way, and after damage nobody can know, so it's made safe.
 void test_rx_only_outlives_older_settings() {
@@ -507,8 +667,11 @@ int main() {
     fs::copy_file(OX62_LIST, paths::share("settings.json"));
     test_over_dbus();
     fs::remove_all(fs::path(paths::data("settings.db")).parent_path());
+    test_who_may_change();
+    fs::remove_all(fs::path(paths::data("settings.db")).parent_path());
     test_killed_while_writing();
     test_rx_only_is_kept_at_once();
+    test_rx_only_that_cannot_be_kept();
     test_rx_only_outlives_older_settings();
     test_until_switched_off();
     test_damage_is_told();

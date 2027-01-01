@@ -20,18 +20,16 @@ OOMScoreAdjust=-800
 # A message that stutters is heard on the air, so this goes before decoding.
 LimitRTPRIO=20
 CPUWeight=500
-# So that System can put the recordings and messages in a backup, and the web page can show them.
-UMask=0027
 
-NoNewPrivileges=yes
-ProtectSystem=strict
-ProtectHome=yes
-PrivateTmp=yes
-PrivateDevices=yes
+# No network, and nobody to ask for a name on the internet either.
 PrivateNetwork=yes
 RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/run/systemd/resolve
+PrivateDevices=yes
 MemoryDenyWriteExecute=yes
-ReadWritePaths=/data/ox62/recordings /data/ox62/messages /run/ox62
+# /run/ox62 is for knowing that the start-up sound has been played.
+ReadWritePaths=/data/ox62/recordings /data/ox62/messages /data/ox62/watch /run/ox62
+NoExecPaths=/run/ox62
 
 [Install]
 WantedBy=multi-user.target

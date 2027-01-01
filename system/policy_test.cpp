@@ -1,10 +1,13 @@
 // Every user tries every door of every service, the ways around the doors too. What should come out is read
-// from the tables in docs/services.md, so this fails when that page and the rules don't say the same.
+// from the tables in docs/services.md, so this fails when that page and the rules don't say the same, and
+// when a service is added without deciding who may ask it.
 #include <grp.h>
 #include <pwd.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <array>
+#include <cstring>
 #include <fstream>
 #include <map>
 #include <set>
@@ -19,12 +22,20 @@ namespace {
 const std::vector<std::string> interfaces = {"org.ox62.Look1", "org.ox62.Listen1", "org.ox62.Change1",
                                              "org.ox62.Send1"};
 // Programs that aren't OX62's own, and that only System may talk to.
-const std::vector<std::string> others = {"org.freedesktop.NetworkManager", "fi.w1.wpa_supplicant1",
-                                         "org.bluez", "de.pengutronix.rauc", "org.freedesktop.systemd1"};
+const std::vector<std::string> others = {
+    "org.freedesktop.NetworkManager", "fi.w1.wpa_supplicant1",   "org.bluez", "de.pengutronix.rauc",
+    "org.freedesktop.systemd1",       "org.freedesktop.resolve1"};
+
+// The table says who may look and listen in one column. These two never ask for anything on Listen, so they
+// may not.
+const std::set<std::string> only_look = {"ox62-settings", "ox62-stations"};
+
+// The person, in the Terminal and over SSH: no service, but on D-Bus all the same.
+const std::string person = "ox62";
 
 struct Table {
-    std::map<std::string, std::vector<std::string>> names_of;  // by user
-    std::set<std::string> may_send;                            // users
+    std::map<std::string, std::vector<std::string>> names_of;        // by user
+    std::map<std::string, std::array<std::set<std::string>, 4>> in;  // by service: who gets in at each door
 };
 
 // The cells of one line of a table, without the spaces and quotes around them.
@@ -38,38 +49,65 @@ std::vector<std::string> cells(const std::string& line, char between = '|') {
     return out;
 }
 
+// "Display, Web" as Linux users. Nobody is empty, and everyone can be "everyone but Mcp".
+std::set<std::string> users_in(const std::string& cell, const std::set<std::string>& everyone) {
+    if (cell == "nobody") return {};
+    std::set<std::string> out;
+    const bool all = cell.starts_with("everyone");
+    if (all) out = everyone;
+    if (cell == "everyone") return out;
+    for (const auto& name : cells(all ? cell.substr(std::strlen("everyone but")) : cell, ',')) {
+        std::string user = name == "System" ? "root" : "ox62-" + name;
+        for (char& c : user) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        if (!everyone.contains(user)) {
+            std::fprintf(stderr, "\"%s\" is no user of a service\n", name.c_str());
+            ++check_failures;
+        }
+        if (all)
+            out.erase(user);
+        else
+            out.insert(user);
+    }
+    return out;
+}
+
 Table read_table(const char* path) {
     std::ifstream in(path);
     Table t;
-    std::string senders;
-    std::map<std::string, std::string> user_of;  // by name on D-Bus
+    std::vector<std::vector<std::string>> asked;  // the rows of "Who may ask whom"
+    bool here = false;
     for (std::string line; std::getline(in, line);) {
         const auto cell = cells(line);
+        if (here && cell.size() < 5) here = false;
+        if (here && !cell[1].starts_with("---")) asked.push_back(cell);
         if (cell.size() < 5) continue;
+        if (cell[1] == "Service" && cell[3] == "Change") here = true;
         if (cell[1].starts_with("ox62-"))
-            for (const auto& name : cells(cell[2], ',')) {
-                t.names_of[cell[3]].push_back(name);
-                user_of[name] = cell[3];
-            }
-        else if (senders.empty() && cell[1] == "Send")
-            senders = cell[4];
+            for (const auto& name : cells(cell[2], ',')) t.names_of[cell[3]].push_back(name);
     }
-    const std::map<std::string, std::string> spoken = {{"Web server", "Web"},
-                                                       {"USB cable", "Usb"},
-                                                       {"Digital modes", "Digital"},
-                                                       {"Antenna check", "Antenna"},
-                                                       {"Display", "Display"},
-                                                       {"Morse", "Morse"},
-                                                       {"Sound", "Sound"}};
-    for (const auto& name : cells(senders, ',')) t.may_send.insert(user_of.at(spoken.at(name)));
+    std::set<std::string> everyone{person}, known;
+    for (const auto& [user, names] : t.names_of) {
+        everyone.insert(user);
+        known.insert(names.begin(), names.end());
+    }
+    for (const auto& cell : asked) {
+        const auto look = users_in(cell[2], everyone);
+        auto listen = look;
+        std::erase_if(listen, [](const std::string& user) { return only_look.contains(user); });
+        t.in[cell[1]] = {look, listen, users_in(cell[3], everyone), users_in(cell[4], everyone)};
+        CHECK_EQ(cell[1] + (known.erase(cell[1]) ? "" : " is asked, but it's no service"), cell[1]);
+    }
+    for (const auto& name : known) {
+        std::fprintf(stderr, "Who may ask %s isn't decided: docs/services.md, \"Who may ask whom\"\n",
+                     name.c_str());
+        ++check_failures;
+    }
     return t;
 }
 
-bool may(const Table& t, const std::string& user, size_t door) {
-    if (!t.names_of.contains(user)) return false;  // not one of OX62's own
-    if (door <= 1) return true;
-    if (door == 2) return user != "ox62-mcp";
-    return t.may_send.contains(user);
+bool may(const Table& t, const std::string& user, const std::string& name, size_t door) {
+    const auto it = t.in.find(name);
+    return it != t.in.end() && it->second[door].contains(user);
 }
 
 void become(const std::string& user) {
@@ -169,7 +207,7 @@ void try_everything(const Table& t, const std::string& user) {
                 for (size_t door = 0; door < 4; ++door) {
                     const bool got =
                         gets_through(bus, to, path, interfaces[door].c_str(), door ? "Do" : "Get");
-                    if (got != may(t, user, door)) {
+                    if (got != may(t, user, name, door)) {
                         ++check_failures;
                         std::fprintf(stderr, "%s: %s of %s as %s\n", user.c_str(), interfaces[door].c_str(),
                                      name.c_str(), got ? "let through" : "refused");
@@ -190,11 +228,14 @@ void try_everything(const Table& t, const std::string& user) {
         }
     }
     // PipeWire isn't one of ours and does ask BlueZ, so what those programs allow by themselves is left as it
-    // is.
-    if (t.names_of.contains(user))
-        for (const auto& to : others)
+    // is. NetworkManager and systemd tell the person how things are, and only let root change them, and in the
+    // Terminal there is a network, so names too.
+    if (t.names_of.contains(user) || user == person)
+        for (const auto& to : others) {
+            const bool for_the_person = to.starts_with("org.freedesktop.");
             CHECK_EQ(say(to + (gets_through(bus, to, "/", "org.ox62.Look1", "Get") ? " yes" : " no")),
-                     say(to + (user == "root" ? " yes" : " no")));
+                     say(to + (user == "root" || (user == person && for_the_person) ? " yes" : " no")));
+        }
     sd_bus_error e = SD_BUS_ERROR_NULL;
     const bool listens_in =
         sd_bus_call_method(bus.raw(), "org.freedesktop.DBus", "/org/freedesktop/DBus",
@@ -203,10 +244,10 @@ void try_everything(const Table& t, const std::string& user) {
     sd_bus_error_free(&e);
 }
 
-// How often listener hears "try" from Settings while fn runs as sender. fn is given D-Bus's own name for the
+// How often listener hears "try" from a service while fn runs as sender. fn is given D-Bus's own name for the
 // listener.
 int hears(const std::string& listener, const std::string& sender,
-          const std::function<void(Bus&, const char* listener)>& fn) {
+          const std::function<void(Bus&, const char* listener)>& fn, const std::string& from = "Settings") {
     int fd[2];
     if (pipe(fd)) std::abort();
     const pid_t child = fork();
@@ -215,8 +256,8 @@ int hears(const std::string& listener, const std::string& sender,
         Loop loop;
         Bus bus(loop);
         int seen = 0;
-        Client settings(bus, "Settings");
-        settings.follow("try", [&](const json&) { ++seen; });
+        Client service(bus, from);
+        service.follow("try", [&](const json&) { ++seen; });
         const char* me = nullptr;
         sd_bus_get_unique_name(bus.raw(), &me);
         loop.after(Millis(50), [&] { [[maybe_unused]] auto n = write(fd[1], me, std::strlen(me) + 1); });
@@ -224,8 +265,10 @@ int hears(const std::string& listener, const std::string& sender,
         loop.run();
         _exit(seen);
     }
+    close(fd[1]);
     char name[64] = "";
     [[maybe_unused]] auto n = read(fd[0], name, sizeof name);
+    close(fd[0]);
     as(sender, [&] {
         Loop loop;
         Bus bus(loop);
@@ -237,8 +280,9 @@ int hears(const std::string& listener, const std::string& sender,
     return WEXITSTATUS(status);
 }
 
-void change_settings(Bus& bus, const char*) {
-    Client(bus, "Settings").wait(Door::listen, "say");
+// Has a service tell everyone something.
+std::function<void(Bus&, const char*)> say(const std::string& service) {
+    return [service](Bus& bus, const char*) { Client(bus, service).wait(Door::listen, "say"); };
 }
 
 void pretend_to_everyone(Bus& bus, const char*) {
@@ -269,8 +313,10 @@ bool reaches_root(const std::string& sender) {
         loop.run();
         _exit(seen);
     }
+    close(fd[1]);
     char name[64] = "";
     [[maybe_unused]] auto n = read(fd[0], name, sizeof name);
+    close(fd[0]);
     as(sender, [&] {
         Loop loop;
         Bus bus(loop);
@@ -286,9 +332,16 @@ bool reaches_root(const std::string& sender) {
 
 int main(int, char** argv) {
     const Table t = read_table(argv[1]);
-    CHECK_EQ(t.names_of.size(), 14u);
-    CHECK_EQ(t.may_send.size(), 7u);
-    CHECK(!t.may_send.contains("ox62-mcp"));
+    CHECK(t.names_of.size() >= 14);
+    // Whatever the table says some day: never these.
+    for (const auto& [name, doors] : t.in)
+        for (const std::string never : {"ox62-mcp", person.c_str()})
+            CHECK_EQ(name + (doors[2].contains(never) || doors[3].contains(never) ? " lets in " + never : ""),
+                     name);
+    for (const auto& [name, doors] : t.in)
+        for (const std::string never :
+             {"root", "ox62-settings", "ox62-stations", "ox62-scanner", "ox62-online"})
+            CHECK_EQ(name + (doors[3].contains(never) ? " sends for " + never : ""), name);
 
     std::vector<pid_t> running;
     for (const auto& [user, names] : t.names_of)
@@ -303,20 +356,30 @@ int main(int, char** argv) {
             loop.run();
         }));
 
-    std::vector<std::string> users = {"nobody", "pipewire"};
+    std::vector<std::string> users = {"nobody", "pipewire", person};
     for (const auto& [user, names] : t.names_of) users.push_back(user);
     for (const auto& user : users) check_failures += as(user, [&] { try_everything(t, user); });
 
-    CHECK_EQ(hears("ox62-radio", "ox62-mcp", change_settings),
-             2);  // the value it begins with, and the change
-    CHECK_EQ(hears("root", "ox62-mcp", change_settings), 2);
-    CHECK_EQ(hears("nobody", "ox62-mcp", change_settings), 0);
-    for (const char* sender : {"ox62-mcp", "nobody"}) {
+    // Two: the value it begins with, and the change.
+    CHECK_EQ(hears("ox62-radio", "ox62-mcp", say("Settings")), 2);
+    CHECK_EQ(hears("root", "ox62-mcp", say("Settings")), 2);
+    CHECK_EQ(hears(person, "ox62-mcp", say("Settings")), 2);
+    CHECK_EQ(hears("nobody", "ox62-mcp", say("Settings")), 0);
+    // Whoever may not ask these two hears nothing from them either. MCP may ask System, and then hears the
+    // answer, but isn't told what System tells everybody, which has your networks in it.
+    for (const std::string closed : {"System", "Web"}) {
+        for (const std::string user : {"ox62-mcp", "ox62-stations", "ox62-online"})
+            CHECK_EQ(hears(user, "ox62-display", say(closed), closed), may(t, user, closed, 0) ? 1 : 0);
+        CHECK_EQ(hears("ox62-display", "ox62-radio", say(closed), closed), 2);
+    }
+    for (const char* user : {"root", "ox62-web"}) CHECK_EQ(hears(user, "ox62-display", say("Mcp"), "Mcp"), 2);
+    for (const char* sender : {"ox62-mcp", "ox62", "nobody"}) {
         CHECK_EQ(hears("ox62-radio", sender, pretend_to_everyone), 1);
         CHECK_EQ(hears("ox62-radio", sender, pretend_to_one), 1);
     }
     CHECK(reaches_root("root"));
     CHECK(!reaches_root("ox62-mcp"));
+    CHECK(!reaches_root(person));
 
     for (const pid_t p : running) kill(p, SIGTERM);
     for (const pid_t p : running) waitpid(p, nullptr, 0);

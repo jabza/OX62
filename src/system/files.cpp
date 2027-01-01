@@ -1,6 +1,7 @@
 #include "files.hpp"
 
 #include <fcntl.h>
+#include <pwd.h>
 #include <sys/random.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -10,6 +11,8 @@
 #include <fstream>
 #include <sstream>
 #include <system_error>
+
+#include "common/log.hpp"
 
 namespace ox::system {
 std::string place(const std::string& path) {
@@ -29,31 +32,33 @@ std::string read_line(const std::string& path) {
     return text.substr(0, text.find('\n'));
 }
 
-void write_file(const std::string& path, const std::string& text, unsigned mode) {
+void write_file(const std::string& path, const std::string& text, unsigned mode, const char* owner) {
     const auto fail = [&](const std::string& what) {
         throw std::system_error(errno, std::generic_category(), what);
     };
-    const std::string part = path + ".part";
-    const int fd = open(part.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, mode);
-    if (fd < 0) fail(part);
-    const bool written = fchmod(fd, mode) == 0 &&
-                         write(fd, text.data(), text.size()) == static_cast<ssize_t>(text.size()) &&
-                         fsync(fd) == 0;
+    // Some of these folders belong to a service. System is root, so a link that such a service had put in the
+    // way would let it write to any file there is.
+    const std::filesystem::path to(path);
+    const std::string name = to.filename(), part = name + ".part";
+    const int folder = open(to.parent_path().c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (folder < 0) fail(to.parent_path());
+    unlinkat(folder, part.c_str(), 0);
+    const int fd =
+        openat(folder, part.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, S_IRUSR | S_IWUSR);
+    bool ok = fd >= 0 && write(fd, text.data(), text.size()) == static_cast<ssize_t>(text.size());
+    if (const passwd* p = ok && owner ? getpwnam(owner) : nullptr)
+        if (fchown(fd, p->pw_uid, gid_t(-1))) log_warning(path + " couldn't be given to " + owner);
+    ok = ok && fchmod(fd, mode) == 0 && fsync(fd) == 0 &&
+         renameat(folder, part.c_str(), folder, name.c_str()) == 0;
     const int error = errno;
-    close(fd);
-    errno = error;
-    if (!written || std::rename(part.c_str(), path.c_str())) {
-        const int why = errno;
-        unlink(part.c_str());
-        errno = why;
-        fail(path);
-    }
-    const int folder =
-        open(std::filesystem::path(path).parent_path().c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
-    if (folder >= 0) {
+    if (fd >= 0) close(fd);
+    if (ok)
         fsync(folder);
-        close(folder);
-    }
+    else
+        unlinkat(folder, part.c_str(), 0);
+    close(folder);
+    errno = error;
+    if (!ok) fail(path);
 }
 
 bool tell_kernel(const std::string& path, const std::string& text) {

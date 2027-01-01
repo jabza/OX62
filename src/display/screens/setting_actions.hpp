@@ -31,4 +31,6 @@ struct Question {
     int hold_ms = 0;        // so long the deed's button has to be held
 };
 void ask_first(Display& display, const Question& question, std::function<void(const Press&)> then);
+// The question that stands with the setting: its "ask".
+void ask_about(Display& display, const Setting& setting, std::function<void(const Press&)> then);
 }  // namespace ox

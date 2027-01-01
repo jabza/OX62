@@ -38,16 +38,19 @@ public:
     json now() const;  // null, or {n, state, left_s}
 
 private:
-    enum class Step { nothing, before, asked, sending, ending, waiting };
+    // ending: we told Radio to stop. over: Radio ended it, and we ask why.
+    enum class Step { nothing, before, asked, sending, ending, over, waiting };
     void ask();
     void answered(int turn, const Answer& a);
     void play();
     void hold();
     void sent();
-    void ask_if_whole();
+    void radio_ended_it();
     void wait();
     void finish();
     void give_up(const std::string& sentence);
+    bool from_a_page() const;
+    bool still_theirs(const json& state) const;
     bool may_go_on(const json& state) const;
 
     Service& service_;

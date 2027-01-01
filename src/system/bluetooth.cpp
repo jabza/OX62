@@ -130,6 +130,10 @@ std::string Bluetooth::device(const std::string& id) const {
     throw Refused("That device isn't there any more.");
 }
 
+bool Bluetooth::is_keyboard(const std::string& id) const {
+    return kind_of(mirror_.at(device(id), bluez_device)) == "keyboard";
+}
+
 json Bluetooth::status() const {
     json known = json::array(), found = json::array(), adapters = json::array();
     std::string connected;

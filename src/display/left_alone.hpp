@@ -36,6 +36,9 @@ public:
     // On to now. busy: something is going on that has to be seen, so it ends, and time begins again after it.
     // True when the picture has to be made again.
     bool tick(const Wishes& wishes, bool busy);
+    // At once, and until somebody is at the radio or something goes wrong.
+    void darken() { darkened_ = true; }
+    bool darkened() const { return darkened_; }
     Shows shows() const { return shows_; }
     int light() const { return light_; }  // what the lamps should give now
     void paint_rain(const Place& place) { rain_.draw(place); }
@@ -50,12 +53,12 @@ public:
 
 private:
     // The web page doesn't know that the screen is dimmed, and sees what it presses.
-    bool asleep(bool at_radio) const { return shows_ != Shows::screen || (dimmed_ && at_radio); }
+    bool asleep(bool at_radio) const { return darkened_ || shows_ != Shows::screen || (dimmed_ && at_radio); }
     void show_the_screen();
 
     Shows shows_ = Shows::screen;
     int light_ = -1;
-    bool dimmed_ = false;
+    bool dimmed_ = false, darkened_ = false, was_busy_ = false;
     uint32_t touched_;
     RestOfTouch waker_;
     FullRain rain_;

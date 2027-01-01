@@ -34,7 +34,7 @@ done
 [ ${#builds[@]} -gt 0 ] || builds=("$here/../build")
 
 dir=$(mktemp -d "${TMPDIR:-/tmp}/ox62.XXXXXX") || exit 1
-mkdir -p "$dir"/{pipes,sound,config} "$dir"/root/{data,run,usr/share}/ox62
+mkdir -p "$dir"/{pipes,sound,config} "$dir"/root/{data,run,usr/share}/ox62 "$dir"/root/run/ox62/web
 [ -n "$logs" ] && keep_logs=1 || { logs=$dir/logs && keep_logs=; }
 mkdir -p "$logs" && logs=$(cd "$logs" && pwd)
 rm -f "$logs"/*.log "$logs"/*crashed

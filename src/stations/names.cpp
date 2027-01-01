@@ -11,8 +11,8 @@
 namespace ox::stations {
 namespace {
 // In the order in which they count.
-constexpr std::array kind_order{"memory",   "local",    "volmet", "broadcast", "special", "utility",
-                                "aircraft", "activity", "birdie", "digital",   "calling", "band"};
+constexpr std::array kind_order{"memory",   "local",  "volmet", "broadcast", "special", "utility", "aircraft",
+                                "activity", "birdie", "cb",     "digital",   "calling", "band"};
 
 size_t rank(const std::string& kind) {
     return static_cast<size_t>(std::find(kind_order.begin(), kind_order.end(), kind) - kind_order.begin());
@@ -129,8 +129,11 @@ std::optional<Name> known_at(int64_t hz, const Sources& s, const Kinds& kinds) {
     if (wants("activity"))
         if (const Spot* x = spot_at(hz, s)) return Name{x->call, "activity", x->place, x->mode, x->hz};
     if (wants("birdie"))
-        for (int64_t b : s.birdies)
-            if (std::abs(b - hz) <= 150) return Name{"Birdie", "birdie", "", "", b};
+        for (const Birdie& b : s.birdies)
+            if (std::abs(b.hz - hz) <= 150) return Name{"Birdie", "birdie", "", "", b.hz};
+    if (wants("cb"))
+        if (const CbChannel* c = cb_channel_at(*s.cb, hz))
+            return Name{"CB " + std::to_string(c->n), "cb", c->used_for, c->mode, c->hz};
     if (const Mark* m = mark_at(hz, s, kinds))
         return Name{m->name, m->kind == "digital" ? "digital" : "calling", "", mark_mode(*m, s.region),
                     m->hz};
@@ -149,7 +152,8 @@ std::vector<int64_t> listed_between(int64_t from, int64_t to, const Sources& s) 
     for (const auto& f : s.timetable.families())
         for (int64_t hz : f.hz) add(hz);
     for (const auto& x : s.spots) add(x.hz);
-    for (int64_t hz : s.birdies) add(hz);
+    for (const Birdie& b : s.birdies) add(b.hz);
+    for (const CbChannel& c : s.cb->channels) add(c.hz);
     for (const auto& m : s.timetable.marks()) add(m.hz);
     std::sort(all.begin(), all.end());
     all.erase(std::unique(all.begin(), all.end()), all.end());

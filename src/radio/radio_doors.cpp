@@ -4,9 +4,11 @@
 #include <array>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 
 #include "common/log.hpp"
-#include "common/mcp.hpp"
+#include "common/paths.hpp"
+#include "common/who.hpp"
 #include "radio.hpp"
 
 namespace ox {
@@ -44,14 +46,6 @@ Millis control_time(const json& args) {
     return Millis(std::clamp(args.value("hold_ms", 900), 100, 3000));
 }
 }  // namespace
-
-// D-Bus decides who gets through a door. Behind Listen everybody does, so what is for one service alone is
-// looked at here. Anything that isn't one of ours is a person trying things on a computer; `ox62` is who logs
-// in on the radio.
-void Radio::only_from(const char* user, const Caller& caller) {
-    if (caller.user != user && (caller.user.empty() || caller.user.starts_with("ox62")))
-        throw Refused("That isn't for this program.");
-}
 
 // ---- Who moves the dial
 
@@ -174,13 +168,24 @@ void Radio::borrow(const json& args, const Caller& caller) {
     lost_.erase(caller.name);
     b.caller_gone = service_.when_gone(caller, [this, name = caller.name] {
         if (!borrow_ || borrow_->caller.name != name) return;
-        practice_lock_ = practice_lock_ || (borrow_->receive_only && !borrow_->ends_on_touch);
+        practice_lock_ = key_is_a_tone();
         end_borrow(false, false);
         apply();
     });
     borrow_ = std::move(b);
     tuning_.lend(vfo);
     apply();
+}
+
+// Practice has the radio, or ended without a person. Should Radio crash now, the next one has to know.
+void Radio::mark_practice() {
+    if (key_is_a_tone() == practice_marked_) return;
+    practice_marked_ = key_is_a_tone();
+    std::error_code e;
+    if (practice_marked_)
+        std::ofstream(paths::run("practice"));
+    else
+        std::filesystem::remove(paths::run("practice"), e);
 }
 
 void Radio::end_borrow(bool stay, bool by_itself) {
@@ -198,7 +203,9 @@ void Radio::end_borrow(bool stay, bool by_itself) {
 void Radio::receive(const json& args, const Caller& caller) {
     if (mover(caller) != Tuning::Who::borrower) throw Refused("Borrow the radio first.");
     for (const auto& [name, value] : args.items()) {
-        if (std::find(receiving.begin(), receiving.end(), name) == receiving.end())
+        // How fast the key keys is about sending too, unless it only makes a tone.
+        const bool key_speed = name == "morse.wpm" && borrow_->receive_only;
+        if (!key_speed && std::find(receiving.begin(), receiving.end(), name) == receiving.end())
             throw Refused("Whoever borrows the radio can only change how it receives.");
         if (!could_be(value, options_.values.value(name, json())))
             throw Refused(name + " can't be set to that.");
@@ -238,6 +245,10 @@ void Radio::firmware_mode(bool on, const Caller& caller) {
     if (on == updating_) return;
     if (on) {
         if (chip_keyed_since_) throw Refused("Wait until the radio has finished sending.");
+        // The chip starts anew after that, with its bands open.
+        if (tuning_.on_wr12(tuning_.hz()))
+            throw Refused("Tune below 55 MHz first, so that the WR12 lets go of the antenna.");
+        if (const char* why = why_not_wr12()) throw Refused(why);
         sending_.stop("The radio's firmware is being updated.");
         updating_ = true;
         link_.stop();
@@ -250,7 +261,7 @@ void Radio::firmware_mode(bool on, const Caller& caller) {
             // It crashed, perhaps in the middle of writing. The link waits until the chip's line is free. And
             // without its firmware the chip only waits for it, which a reset could end.
             log_warning("System stopped while it had the radio chip");
-            link_.may_reset(false);
+            updater_died_ = true;
             take_the_chip_back();
         });
         tell("chip", chip_state(), told_chip_);
@@ -319,6 +330,7 @@ void Radio::offer_borrowing() {
         const bool stay = a.value("stay", false);
         if (lost_.erase(c.name)) return nullptr;  // somebody was quicker
         if (!borrow_ || borrow_->caller.name != c.name) throw Refused("You haven't borrowed the radio.");
+        if (a.value("alone", false)) practice_lock_ = key_is_a_tone();
         end_borrow(stay, true);
         apply();
         return nullptr;
@@ -328,17 +340,17 @@ void Radio::offer_borrowing() {
         return nullptr;
     });
     service_.listen("take_control", [this](const json& a, const Caller& c) -> json {
-        only_from("ox62-web", c);
+        only_from({"ox62-web"}, c);
         take_control(a, c);
         return nullptr;
     });
     service_.listen("hold_control", [this](const json& a, const Caller& c) -> json {
-        only_from("ox62-web", c);
+        only_from({"ox62-web"}, c);
         hold_control(a, c);
         return nullptr;
     });
     service_.listen("touched", [this](const json&, const Caller& c) -> json {
-        only_from("ox62-display", c);
+        only_from({"ox62-display"}, c);
         touched(true);
         return nullptr;
     });
@@ -378,12 +390,19 @@ void Radio::offer_the_rest() {
         return nullptr;
     });
     service_.listen("speaker", [this](const json& a, const Caller& c) -> json {
-        only_from("ox62-sound", c);
+        only_from({"ox62-sound"}, c);
         speaker(a.at("plays").get<std::string>(), c);
         return nullptr;
     });
+    // Whoever says this has looked at the antenna line, so it has to be somebody at the radio.
+    service_.change("wr12", [this](const json& a, const Caller& c) -> json {
+        only_from({"ox62-display"}, c);
+        if (from_web(a, c)) throw Refused("Answer this at the radio.");
+        answer_wr12(a.at("on").get<bool>());
+        return nullptr;
+    });
     service_.change("firmware_mode", [this](const json& a, const Caller& c) -> json {
-        only_from("root", c);
+        only_from({"root"}, c);
         firmware_mode(a.at("on").get<bool>(), c);
         return nullptr;
     });

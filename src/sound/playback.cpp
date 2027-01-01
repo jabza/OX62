@@ -6,6 +6,7 @@
 
 #include "common/paths.hpp"
 #include "recordings.hpp"
+#include "watch_recorder.hpp"
 
 namespace ox {
 namespace {
@@ -30,8 +31,16 @@ void Playback::play(int rate, Player::Fill fill, Now now) {
 }
 
 void Playback::file(const std::string& file, double from_s) {
-    auto wav = std::make_shared<WavReader>(Recordings::open(file));
-    Now now{{{"file", file}}, std::clamp(from_s, 0.0, wav->seconds()), wav->seconds(), {}, {}};
+    play_from(Recordings::open(file), {{"file", file}}, from_s);
+}
+
+void Playback::watch(const std::string& watch, const std::string& file, double from_s) {
+    play_from(WatchRecorder::open(watch, file), {{"watch", watch}, {"file", file}}, from_s);
+}
+
+void Playback::play_from(WavReader open, json what, double from_s) {
+    auto wav = std::make_shared<WavReader>(std::move(open));
+    Now now{std::move(what), std::clamp(from_s, 0.0, wav->seconds()), wav->seconds(), {}, {}};
     wav->go_to(now.from_s);
     play(wav->rate(), [wav](std::span<float> room) { return wav->read(room); }, std::move(now));
 }

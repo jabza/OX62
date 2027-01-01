@@ -67,6 +67,9 @@ void Sources::gather() {
         all.add(m.kind == "digital" ? "digital" : "calling", m.name, m.name, "",
                 always(m.hz, mark_mode(m, region), true));
     }
+    for (const CbChannel& c : cb->channels)
+        all.add("cb", std::to_string(c.n), "CB " + std::to_string(c.n), c.used_for,
+                always(c.hz, c.mode, true));
     for (const Spot& s : spots) all.add("activity", s.call, s.call, s.place, always(s.hz, s.mode, false));
     for (Entry& e : others)
         std::sort(e.times.begin(), e.times.end(), [](const Time& a, const Time& b) { return a.hz < b.hz; });

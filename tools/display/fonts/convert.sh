@@ -23,8 +23,8 @@ smooth xiegu_bold Ubuntu-Bold.ttf $words 12 15 20
 smooth xiegu_mono UbuntuMono-Bold.ttf $words 22
 smooth xiegu_mono UbuntuMono-Bold.ttf $digits 20 36
 smooth xiegu_freq Michroma-Regular.ttf $digits 21 28
-# The six small icons: music, keyboard, Wi-Fi, Bluetooth, GPS and MCP. Then the bolt in the battery.
-smooth symbols FontAwesome5-Solid+Brands+Regular.woff 0xf001,0xf11c,0xf1eb,0xf293,0xf544,0xf7c0 22
+# The small icons: music, keyboard, the plug of a cable, Wi-Fi, Bluetooth, MCP and GPS. Then the bolt in the battery.
+smooth symbols FontAwesome5-Solid+Brands+Regular.woff 0xf001,0xf11c,0xf1e6,0xf1eb,0xf293,0xf544,0xf7c0 22
 smooth symbols FontAwesome5-Solid+Brands+Regular.woff 0xf0e7 16
 
 dots() { # SIZE FILE LETTERS [OPTION]...

@@ -40,7 +40,7 @@ def sh(*command, ok=True):
     return result.stdout.strip()
 
 
-# The other end of the cable
+# The other end of the cable ------------------------------------------------------------------------------------------
 
 def give_addresses(address):
     """As small as a DHCP server can be."""
@@ -85,7 +85,7 @@ class Answer(http.server.BaseHTTPRequestHandler):
         pass
 
 
-# The radio
+# The radio ------------------------------------------------------------------------------------------------------------
 
 class Radio:
     def __init__(self, folder):
@@ -248,7 +248,7 @@ def opens(who, address, port):
     return not subprocess.run(["ip", "netns", "exec", who, sys.executable, "-c", try_it], stderr=subprocess.DEVNULL).returncode
 
 
-# What has to be true
+# What has to be true --------------------------------------------------------------------------------------------------
 
 def only_wifi(r):
     r.join_wifi()
@@ -308,17 +308,23 @@ def a_computer_without_internet(r):
 
 
 def a_computer_that_gives_no_address(r):
-    # NetworkManager only takes an address itself once it has something else to show, which is the one of IPv6.
+    # NetworkManager gives up when both IPv4 and IPv6 find nobody. System sets IPv6 to what needs nobody.
     if not os.path.exists("/proc/sys/net/ipv6"):
         return "NOT TRIED, this computer's Linux has no IPv6, and the radio's does"
     r.missed.clear()
     r.plug("cable3", "bare")
-    took = r.until(lambda: r.address("cable3").startswith("169.254."), 90)
-    joined = r.until(lambda: r.device("cable3", "State") == "100", 90)
+    took = r.until(lambda: r.address("cable3").startswith("169.254."))
+    connection = r.nmcli("-g", "GENERAL.CONNECTION", "device", "show", "cable3")
+    r.nmcli("connection", "modify", connection, "ipv6.method", "link-local")
+    r.nmcli("device", "reapply", "cable3")
+    r.until(lambda: r.device("cable3", "State") == "100")
+    address = r.address("cable3")
+    time.sleep(60)  # by then it has given up asking for an address
+    assert r.device("cable3", "State") == "100" and r.address("cable3") == address
     assert opens("bare", r.address("cable3"), 8000), "the computer can't open the radio's page"
-    assert r.way() == "wifi0" and not r.missed
+    assert r.way() == "wifi0" and not r.missed, f"by {r.way()}, away {len(r.missed)} times"
     r.unplug("cable3")
-    return f"the radio takes an address itself after {took:.0f} s (joined after {took + joined:.0f} s), and the computer reaches it"
+    return f"the radio takes an address itself after {took:.0f} s, keeps it, and the computer reaches it"
 
 
 def the_router_loses_its_line(r):

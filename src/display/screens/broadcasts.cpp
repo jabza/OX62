@@ -97,7 +97,7 @@ public:
             begin();
         else
             kept_.emplace(
-                d.services, "Settings", "kept", [this] { changed(); }, json{{"name", "broadcasts"}});
+                d.services, "Settings", "kept", [this] { changed(); }, json{{"name", "display.broadcasts"}});
     }
     ~Broadcasts() override {
         session.search = {};
@@ -259,7 +259,7 @@ private:
     void keep() {
         if (!session.known) return;  // it would forget what it doesn't know yet
         change("Settings", "keep",
-               {{"name", "broadcasts"},
+               {{"name", "display.broadcasts"},
                 {"value",
                  {{"list", session.list},
                   {"local_part", session.local_part},

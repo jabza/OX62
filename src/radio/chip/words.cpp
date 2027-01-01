@@ -51,7 +51,8 @@ Words to_words(const Settings& s) {
         w[at + 4] = mode_code(s.vfo[i].mode);
         w[at + 5] = field(s.agc, 0, 2, 0, 8);
     }
-    w[12] = (s.atu ? bit_atu : 0) | (s.linux_on_speaker ? bit_linux_on_speaker : 0);
+    w[12] = (s.atu ? bit_atu : 0) | (s.linux_on_speaker ? bit_linux_on_speaker : 0) |
+            (s.mirrored ? bit_mirrored : 0);
     w[13] = s.vfo_in_use == 1;
     w[14] = field(s.volume, 0, 100, 0, 8);
     w[15] = field(s.rf_gain, 0, 100, 0, 8) | field(s.watts * 10, 0, 80, 8, 8);

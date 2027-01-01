@@ -111,7 +111,8 @@ public:
           words_(root, {0, 104, 800, 320}, draw_words) {}
 
     ~MessagePage() override {
-        if (recording()) display.services.change("Sound", "message_record_stop", {{"keep", false}});
+        if (recording() || starts_recording())
+            display.services.change("Sound", "message_record_stop", {{"keep", false}});
         if (playing()) display.services.listen("Sound", "play_stop");  // you'd hear it and not the receiver
     }
 
@@ -196,6 +197,10 @@ private:
 
     const json& now() const { return display.known.sound["message"]; }
     bool recording() const { return field(now(), "state", "") == "recording" && field(now(), "n", 0) == n_; }
+    // The microphone was asked for and isn't there yet.
+    bool starts_recording() const {
+        return field(now(), "state", "") == "starting" && field(now(), "n", 0) == n_;
+    }
     bool playing() const { return field(display.known.sound["playing"], "message", 0) == n_; }
 
     void wish(json what) {

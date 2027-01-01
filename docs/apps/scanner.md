@@ -157,6 +157,9 @@ Take the engine from OpenX6X00 `src/scan.c` with its test, and these numbers:
 | All ignored | "You ignore them all. Choose one, then press Use again." It stops | status left, `warn` |
 | Start while transmitting | "Wait until the radio has finished sending." | message |
 | No readings for 3 s | "Stopped: the radio chip isn't answering." | status left, `err` |
+| Watch or the search for birdies has the radio | "Watch is running. Stop it first." or "The search for birdies is running. Stop it first." | message |
+| Another app has it | "Something else is using the radio." | message |
+| Somebody else took it meanwhile | "Somebody took the radio back." | status left, `warn` |
 | The Scanner service restarted | "Scanner stopped and has restarted." | message |
 
 There are no pop-ups that ask anything.
@@ -171,29 +174,7 @@ Frequency, mode, filter and the speaker, from the Radio service, with sending bl
 
 ## Data and actions
 
-**Scanner service**
-
-| Field | Type | Unit, values |
-|---|---|---|
-| `list` | text | `memories`, `this_band`, `airband`, `hf_aircraft` |
-| `list_name` | text | ready to show: "20m voice" |
-| `from_hz`, `to_hz`, `step_hz` | whole number | Hz; 0 where there's no one range |
-| `total`, `position`, `round` | whole number | position and round start at 1 |
-| `round_s` | whole number | seconds a round takes, 0 not known |
-| `state` | text | `stopped`, `looking`, `on_air`, `listening` |
-| `cannot_start` | text | empty, `no_memories`, `no_band`, `all_ignored`, `transmitting`, `no_readings` |
-| `hz`, `mode`, `name` | whole number, text, text | where it is now |
-| `stop_level` | text | `auto`, `s1` to `s9`, `s9+10`, `s9+20` |
-| `stop_dbm` | number | dBm, what stops it here; empty while learning |
-| `wait_s` | whole number | 2, 5 or 10 seconds |
-| `heard[]` | list | `hz`, `mode`, `name`, `last` (UTC seconds), `peak_dbm`, `times`, `ignored` (yes or no), `live` (yes or no) |
-
-These are on Look `state`; `birdie_search` on Look is null, or {`hz`, `found`, `percent`}.
-
-| Door | Actions |
-|---|---|
-| Listen | `open`, `close`, `list {name}`, `start`, `stop` (stays where it is, for the big knob and the mode buttons), `carry_on`, `skip`, `listen_to {hz}`, `ignore {hz, on}`, `stop_level {level}`, `wait {s}` |
-| Change | `birdie_search {on}`, for the Birdies app (`birdies.md`). It takes the radio for minutes and replaces the list of birdies, so it isn't on Listen, where MCP could start it |
+Every field and action is in `docs/services.md`, Scanner. `birdie_search` is on Change, as it takes the radio for minutes and replaces the list of birdies, and MCP could start it on Listen.
 
 The scan ends when no screen has the app open.
 

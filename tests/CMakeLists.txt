@@ -46,6 +46,59 @@ if(TARGET ox62-radio AND TARGET ox62-settings AND TARGET ox62-digital)
     endif()
   endforeach()
 endif()
+if(TARGET ox62-radio AND TARGET ox62-settings AND TARGET ox62-antenna)
+  foreach(part OneBand AllBands Drifting Ending)
+    add_test(NAME whole-Antenna-${part}
+             COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/run-here.sh --logs ${CMAKE_CURRENT_BINARY_DIR}/logs/Antenna-${part}
+                     --only "radio settings antenna" ${CMAKE_BINARY_DIR} --
+                     ${CMAKE_CURRENT_SOURCE_DIR}/whole/antenna_test.py ${part})
+    set_tests_properties(whole-Antenna-${part} PROPERTIES ${whole})
+  endforeach()
+  # The eleven bands take nearly four minutes, as on the radio.
+  set_tests_properties(whole-Antenna-AllBands PROPERTIES TIMEOUT 420)
+endif()
+if(TARGET ox62-radio AND TARGET ox62-settings AND TARGET ox62-stations AND TARGET ox62-digital AND TARGET ox62-online)
+  add_test(NAME whole-Online
+           COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/run-here.sh --logs ${CMAKE_CURRENT_BINARY_DIR}/logs/Online
+                   --only "radio settings stations digital online" ${CMAKE_BINARY_DIR} --
+                   ${CMAKE_CURRENT_SOURCE_DIR}/whole/online_test.py)
+  # Nothing is at that port, so no test ever asks a real site.
+  set(around OX62_ONLINE_TEST_PORT=9 OX62_STATION_LISTS=${CMAKE_BINARY_DIR}/src/stations/test-lists)
+  if(OX62_WSJT_CODEC)
+    list(APPEND around OX62_DECODERS=${OX62_WSJT_CODEC})
+  endif()
+  set_tests_properties(whole-Online PROPERTIES ${whole} ENVIRONMENT "${around}")
+  add_test(NAME whole-Weather
+           COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/run-here.sh --logs ${CMAKE_CURRENT_BINARY_DIR}/logs/Weather
+                   --only "radio settings stations digital online" ${CMAKE_BINARY_DIR} --
+                   ${CMAKE_CURRENT_SOURCE_DIR}/whole/weather_test.py)
+  set_tests_properties(whole-Weather PROPERTIES ${whole} ENVIRONMENT OX62_ONLINE_TEST_PORT=9)
+endif()
+if(TARGET ox62-radio AND TARGET ox62-settings AND TARGET ox62-stations AND TARGET ox62-scanner)
+  foreach(part Scanning Searching Afterwards Watching)
+    add_test(NAME whole-Scanner-${part}
+             COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/run-here.sh --logs ${CMAKE_CURRENT_BINARY_DIR}/logs/Scanner-${part}
+                     --only "radio settings stations scanner" ${CMAKE_BINARY_DIR} --
+                     ${CMAKE_CURRENT_SOURCE_DIR}/whole/scanner_test.py ${part})
+    set_tests_properties(whole-Scanner-${part} PROPERTIES ${whole})
+  endforeach()
+  if(TARGET ox62-sound)
+    add_test(NAME whole-Watch
+             COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/run-here.sh --logs ${CMAKE_CURRENT_BINARY_DIR}/logs/Watch
+                     --only "radio settings stations scanner sound" ${CMAKE_BINARY_DIR} --
+                     ${CMAKE_CURRENT_SOURCE_DIR}/whole/watch_test.py)
+    set_tests_properties(whole-Watch PROPERTIES ${whole})
+  endif()
+endif()
+if(TARGET ox62-radio AND TARGET ox62-settings AND TARGET ox62-sound AND TARGET ox62-morse)
+  foreach(part Chat Lessons)
+    add_test(NAME whole-Morse-${part}
+             COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/run-here.sh --logs ${CMAKE_CURRENT_BINARY_DIR}/logs/Morse-${part}
+                     --only "radio settings sound morse" ${CMAKE_BINARY_DIR} --
+                     ${CMAKE_CURRENT_SOURCE_DIR}/whole/morse_test.py ${part})
+    set_tests_properties(whole-Morse-${part} PROPERTIES ${whole})
+  endforeach()
+endif()
 if(TARGET ox62-display)
   add_subdirectory(display)
   if(TARGET ox62-radio AND TARGET ox62-settings AND TARGET ox62-sound AND TARGET ox62-stations AND TARGET ox62-system)

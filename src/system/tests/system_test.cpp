@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <optional>
+#include <set>
 
 #include "../files.hpp"
 #include "../reset.hpp"
@@ -12,6 +13,7 @@
 #include "common/paths.hpp"
 #include "fake_network.hpp"
 #include "fake_others.hpp"
+#include "pretend_gps.hpp"
 #include "radio.hpp"
 
 using namespace ox;
@@ -32,6 +34,8 @@ const std::vector<std::string> changes = {"wifi_join",
                                           "hotspot",
                                           "hotspot_show",
                                           "ssh",
+                                          "ssh_root",
+                                          "ssh_show",
                                           "bluetooth_find",
                                           "bluetooth_stop",
                                           "bluetooth_pair",
@@ -133,19 +137,70 @@ void which_door() {
     }
 }
 
+// Display and the web page act for a person. Radio may switch off, and D-Bus lets nobody else as far as here.
+void only_for_a_person() {
+    Alone w;
+    Client as_radio(w.theirs, "System");
+    for (const auto& what : changes) {
+        if (what == "switch_off") continue;
+        const Answer a = w.ask(as_radio, Door::change, what, {{"on", true}, {"id", "x"}, {"name", "x"}});
+        CHECK_EQ(a.error, "That isn't for this program.");
+    }
+}
+
+// It gets what helps to find a fault. Where you are, your networks and your devices are none of its business.
+void what_mcp_sees() {
+    Alone w;
+    Bus theirs(w.loop);
+    Service mcp(theirs, "Mcp");
+    mcp.start();
+    Client me(theirs, "System");
+    const std::set<std::string> open = {"updates", "versions", "card",      "temperature",
+                                        "faults",  "sleep",    "countries", "time_zones"};
+    for (const auto& what : looks)
+        check_that(w.ask(me, Door::look, what).ok == open.contains(what), what.c_str(), __FILE__, __LINE__);
+    CHECK(w.ask(me, Door::listen, "save_report", {{"note", "It hums"}}).ok);
+    CHECK(!w.ask(me, Door::listen, "wifi_scan").ok);
+}
+
 void only_at_the_radio() {
     Alone w;
     put(system::place("/proc/device-tree/compatible"), "xiegu,x6200");
-    for (const auto& [what, args] : std::map<std::string, json>{{"ssh", {{"on", true}}},
+    for (const auto& [what, args] : std::map<std::string, json>{{"hotspot_show", json::object()},
+                                                                {"ssh", {{"on", true}}},
+                                                                {"ssh_root", {{"on", true}}},
+                                                                {"ssh_show", json::object()},
                                                                 {"firmware_install", {{"write", true}}},
                                                                 {"factory_reset", {{"everything", true}}}}) {
         const Answer a = w.ask(w.page, Door::change, what, args);
         CHECK(!a.ok);
         CHECK_EQ(a.error, "Change this at the radio.");
+        // Nor when a page has pressed a button of Display's, which says so.
+        json pressed = args;
+        pressed["user"] = "ox62-web";
+        CHECK_EQ(w.change(what, pressed), "Change this at the radio.");
     }
     CHECK(!fs::exists(system::place("/var/lib/system-copies/reset")));
     CHECK(w.ask(w.page, Door::change, "clock_set", {{"date", "2026-12-31"}}).ok);
     CHECK(w.ask(w.page, Door::change, "backup_save").ok);
+}
+
+// Who has paired a keyboard can press everything as if at the radio, and may be next door.
+void a_keyboard_only_at_the_radio() {
+    const std::string keyboard = "00:11:22:33:44:66", headphones = "00:11:22:33:44:55";
+    Alone w("", {{"bluetooth.on", true}});
+    FakeBlueZ bluez(w.theirs, {{headphones, "Headphones", "audio-headset"},
+                               {keyboard, "Keyboard", "input-keyboard", true, "passkey"}});
+    bluez.add_adapter("hci0");
+    CHECK(until(w.loop, [&] { return !bluez.agent.empty(); }));
+    CHECK_EQ(w.change("bluetooth_find"), "");
+    CHECK(until(w.loop, [&] { return w.look("bluetooth")["found"].size() == 2; }));
+    CHECK_EQ(w.ask(w.page, Door::change, "bluetooth_pair", {{"id", keyboard}}).error,
+             "Change this at the radio.");
+    CHECK_EQ(w.change("bluetooth_pair", {{"id", keyboard}, {"user", "ox62-web"}}),
+             "Change this at the radio.");
+    CHECK(w.ask(w.page, Door::change, "bluetooth_pair", {{"id", headphones}}).ok);
+    CHECK_EQ(w.change("bluetooth_pair", {{"id", keyboard}}), "");
 }
 
 void hostile() {
@@ -182,9 +237,28 @@ void follows_the_others() {
         w.radio.radio.changed("power", odd);
         w.radio.radio.changed("state", odd);
         w.radio.radio.changed("chip", odd);
+        w.radio.radio.changed("wr12", odd);
+        w.radio.radio.changed("wr12", {{"others", odd}});
     }
     wait(w.loop, Millis(50));
     CHECK_EQ(w.look("clock")["zone"].get<std::string>(), "Asia/Tokyo");
+}
+
+// It has a WR12's USB id, so it isn't touched before somebody has told Radio what it is.
+void a_gps_like_a_wr12() {
+    Alone w("", {{"gps.on", true}});
+    PretendGps port("ttyACM0");
+    port.has_id("0483", "5740");
+    const auto found = [&] {
+        port.say(rmc_now(0));
+        return w.look("gps")["state"] == "found";
+    };
+    w.radio.radio.changed("wr12", {{"others", json::array()}, {"question", "is_it_one"}});
+    CHECK(!until(w.loop, found, Millis(5200)));
+    w.radio.radio.changed("wr12", {{"others", {"ttyACM0"}}});
+    CHECK(until(w.loop, found, Millis(15'000)));
+    w.radio.radio.changed("wr12", {{"others", json::array()}});
+    CHECK(until(w.loop, [&] { return w.look("gps")["state"] == "none"; }));
 }
 
 void switching_off() {
@@ -264,8 +338,10 @@ void everything_there() {
 }  // namespace
 
 int main() {
-    for (const auto test : {nothing_else_there, which_door, only_at_the_radio, hostile, follows_the_others,
-                            switching_off, switching_off_that_hangs, factory_reset, everything_there}) {
+    for (const auto test :
+         {nothing_else_there, which_door, what_mcp_sees, only_for_a_person, only_at_the_radio,
+          a_keyboard_only_at_the_radio, hostile, follows_the_others, a_gps_like_a_wr12, switching_off,
+          switching_off_that_hangs, factory_reset, everything_there}) {
         new_root();
         test();
     }

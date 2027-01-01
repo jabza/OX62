@@ -1,0 +1,13 @@
+[Unit]
+Description=Where the Screen tab's video comes from
+PartOf=ox62-display.service
+
+[Socket]
+ListenStream=/run/ox62/video
+FileDescriptorName=video
+Service=ox62-display.service
+# Only for the web server. Everything is on the screen at some time, passwords too, so PipeWire, where every program that
+# hears the radio may look around, isn't the way.
+SocketUser=ox62-web
+SocketMode=0600
+RemoveOnStop=yes

@@ -20,7 +20,8 @@ OX62_CONF_OPTS = \
 # The users are listed once, in system/ox62.sysusers. Their numbers have to be in the image, because /etc is read-only,
 # and this is the list Buildroot reads them from (BR2_ROOTFS_USERS_TABLES).
 define OX62_LIST_USERS
-	awk '$$1 == "u" && $$2 ~ /^ox62-/ { split($$3, id, ":"); print $$2, id[1], "ox62", id[2], "* - - - OX62" }' \
+	awk '$$1 == "u" && $$2 ~ /^ox62-/ { split($$3, id, ":"); print $$2, id[1], "ox62", id[2], "* - - - OX62" } \
+		$$1 == "g" { print "- -", $$2, $$3, "* - - - OX62" }' \
 		$(@D)/system/ox62.sysusers > $(BUILD_DIR)/ox62-users
 endef
 OX62_POST_INSTALL_TARGET_HOOKS += OX62_LIST_USERS

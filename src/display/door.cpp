@@ -1,5 +1,6 @@
 #include "door.hpp"
 
+#include "common/who.hpp"
 #include "letters.hpp"
 #include "words.hpp"
 
@@ -9,6 +10,11 @@ static Key key_in(const json& args) {
     if (!key || *key == Key::talk) throw Refused(tr("The radio has no such button."));
     return *key;
 }
+
+// All but `tell`, which any service with news may ask for, is for the web page. The Logbook on the radio's
+// own screen asks here too, for its pictures.
+static const std::vector<std::string> page{"ox62-web"}, page_and_screen{"ox62-web", "ox62-display"};
+
 static How how_in(const json& args) {
     return args.value("how", "press") == "hold" ? How::hold : How::press;
 }
@@ -23,7 +29,9 @@ DisplayDoor::DisplayDoor(Bus& bus, Display& display) : service_(bus, "Display"),
     service_.look("pictures", [this](const json&, const Caller&) { return display_.pictures().list(); });
     // What a page presses here can't send, wherever it leads: see Press. The other door is for a page that
     // may.
-    service_.change("press", [this](const json& args, const Caller&) -> json {
+    service_.change("press", [this](const json& args, const Caller& caller) -> json {
+        only_from(page, caller);
+        const Services::ForPage as(display_.services);
         display_.press(Press::from_page(key_in(args), how_in(args)));
         return nullptr;
     });
@@ -31,20 +39,25 @@ DisplayDoor::DisplayDoor(Bus& bus, Display& display) : service_(bus, "Display"),
         const std::string name = args.value("name", "");
         if (display_.services.setting("web.transmit", "off") == "off")
             throw Refused(tr("Sending from the web page is off. It's in Settings, under Web server."));
+        const Services::ForPage as(display_.services);
         display_.press(Press::from_page_to_send(key_in(args), how_in(args), caller.user, name));
         return nullptr;
     });
-    service_.change("turn", [this](const json& args, const Caller&) -> json {
+    service_.change("turn", [this](const json& args, const Caller& caller) -> json {
+        only_from(page, caller);
         const auto knob = knob_named(args.at("knob").get<std::string>());
         if (!knob) throw Refused(tr("The radio has no such knob."));
         const int clicks = std::clamp(args.at("clicks").get<int>(), -100, 100);
+        const Services::ForPage as(display_.services);
         display_.turn({*knob, clicks, false, false});
         return nullptr;
     });
-    service_.change("type", [this](const json& args, const Caller&) -> json {
+    service_.change("type", [this](const json& args, const Caller& caller) -> json {
+        only_from(page, caller);
         std::string text = args.at("text");
         if (display_.front().typing().empty()) throw Refused(tr("There is nothing to type in."));
         if (text.size() > 200) throw Refused(tr("That text is too long."));
+        const Services::ForPage as(display_.services);
         while (!text.empty())
             if (const char32_t letter = take_letter(text); letter >= ' ' && letter != 0x7F)
                 display_.type(letter, false);
@@ -54,13 +67,19 @@ DisplayDoor::DisplayDoor(Bus& bus, Display& display) : service_(bus, "Display"),
         display_.say_anywhere(args.at("text").get<std::string>(), kind_in(args.value("kind", "ok")));
         return nullptr;
     });
-    service_.change("code", [this](const json& args, const Caller&) { return code(args); });
-    service_.change("picture_delete", [this](const json& args, const Caller&) -> json {
+    // System shows codes too.
+    service_.change("code", [this](const json& args, const Caller& caller) {
+        only_from(page, caller);
+        return code(args);
+    });
+    service_.change("picture_delete", [this](const json& args, const Caller& caller) -> json {
+        only_from(page_and_screen, caller);
         display_.pictures().remove(args.at("file").get<std::string>());
         service_.changed("pictures");
         return nullptr;
     });
-    service_.change("picture_change", [this](const json& args, const Caller&) -> json {
+    service_.change("picture_change", [this](const json& args, const Caller& caller) -> json {
+        only_from(page_and_screen, caller);
         display_.pictures().change(args.at("file").get<std::string>(), args.at("name").get<std::string>(),
                                    args.at("note").get<std::string>());
         service_.changed("pictures");
@@ -100,7 +119,7 @@ json DisplayDoor::code(const json& args) {
         const std::string address = at == name.npos ? name : name.substr(at + 1);
         look.title = tr("SSH is on");
         look.lines = {tr("Off again when you restart.")};
-        look.facts = {{tr("User"), user},
+        look.facts = {{tr("User"), args.value("root", false) ? tr("{1} or root", {user}) : user},
                       {tr("Password"), code},
                       {tr("Address"), tr("{1} or {2}", {display_.known.address(), address})}};
         card.safe = tr("Close");

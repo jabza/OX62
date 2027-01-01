@@ -35,9 +35,9 @@ ChartReader::ChartReader(Loop& loop, bool under_way, const std::shared_ptr<Chart
 ChartReader::~ChartReader() = default;
 
 void ChartReader::hear(const Sound& piece) {
-    inside_->worker.work([in = inside_.get(), time = piece.time, samples = plain(piece.samples)] {
-        in->found.finder.hear(time, samples);
-    });
+    inside_->worker.hear([in = inside_.get(), time = piece.time,
+                          samples = plain(piece.samples)] { in->found.finder.hear(time, samples); },
+                         [this] { moved(); });
 }
 
 void ChartReader::moved() {

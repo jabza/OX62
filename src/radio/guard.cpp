@@ -15,6 +15,7 @@ using namespace std::chrono_literals;
 namespace {
 constexpr double bad = 2.0, very_bad = 3.0, least_watts = 0.5;
 constexpr auto too_long = 2s;
+constexpr auto cools_for = 30s;
 }  // namespace
 
 // As OpenX6X00's swr_guard.c does it, but for the end.
@@ -50,5 +51,14 @@ bool AntennaGuard::reading(Time now, bool sending, double watts, double swr, dou
     if (most_ == lower) return false;
     most_ = lower;
     return true;
+}
+
+bool HeatGuard::reading(Time now, bool too_hot) {
+    const bool was = hot();
+    if (too_hot)
+        last_ = now;
+    else if (last_ && now - *last_ >= cools_for)
+        last_.reset();
+    return hot() != was;
 }
 }  // namespace ox::radio

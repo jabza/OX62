@@ -261,10 +261,12 @@ static void a_bad_line() {
 
 // ---- Pressing
 
-static void settings_go_before_a_press() {
+// Also when the chip doesn't take the first of them.
+static void settings_go_before_a_press(int failures) {
     Rig r;
     r.begin();
     const size_t before = r.chip.count();
+    r.chip.fail = failures;
     r.settings.vfo[0].hz = 14'250'000;
     r.settings.watts = 2;
     r.set();
@@ -831,11 +833,11 @@ static void stop_means_stop() {
     CHECK(r.until([&] { return r.chip.sending(); }, 500ms));
     r.link.stop();
     CHECK_EQ(r.chip.word(12), 0u);
-    const size_t before = r.chip.count();
+    const size_t before = r.chip.told();
     r.set();
     ox::Sending::microphone(r.keyer);
     r.rest(1200ms);
-    CHECK_EQ(r.chip.count(), before);
+    CHECK_EQ(r.chip.told(), before);
     r.keyer.let_go();
     r.status = {};
     r.link.start();
@@ -908,6 +910,24 @@ static void morse_stops_at_once() {
     CHECK_EQ(edges(r.chip).size(), before);
 }
 
+// The chip doesn't take anything any more, so nobody knows what it would send with.
+static void morse_ends_with_a_deaf_chip() {
+    Rig r;
+    r.begin();
+    ox::Sending::morse(r.keyer, morse_steps("TTTTTTTT", 5, 3), [](size_t) {});
+    CHECK(r.until([&] { return r.chip.key_down(); }, 500ms));
+    r.chip.answers = false;
+    const auto go_on = [&](Millis time) {
+        for (const auto end = Clock::now() + time; Clock::now() < end; r.rest(50ms))
+            ox::Sending::hold(r.keyer);
+    };
+    go_on(3500ms);
+    CHECK(!r.chip.key_down() && r.keyer.failed());
+    const size_t before = edges(r.chip).size();
+    go_on(1000ms);
+    CHECK_EQ(edges(r.chip).size(), before);
+}
+
 // The Morse thread hangs with the key down, and whoever lets go hangs with it. The link still works.
 static void the_morse_thread_hangs() {
     Rig r;
@@ -933,7 +953,8 @@ int main(int argc, char** argv) {
     // One run would take long, so there are four at the same time.
     const std::string part = argc > 1 ? argv[1] : "";
     if (part == "press") {
-        settings_go_before_a_press();
+        settings_go_before_a_press(0);
+        settings_go_before_a_press(4);
         linux_sound_and_tuner();
         nobody_holds();
         letting_go_on_a_bad_line();
@@ -941,6 +962,7 @@ int main(int argc, char** argv) {
         a_press_that_fails();
         morse_timing();
         morse_stops_at_once();
+        morse_ends_with_a_deaf_chip();
         the_morse_thread_hangs();
     } else if (part == "table") {
         the_table();

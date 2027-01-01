@@ -122,10 +122,10 @@ On the left the state in big type, then a tile for each letter that was played, 
 |   Right                                                                      |
 |                                                                              |
 |   It played                                          Score        618        |
-|   OK2ABC                                             Right        6 of 7     |
+|   OK0CALL                                            Right        6 of 7     |
 |                                                      Best score   3,120      |
 |   You sent                                           Fastest      28 wpm     |
-|   OK2ABC                                                                     |
+|   OK0CALL                                                                    |
 |                                                                              |
 | Next one at 20 wpm                                                   7 of 50 |
 | Nothing is transmitted                                                       |
@@ -275,6 +275,13 @@ Listen: `read {on}`, from Display while the main screen or Scanner needs it, and
 | No callsign of your own | Send dimmed: "Add your callsign first, in Settings, System." | message |
 | RX only, Chat | Send dimmed: "RX only is on, so nothing can be sent." | message |
 | Outside TX allowed | the Radio service's own sentence | message |
+| Send in the first second after Chat opened | "Chat has only just opened. Press again." | message |
+| A third message, while one goes out and one waits | "Wait until the last one is out." | message |
+| An empty one of the five | "This message is empty. Hold to type it." | message |
+| `{NAME}` in it, and no name | "Add your name first, in Settings, System." | message |
+| The dial can't be moved onto them | "The radio didn't move. Nothing was sent." | message |
+| A hand on the key while it sends | "You touched the key, so the message stopped." | message |
+| Start before the transmitter is off | "Wait a moment. The radio is switching its transmitter off." | message |
 | Practice opens, and the radio can't be made safe | "This lesson can't start: the radio didn't switch its transmitter off." | status 1, `err` |
 | Your turn, nothing keyed for 20 s | "No key heard. Is it plugged into KEY?" | status 1, `warn` |
 | The reader can't be started | "Morse can't be read just now." | message |
@@ -294,21 +301,7 @@ A character's scores are its last 20 tries. They're saved after every answer, so
 
 ## Data and actions
 
-One service, **Morse** (`docs/services.md`). Field names follow that document: `time` in UTC seconds, everything else ends in its unit.
-
-| Look | Fields |
-|---|---|
-| `practice` | `open`, `lesson` (`letters`, `copying`, `callsigns`, `free`), `doing` (`stopped`, `playing`, `your_turn`, `right`, `wrong`, `waiting`, `finished`), `wpm`, `your_wpm`, `played` and `code` (null while they must stay hidden), `answer`, `answer_ok[]` and `played_ok[]` (true or false for each place), `level` (2 to 40), `at_a_time` (1 to 5), `next_character`, `right`, `tried`, `last_ten`, `your_key` (`same`, `key`), `text` (Free sending), `notice` (null, or a sentence) |
-| `scores` | for Letters and Copying: `characters[]` {`character`, `tries` 0 to 20, `percent`}; `today` {`tries`, `right`, `minutes`}; `run` {`number`, `right`, `score`, `best_score`, `best_wpm`, `last_right`, `last_score`} |
-| `chat` | `open`, `doing` (`listening`, `sending`), `their_wpm`, `snr_db`, `quality` (`none`, `weak`, `fair`, `clear`), `off_hz` (+ is above your tone, null with no tone), `can_save` (null, or the sentence that says why not), `heard_calls[]` {`call`, `time`, `times`}, `sending` (null, or {`text`, `done` characters, `name` of the device that asked}), `can_send` (null, or the sentence that says why not) |
-| `text` | `lines[]` {`time`, `yours`, `text`, `sure` (how many characters won't change), `calls[]` as start and length} |
-| `contact` | the same as in Digital modes |
-
-| Door | Actions |
-|---|---|
-| Listen | `chat_open`, `chat_close` |
-| Change | `practice_open`, `practice_close`, `lesson {name}`, `start`, `stop`, `again`, `level {n}`, `at_a_time {n}`, `wpm {wpm}`, `your_key {which}`, `type {character}`, `rub_out`, `done` (the answer, and after a wrong one the next), `text_clear`, `scores_clear {lesson}`, `talk_to {call}` (another person's page), `contact {fields}` (corrects this one), `contact_save` |
-| Send | `say {text}`, `message {n}`, `send_stop` |
+Every field and action is in `docs/services.md`, Morse.
 
 **Practice can't transmit**, and not because of a check in the lessons. It opens by borrowing the radio with `no_sending`, and Radio itself then refuses every transmission, and sets the chip's trainer switch and 0 watts so the key makes only a tone. No note is played until Radio says so. If the service crashes in Practice, Radio must keep that lock until someone presses a button: otherwise the next press of the key goes on the air.
 

@@ -65,7 +65,7 @@ Nothing special: TX allowed decides, as everywhere. With "Ham bands" the talk bu
 ## Data and actions
 
 - **Stations** has the plans: Look `cb {plan}` {`plan`, `name`, `own` (yes or no), `channels` [{`n`, `hz`, `mode`, `modes`, `used_for`}, …]}, `cb_plans`. `here` and `name` answer "CB 19", kind `cb`, for a frequency within 1 kHz of a channel of your country's plan, so the main screen says it too. `find` finds "CB 19".
-- **Scanner:** Look `cb` {`plan`, `channels` [{`n`, `dbm`, `seen` (UTC), `heard` (UTC), `peak_dbm`, `ignored`}, …]}, a few times a second while the app is open. Listen `list {name: "cb", plan}` and the rest as in `scanner.md`.
+- **Scanner:** Look `cb`, a few times a second while the app is open. Listen `list {name: "cb", plan}` and the rest as in `scanner.md`. All of it is in `docs/services.md`, Scanner.
 - **MCP** may use all of it: "Is anyone on CB?"
 - **Remembered:** plan, mode for each plan, the last channel, for good.
 

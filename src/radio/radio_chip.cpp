@@ -50,6 +50,7 @@ radio::Situation Radio::situation(int64_t hz, Mode mode) const {
     s.anywhere = options_.get<std::string>("transmit.allowed", "ham") == "anywhere";
     s.receive_only = receive_only();
     s.trainer = options_.get("morse.trainer", false);
+    s.wr12 = why_not_wr12();
     s.hz = hz;
     s.chip_hz = tuning_.chip_hz(hz);
     s.transverter = tuning_.transverter(hz).has_value();
@@ -79,6 +80,8 @@ std::optional<std::string> Radio::why_not_send(int shift_hz) const {
 
 double Radio::watts(const radio::Situation& s) const {
     if (cut_off_ || sending_.stuck()) return 0;
+    // The talk button ends such an app, so nobody means to talk where that one is.
+    if (borrow_ && borrow_->ends_on_touch && !sending_.ours()) return 0;
     radio::Power p;
     p.wanted = sending_.watts().value_or(options_.get("transmit.watts", 5.0));
     p.max = options_.get("transmit.max_watts", 8.0);
@@ -126,6 +129,11 @@ void Radio::receiving_settings(chip::Settings& c) const {
     c.vfo_in_use = tuning_.vfo();
     c.vfo[index(tuning_.vfo())] = {tuning_.chip_hz(tuning_.hz()), tuning_.mode()};
     c.rit_hz = tuning_.rit_hz();
+    if (on_wr12_if()) {
+        c.vfo[index(tuning_.vfo())].hz = radio::wr12_if_hz;
+        c.mirrored = true;
+        c.rit_hz = -c.rit_hz;
+    }
 
     c.pre = options_.get("radio.pre", false);
     c.att = options_.get("radio.att", false);
@@ -198,7 +206,7 @@ void Radio::sending_settings(chip::Settings& c, const radio::Situation& s) const
         c.bias_final = b.final;
     }
 
-    c.atu = options_.get("radio.atu", false);
+    c.atu = options_.get("radio.atu", false) && !on_wr12_if();
     // What the tuner found nearest to here, within what one match is good for.
     int64_t nearest = 3;
     for (const auto& [at, network] : tuning_.place.atu)
@@ -212,8 +220,8 @@ void Radio::sound_settings(chip::Settings& c) const {
     const bool quiet = borrow_ && borrow_->quiet && speaker_ == "receiver";
     // The key's tone comes out of the same speaker, so then only the receiver is turned down.
     const bool only_the_tone = quiet && on_the_dial().tone_only();
-    const bool silent =
-        muted_ || speaker_ == "nothing" || !options_.get("sound.speaker", true) || (quiet && !only_the_tone);
+    const bool silent = muted_ || waits_for_wr12() || speaker_ == "nothing" ||
+                        !options_.get("sound.speaker", true) || (quiet && !only_the_tone);
     c.volume = silent ? 0 : options_.get("radio.volume", 30);
     if (only_the_tone) c.rf_gain = 0;
     // A volume of 0 doesn't silence the monitor.
@@ -239,7 +247,7 @@ void Radio::morse_settings(chip::Settings& c, const radio::Situation& s) const {
     c.tone_volume = options_.get("morse.tone_volume", 30) * 63 / 100;
     c.break_in_ms = options_.get("morse.break_in_ms", 200);
     // Alone this isn't enough: with a straight key the chip still sends. The power is 0 as well.
-    c.trainer = s.tone_only() || s.rx_only;
+    c.trainer = s.tone_only() || s.shut();
 }
 
 // Relays aren't made to switch with power on them. So whatever moves one waits until nothing is on the air:
@@ -275,33 +283,48 @@ void Radio::follow_the_air() {
     constexpr int64_t near = 10'000;  // what XIT and Digital's shift can do
     if (sending_.active()) cut_off_ = false;
     const int64_t hz = on_the_dial().chip_hz;
+    // Also the first moment of the hand microphone, whose button ends an app that was somewhere else.
     if (on_air() && on_air_at_ && on_air_at_->first == sending_.id() &&
         std::abs(hz - on_air_at_->second) > near) {
         cut_off_ = true;  // ours too: the chip may still send when its new frequency comes
         sending_.stop("The frequency changed, so the radio stopped.");
     }
-    // Also before its first packet says that it sends: the hand microphone may already have taken over.
-    if (on_air() || sending_.ours())
-        on_air_at_ = {sending_.id(), on_the_dial().chip_hz};
-    else
-        on_air_at_.reset();
+    // An app that only listens, or the trainer, kept the talk button and the key off the air. The hand on
+    // them doesn't know that this has just ended.
+    const radio::Situation now = on_the_dial();
+    const bool held_back = now.receive_only || now.tone_only();
+    if (std::exchange(held_back_, held_back) && !held_back && last_ && last_->sending) cut_off_ = true;
+    on_air_at_ = {sending_.id(), now.chip_hz};
 }
 
 void Radio::apply() {
     if (!began_) return;
+    follow_wr12();
+    judge_reset();
     sending_.judge();
+    mark_practice();
     follow_the_air();
     chip::Settings c = chip_settings();
     relays_wait_ = keep_relays(c);
     const radio::Situation s = on_the_dial();
-    const uint64_t number = link_.set(chip::to_words(c), wanted_table());
+    const chip::BandTable table = wanted_table();
+    const uint64_t number = link_.set(chip::to_words(c), table);
     set_watts_ = c.watts;
+    if (table != chip::BandTable{} || c.watts > 0 || c.vox || !c.trainer ||
+        c.vfo[index(c.vfo_in_use)].hz != radio::wr12_if_hz)
+        shut_since_.reset(), surely_shut_ = false;
+    else if (!shut_since_)
+        shut_since_ = number;
 
     if (s.tone_only() && !tone_only_) tone_only_number_ = number;
     tone_only_ = s.tone_only();
+    if (speaker_ == "mic" && !mic_asked_) mic_number_ = number;
+    mic_asked_ = speaker_ == "mic";
 
     const View view{
-        static_cast<double>(tuning_.hz() + (c.vfo[index(c.vfo_in_use)].hz - tuning_.chip_hz(tuning_.hz()))),
+        tuning_.on_wr12(tuning_.hz()) ? static_cast<double>(wr12_.status().hz)
+                                      : static_cast<double>(tuning_.hz() + (c.vfo[index(c.vfo_in_use)].hz -
+                                                                            tuning_.chip_hz(tuning_.hz()))),
         options_.get("radio.zoom", 4),
         radio::front_end_db({c.pre, c.att, battery_.runs_on_it(), c.rf_gain, c.vfo[index(c.vfo_in_use)].hz})};
     if (!(view == next_view_)) {
@@ -317,6 +340,10 @@ void Radio::apply() {
         loop().cancel(save_timer_);
         save_timer_ = loop().after(Millis(300), [this] { save_place(); });
     }
+    // Not while switching off: a person may take it out of the line before the next start, and would be
+    // asked.
+    const bool wr12 = tuning_.wr12 && tuning_.on_wr12(tuning_.hz()) && !switching_off_;
+    wr12_.receive(wr12 ? std::optional(tuning_.hz()) : std::nullopt);
     tell("state", state(), told_state_);
 }
 }  // namespace ox

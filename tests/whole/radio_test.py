@@ -61,6 +61,7 @@ class OnTheRadio(unittest.TestCase):
         self.addCleanup(self.bus.close)
         self.assertTrue(until(self.answering, 15), "Radio doesn't answer, or doesn't hear from the chip")
         self.set(START)
+        self.listen("touched")  # a lesson that ended by itself leaves the radio unable to send until somebody does
         self.tune(7100000, "lsb", "B")
         self.tune(14200000, "usb", "A")
         self.listen("vfo", use="A")
@@ -901,8 +902,12 @@ class RxOnly(OnTheRadio):
 
     def test_it_stays_on_over_a_restart(self):
         self.shut()
+        before = len(self.pretend.events())
         self.kill("Radio")
         self.assertTrue(until(self.answering, 15))
+        # On a busy computer it was away for so long that the chip has the factory's list again, as after a pause.
+        if any("its own list of bands" in e["what"] for e in self.pretend.events()[before:]):
+            self.assertTrue(until(lambda: not any(self.pretend.state()["bands_on"]), 6))
         self.try_everything()
         self.assertEqual(self.air(), [])
         # The chip forgets when the radio is switched off, so its list has to be shut again.

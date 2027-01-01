@@ -16,7 +16,15 @@ Type=notify
 DynamicUser=yes
 PrivateNetwork=yes
 CapabilityBoundingSet=
-InaccessiblePaths=/run/dbus
+InaccessiblePaths=/run/dbus /var/lib
+PrivateDevices=yes
+NoExecPaths=/run /tmp /var/tmp /dev/shm
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+MemoryMax=200M
+# When memory runs out, the tunnel goes before any part of the radio: docs/services.md.
+OOMScoreAdjust=900
 LoadCredential=key:/run/tunnel-key
 # http2 because the openings carry TCP, and cloudflared's other choice is UDP.
 ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate --no-prechecks --metrics 127.0.0.1:50081 --protocol http2 \

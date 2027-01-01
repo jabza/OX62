@@ -24,6 +24,10 @@ public:
 
     void add_wifi(const std::string& interface);
     void add_cable();
+    // How an adapter for a cable is doing, in NetworkManager's own numbers: a connectivity of 4 is the
+    // internet.
+    void set_cable(int state, int connectivity = 0, const std::string& interface = "eth0");
+    void set_way_out(const std::string& type);  // the kind of connection that carries the internet, or empty
     void set_routers(std::vector<Router> routers);
     void press(const std::string& ssid);  // the button on that router
     std::string save_profile(const json& settings);

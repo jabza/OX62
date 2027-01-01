@@ -105,7 +105,11 @@ public:
         lay_out();
     }
 
-    void update() override { rows_.show(); }
+    void update() override {
+        // Plugged in or pulled out while you look.
+        if (display.known.wr12.get("shown", false) != with_wr12_) lay_out();
+        rows_.show();
+    }
     bool moves() const override { return rows_.moves(); }
     bool turn(const Turn& turn) override { return rows_.turn(turn); }
 
@@ -138,6 +142,7 @@ private:
     }
 
     void lay_out() {
+        with_wr12_ = display.known.wr12.get("shown", false);
         const std::vector<Group> groups = groups_of(pages[page_].name, *values_);
         const unsigned left = left_groups(groups);
         headings_.clear();
@@ -164,6 +169,7 @@ private:
     std::vector<Drawn<HeadingLook>> headings_;
     SettingRows rows_;
     size_t page_ = 0;
+    bool with_wr12_ = false;  // its row is there
     std::string first_;
 };
 

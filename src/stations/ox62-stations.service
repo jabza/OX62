@@ -6,6 +6,7 @@ Requires=dbus.service
 [Service]
 Type=notify
 User=ox62-stations
+Group=ox62
 ExecStart=/usr/bin/ox62-stations
 Restart=always
 WatchdogSec=30
@@ -13,17 +14,18 @@ WatchdogSec=30
 TimeoutStopSec=3
 # Who goes first when memory runs out: docs/services.md.
 OOMScoreAdjust=300
+MemoryMax=200M
+
+# A new list comes from GitHub. The internet, but nothing at home: whoever breaks in here shouldn't get any further.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fc00::/7 link-local localhost multicast
+PrivateDevices=yes
+MemoryDenyWriteExecute=yes
 # /data/ox62/stations, for a downloaded list and the birdies. /data is a link to /var/lib.
 StateDirectory=ox62/stations
-NoNewPrivileges=yes
-ProtectSystem=strict
-ProtectHome=yes
-PrivateTmp=yes
-PrivateDevices=yes
-ProtectKernelTunables=yes
-ProtectControlGroups=yes
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-MemoryDenyWriteExecute=yes
+StateDirectoryMode=0700
+# What everybody else may read, but what has no reason to leave the radio.
+InaccessiblePaths=-/data/ox62/recordings -/data/ox62/screenshots -/data/ox62/pictures -/data/ox62/watch
 
 [Install]
 WantedBy=multi-user.target

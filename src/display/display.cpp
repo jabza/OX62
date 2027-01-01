@@ -220,8 +220,16 @@ std::optional<size_t> Display::stop_meant(const Press& press) {
     return std::nullopt;
 }
 
+// A message goes on while another app is open, and no button there says Stop. Esc ends it all the same.
+bool Display::stops_message(const Press& press) {
+    if (press.key != Key::escape || card() || stop_meant(press)) return false;
+    const std::string state = field(known.sound["message"], "state", "");
+    return state == "sending" || state == "waiting";
+}
+
 bool Display::works_while_locked(const Press& press) {
-    if (stop_meant(press) || (press.key == Key::fst && press.how == How::hold)) return true;
+    if (stop_meant(press) || stops_message(press) || (press.key == Key::fst && press.how == How::hold))
+        return true;
     // "Stop it?" can be answered either way.
     return card() && (is_button(press.key) || press.key == Key::escape) &&
            std::any_of(buttons_.begin(), buttons_.end(), [](const Button& one) { return one.stops; });
@@ -252,13 +260,28 @@ bool Display::only_wakes(bool at_radio) {
     return true;
 }
 
+// It makes the screen dark, and brings it back. Radio counts how often it was pressed, and begins again from
+// nothing when it restarts.
+void Display::power_button() {
+    if (!power_button_.known()) return power_presses_.reset();
+    const int presses = power_button_.get("presses", 0);
+    const auto before = std::exchange(power_presses_, presses);
+    if (!before || presses <= *before) return;
+    ++event_;
+    const bool dark = left_alone_.darkened() || left_alone_.shows() == LeftAlone::Shows::dark;
+    if (dark || known.sleep.get("last_minute", false)) left_alone_.wake();
+    if (only_takes_over(Key::none) || dark) return;
+    left_alone_.darken();
+}
+
 void Display::press(const Press& press) {
     ++event_;
     know_buttons();
     const auto stop = stop_meant(press);
-    if (left_alone_.wakes(press, bool(stop)) && only_wakes(press.at_radio && press.how != How::up)) return;
+    const bool stops_one = stops_message(press), stops = stop || stops_one;
+    if (left_alone_.wakes(press, stops) && only_wakes(press.at_radio && press.how != How::up)) return;
     if (press.at_radio && rest_of_touch_.takes(press)) return;
-    if (press.at_radio && press.how != How::up && only_takes_over(press.key, bool(stop)))
+    if (press.at_radio && press.how != How::up && only_takes_over(press.key, stops))
         return rest_of_touch_.begin(press);
     if (press.how == How::down || press.how == How::up) {
         if (press.key == Key::talk) return talk_.press(press);
@@ -286,6 +309,10 @@ void Display::press(const Press& press) {
 
     // An open question first, then the screen, then what the key does on every radio.
     if (stop) return press_button(*stop, press);
+    if (stops_one) {
+        services.end("Sound", "message_stop");
+        return say_anywhere(tr("The message has stopped."));
+    }
     if (is_button(press.key)) return press_button(button_of(press.key), press);
     if (const Card* open = card()) {
         if (open->no_way_out && open->otherwise && press.key == Key::gen) {
@@ -408,6 +435,7 @@ Card* Display::card() {
 
 void Display::ask(Card card) {
     const auto rank = size_t(card.rank);
+    if (!cards_[rank]) left_alone_.wake();
     cards_[rank] = {std::move(card), now_ms()};
     if (Card::Rank(rank) == Card::Rank::question) held_.reset();
     changed();
@@ -458,13 +486,11 @@ std::optional<MessageLook> Display::standing_message() const {
 
 void Display::in_time() {
     const uint32_t now = now_ms();
-    if (said_ && card()) {  // it waits behind a card, but not for long
-        if (now - said_->at > 10'000)
-            said_.reset(), changed();
-        else
-            said_->since = now;
+    if (said_) {
+        const bool waits = card() != nullptr;  // behind a card, but not for long
+        if (waits) said_->since = now;
+        if (waits ? now - said_->at > 10'000 : now - said_->since >= said_->stays) said_.reset(), changed();
     }
-    if (said_ && now - said_->since >= said_->stays) said_.reset(), changed();
     if (volume_shown_ && !volume.shown()) changed();
     if (held_) {
         changed();
@@ -581,12 +607,17 @@ LeftAlone::Wishes Display::left_alone_wishes() const {
     return out;
 }
 
-// Something that has to be seen.
+// Something that has to be seen. When somebody made the screen dark, what sends by itself doesn't: FT8 would
+// bring the light back every half minute.
 bool Display::busy() {
     const auto& power = known.power;
     const bool empty =
         power.get("steady", false) && !power.get("plugged_in", false) && power.get("percent", 100) <= 5;
-    return known.sending() || card() || empty || known.sleep.get("last_minute", false) || top().keeps_awake();
+    const json& sending = known.radio["sending"];
+    const bool talks = sending.is_object() && field(sending, "name", "").empty() &&
+                       (field(sending, "id").is_null() || field(sending, "why", "") == "talk");
+    const bool sends = left_alone_.darkened() ? talks : known.sending();
+    return sends || card() || empty || known.sleep.get("last_minute", false) || top().keeps_awake();
 }
 
 void Display::update() {

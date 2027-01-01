@@ -13,5 +13,10 @@ if(OX62_TESTS)
   add_test(NAME folders_test COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/folders_test.sh ${CMAKE_SOURCE_DIR})
   add_test(NAME settings_per_version_test
            COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/settings_per_version_test.sh ${CMAKE_SOURCE_DIR})
-  set_tests_properties(policy_test folders_test settings_per_version_test PROPERTIES TIMEOUT 60)
+  add_test(NAME units_test COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/units_test.sh ${CMAKE_SOURCE_DIR})
+  add_test(NAME limits_test COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/limits_test.sh ${CMAKE_SOURCE_DIR})
+  set_tests_properties(policy_test folders_test settings_per_version_test units_test limits_test
+                       PROPERTIES TIMEOUT 60)
+  # Without root or systemd-nspawn.
+  set_tests_properties(limits_test PROPERTIES SKIP_RETURN_CODE 77)
 endif()

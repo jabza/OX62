@@ -95,6 +95,17 @@ void which_is_newer() {
     CHECK(!newer("1.0.0", "1.0.0") && !newer("1.0.0", "1.0.1") && !newer("", "1.0.0"));
 }
 
+// Going back isn't offered, and isn't done either when somebody asks.
+void nothing_to_go_back_to(World& w) {
+    CHECK(w.updates.status()["spare"].is_null());
+    try {
+        w.updates.go_back();
+        CHECK(false);
+    } catch (const Refused& e) {
+        CHECK_EQ(std::string(e.what()), "There's no older version on the card.");
+    }
+}
+
 void looking() {
     World w;
     CHECK_EQ(w.install(), "Check for updates first.");
@@ -157,16 +168,22 @@ void installing() {
 
 void installing_goes_wrong() {
     World w;
+    w.kept.set("versions", {{"A", "1.0.0"}, {"B", "0.9.0"}});
     w.check();
     w.rauc.refuses = "signature verification failed: self-signed certificate";
     CHECK_EQ(w.install(), "This update isn't from OX62, so it wasn't installed.");
     CHECK(!std::filesystem::exists(w.file()));
+    w.rauc.refuses = "Version mismatch: Expected at least '1.0.0' but bundle manifest has '0.9.9'";
+    CHECK_EQ(w.install(), "This update is older than your OX62, so it wasn't installed.");
+    // Nothing was written, so what is on the other copy still is.
+    CHECK_EQ(w.updates.status()["spare"]["version"].get<std::string>(), "0.9.0");
     w.rauc.refuses = "";
     w.rauc.result = 1;
     w.rauc.error = "Installation error: Failed writing slot: Input/output error";
     CHECK_EQ(w.install(), "The card couldn't be written. The old version is still fine.");
     CHECK(w.updates.status()["ready"].is_object());  // to try again
     CHECK(w.updates.status()["restart"].is_null() && w.kept.get("trying").is_null());
+    nothing_to_go_back_to(w);
 }
 
 void not_a_radio() {
@@ -213,6 +230,8 @@ void too_much() {
 
 void stopping() {
     World w;
+    w.kept.set("versions", {{"A", "1.0.0"}, {"B", "0.9.0"}});
+    CHECK(w.updates.status()["spare"].is_object());
     w.check();
     w.rauc.silent = true;
     w.updates.install();
@@ -224,6 +243,8 @@ void stopping() {
     CHECK(until(w.loop, [&] { return !w.systemd.log.empty(); }));
     CHECK_EQ(w.systemd.log.back(), "stop rauc.service");
     CHECK(w.updates.status()["job"].is_null() && w.updates.status()["restart"].is_null());
+    nothing_to_go_back_to(w);
+    CHECK_EQ(w.systemd.log.size(), 1u);
 }
 
 // RAUC crashes, or is stopped, and so never says that it's done.
@@ -290,7 +311,6 @@ void proving() {
         World w;
         w.check();
         w.install();
-        put("/var/lib/system-copies/on-trial", "");
     }
     {
         // System itself starts again before the radio does: nothing has failed yet.
@@ -318,7 +338,6 @@ void proving() {
         w.rauc.busy = false;
         CHECK(until(w.loop, [&] { return w.radio.told("OX62 1.1.0 is working."); }));
         CHECK(w.rauc.log == std::vector<std::string>{"mark good booted"});
-        CHECK(!std::filesystem::exists(place("/var/lib/system-copies/on-trial")));
         CHECK_EQ(w.updates.status()["spare"]["version"].get<std::string>(), "1.0.0");
     }
     World later("B", "1.1.0", "three");
@@ -339,20 +358,51 @@ void failing() {
         World w("A", "1.0.0", "five");  // three starts later
         CHECK(until(w.loop,
                     [&] { return w.radio.told("OX62 1.1.0 didn't start properly, so 1.0.0 is back."); }));
+        nothing_to_go_back_to(w);
     }
     World next("A", "1.0.0", "six");
     wait(next.loop, Millis(300));
     CHECK(next.radio.tells.empty());
+    nothing_to_go_back_to(next);
+}
+
+// Settings has a row "Stay on 1.0.0" while another version would start next by itself.
+void what_starts_next() {
+    const auto next = [](World& w) { return w.updates.status()["next_start"]; };
+    {
+        World w("A", "1.0.0");
+        CHECK_EQ(next(w), json());  // nobody has said yet
+        CHECK(until(w.loop, [&] { return next(w) == "1.0.0"; }));
+        w.check();
+        w.install();
+        CHECK_EQ(next(w), json("1.1.0"));
+    }
+    // VOL was held: this copy runs, and the other one still starts first. Also after System began again.
+    {
+        World w("A", "1.0.0", "two");
+        w.rauc.primary = "system.1";
+        CHECK(until(w.loop, [&] { return next(w) == "1.1.0"; }));
+        CHECK_EQ(w.updates.status()["restart"], json());
+        w.updates.stay();
+        CHECK(until(w.loop, [&] { return next(w) == "1.0.0"; }));
+        CHECK_EQ(w.updates.status()["spare"]["version"].get<std::string>(), "1.1.0");  // it never failed
+    }
+    // A name that isn't ours, or one that nobody knows the version of.
+    for (const char* name : {"system.1", "rootfs.0", ""}) {
+        World odd("A", "1.0.0", "three");
+        odd.kept.set("versions", {{"A", "1.0.0"}});
+        odd.rauc.primary = name;
+        wait(odd.loop, Millis(200));
+        CHECK_EQ(next(odd), json());
+    }
+    World computer("");
+    wait(computer.loop, Millis(200));
+    CHECK_EQ(next(computer), json());
 }
 
 void going_back() {
     World w("B", "1.1.0");
-    try {
-        w.updates.go_back();
-        CHECK(false);
-    } catch (const Refused& e) {
-        CHECK_EQ(std::string(e.what()), "There's no older version on the card.");
-    }
+    nothing_to_go_back_to(w);
     w.kept.set("versions", {{"A", "1.0.0"}, {"B", "1.1.0"}});
     put("/var/lib/system-copies/settings-A.db", "x");
     CHECK(w.updates.status()["spare"]["settings_from"].is_number());
@@ -371,9 +421,10 @@ void going_back() {
 }  // namespace
 
 int main() {
-    for (const auto test : {which_is_newer, looking, installing, installing_goes_wrong, not_a_radio,
-                            cut_off_twice, cut_off_too_often, too_much, stopping, installer_goes,
-                            stopping_a_silent_server, odd_kept, proving, failing, going_back}) {
+    for (const auto test :
+         {which_is_newer, looking, installing, installing_goes_wrong, not_a_radio, cut_off_twice,
+          cut_off_too_often, too_much, stopping, installer_goes, stopping_a_silent_server, odd_kept, proving,
+          failing, what_starts_next, going_back}) {
         new_root();
         test();
     }

@@ -1,4 +1,6 @@
 // What src/common/sound.hpp promises, against a real PipeWire with a pretend sound card.
+#include <malloc.h>
+
 #include <atomic>
 #include <thread>
 
@@ -139,7 +141,34 @@ static void ends_without_pipewire() {
     CHECK(wait_for(loop, 8000, [&] { return done; }));
 }
 
+// Sounds that are let go of just as they end, while PipeWire's own thread has other work. Then its word that
+// all was played is still on the way, and may not look for a stream that is gone.
+static void let_go_at_the_end() {
+    Loop loop;
+    std::atomic<int> pieces = 0;
+    Listener slow("ox62.radio", 48000, [&](std::span<const float>) {
+        ++pieces;
+        std::this_thread::sleep_for(Millis(12));
+    });
+    CHECK(wait_for(loop, 3000, [&] { return pieces > 5; }));
+    for (int i = 0; i < 40; ++i) {
+        std::vector<std::unique_ptr<Player>> many;
+        for (int k = 0; k < 12; ++k)
+            many.push_back(std::make_unique<Player>(loop, "ox62.speaker", 48000,
+                                                    Player::all_of(tone(500, 0.02, 48000)), [] {}));
+        wait_for(loop, 40 + i * 7 % 40);
+        many.clear();
+    }
+    // And it still works.
+    bool done = false;
+    Player last(loop, "ox62.speaker", 48000, Player::all_of(tone(500, 0.05, 48000)), [&] { done = true; });
+    CHECK(wait_for(loop, 5000, [&] { return done; }));
+}
+
 int main() {
+    // What is free has nonsense in it, so that whoever still uses it can't go on by luck.
+    mallopt(M_PERTURB, 0xa5);
+    let_go_at_the_end();
     played_whole(48000);
     played_whole(12000);
     speaker_leads_nowhere();

@@ -52,7 +52,9 @@ One row for each frequency, a line of time to its right (x 300 to 768), and a ma
 
 ## Data and actions
 
-Look `watches` [{`id`, `from`, `to`, `state`, `why`}, …], `watch {id}` {`rows` [{`hz`, `mode`, `name`, `times`, `longest_s`, `marks` [{`n`, `from`, `seconds`, `peak_dbm`, `file`, `saved`}, …]}, …]}. Listen `watch_start {rows, until}`, `watch_stop {id}`, `watch_save {id, n}`. Change `watch_delete {id, n}`. Files in `/data/ox62/watch/<id>/`, belonging to Scanner; Sound writes and plays them as it does recordings.
+Every field and action is in `docs/services.md`, Scanner. The files are in `/data/ox62/watch/<id>/`. Sound writes and plays them as it does recordings.
+
+**Start can say no:** "Add a frequency first.", "A watch can have 20 frequencies.", "Choose a time that is still to come.", "A watch can last a day at most.", "The battery is low. Plug the radio in first.", "Watch is running. Stop it first.", "Wait until the radio has finished sending." **Save:** "It's still being recorded." or "There is no recording of that."
 
 **It never** transmits, starts by itself, or records a frequency you didn't choose.
 

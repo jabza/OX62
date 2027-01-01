@@ -21,6 +21,7 @@ struct Known {
           meter(services, "Radio", "meter", metered),
           power(services, "Radio", "power", changed),
           chip(services, "Radio", "chip", changed),
+          wr12(services, "Radio", "wr12", changed),
           here(services, "Stations", "here", changed),
           place(services, "Stations", "place", changed),
           network(services, "System", "network", changed),
@@ -38,8 +39,8 @@ struct Known {
           reading(services, "Morse", "reading", changed),
           memories(services, "Settings", "memories", changed) {}
 
-    Look radio, meter, power, chip, here, place, network, bluetooth, gps, clock, sleep, mcp, updates, sound,
-        reading, memories;
+    Look radio, meter, power, chip, wr12, here, place, network, bluetooth, gps, clock, sleep, mcp, updates,
+        sound, reading, memories;
 
     // A newer OX62: Settings has a dot for it.
     bool new_version() const { return updates["ready"].is_object() || !updates.get("restart", "").empty(); }

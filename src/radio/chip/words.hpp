@@ -25,8 +25,9 @@ using Words = std::array<uint32_t, 54>;
 // Words other parts of the link need to know by name.
 constexpr size_t word_hz_a = 1, word_hz_b = 7, word_switches = 12, word_vfo = 13, word_power = 15,
                  word_unknown = 32, word_xit = 43;
-constexpr uint32_t bit_linux_on_speaker = 0x8, bit_atu = 0x1000;
-constexpr uint32_t quiet_switches = bit_linux_on_speaker | bit_atu;  // all that may be on without the keyer
+constexpr uint32_t bit_linux_on_speaker = 0x8, bit_atu = 0x1000, bit_mirrored = 0x800000;
+// All that may be on without the keyer.
+constexpr uint32_t quiet_switches = bit_linux_on_speaker | bit_atu | bit_mirrored;
 
 struct Vfo {
     int64_t hz = 14'285'000;
@@ -42,6 +43,7 @@ struct Tone {
 struct Settings {
     std::array<Vfo, 2> vfo;
     int vfo_in_use = 0;
+    bool mirrored = false;  // a WR12 hands over what it hears back to front, and this turns it round
 
     bool pre = false, att = false;
     int agc = 1;  // 0 off, 1 slow, 2 fast

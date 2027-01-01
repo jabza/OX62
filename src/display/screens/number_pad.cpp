@@ -259,9 +259,8 @@ protected:
 private:
     double most_mhz() const {
         double most = highest_mhz;
-        for (const std::string which : {"transverter.1", "transverter.2"})
-            if (display.services.setting(which + ".on", false))
-                most = std::max(most, display.services.setting(which + ".to_hz", 0.) / 1e6);
+        if (const json& tunes = bands_["tunes"]; tunes.is_array())
+            for (const json& range : tunes) most = std::max(most, field(range, "to_hz", 0.) / 1e6);
         return most;
     }
 

@@ -1,7 +1,8 @@
 [Unit]
 Description=Radio: the only service that talks to the radio chip
-Wants=ox62-settings.service
-After=ox62-settings.service
+# cdc_acm drives a WR12 on the USB port. Before it's there nobody knows what "char-ttyACM" below is.
+Wants=ox62-settings.service modprobe@cdc_acm.service
+After=ox62-settings.service modprobe@cdc_acm.service
 
 [Service]
 Type=notify
@@ -9,7 +10,7 @@ User=ox62-radio
 Group=ox62
 ExecStart=/usr/bin/ox62-radio
 # The Morse key is a pin, and a pin stays as it is when the program that set it dies. Without this a crash in the middle
-# of a dash would leave the transmitter on.
+# of a dash would leave the transmitter on. It also asks a WR12 to go into its bypass.
 ExecStopPost=/usr/bin/ox62-radio --key-up
 Restart=always
 RestartSec=0.2
@@ -23,14 +24,17 @@ OOMScoreAdjust=-900
 LimitRTPRIO=61
 CPUWeight=1000
 
-NoNewPrivileges=yes
-ProtectSystem=strict
-ProtectHome=yes
-PrivateTmp=yes
+# No network, and nobody to ask for a name on the internet either.
 PrivateNetwork=yes
 RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/run/systemd/resolve
+MemoryDenyWriteExecute=yes
+# The spectrum.
 ReadWritePaths=/run/ox62
+NoExecPaths=/run/ox62
+# The chip. 80-ox62.rules gives these three to this user.
 DevicePolicy=closed
 DeviceAllow=/dev/i2c-0 rw
 DeviceAllow=/dev/ttyS1 rw
 DeviceAllow=char-gpiochip rw
+DeviceAllow=char-ttyACM rw

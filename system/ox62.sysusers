@@ -1,6 +1,8 @@
 # One user for each service, so that what a service may do can be said about it alone.
 # The numbers are fixed: the Data area outlives the system, and a new version has to find its own files there.
 g ox62          900
+# The two openings of the tunnel, which come in at the web server and MCP: ox62-web-away.socket, ox62-mcp-away.socket.
+g ox62-away     920
 u ox62-settings 901:900 "Settings"
 u ox62-radio    902:900 "Radio"
 u ox62-display  903:900 "Display"

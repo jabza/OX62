@@ -26,6 +26,7 @@ public:
     void hear(std::span<const float> sound);
 
     Reading reading() const;
+    Keyed keyed() const { return keyed_; }  // takes no lock either
 
 private:
     using Command = std::function<void(ReadAlong&)>;
@@ -39,6 +40,7 @@ private:
     std::vector<float> sound_ = std::vector<float>(size_t{16} * rate);
     std::atomic<uint64_t> in_ = 0, out_ = 0;  // samples that went into sound_, and that came out again
     std::atomic<bool> lost_ = false;
+    std::atomic<Keyed> keyed_ = Keyed{};
 
     mutable std::mutex mutex_;  // for all below
     std::condition_variable wake_;

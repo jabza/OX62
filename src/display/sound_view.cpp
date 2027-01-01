@@ -1,11 +1,11 @@
 #include "sound_view.hpp"
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <complex>
 #include <numbers>
 
+#include "common/clock.hpp"
 #include "words.hpp"
 
 namespace ox {
@@ -124,9 +124,7 @@ void SoundView::hear(std::span<const float> sound) {
     sound_.insert(sound_.end(), sound.begin(), sound.end());
     size_t from = 0;
     for (; sound_.size() - from >= window; from += step) {
-        using namespace std::chrono;
-        const auto now = duration_cast<microseconds>(system_clock::now().time_since_epoch()).count();
-        if (signals_) add(now, spectrum_of(std::span(sound_).subspan(from, window)));
+        if (signals_) add(utc_us(), spectrum_of(std::span(sound_).subspan(from, window)));
         news_();
     }
     sound_.erase(sound_.begin(), sound_.begin() + long(from));

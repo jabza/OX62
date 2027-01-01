@@ -281,7 +281,8 @@ json Store::import_from(const std::string& file, bool at_radio) {
         wanted = theirs->settings();
         memories = theirs->memories();
         for (const auto& [name, entry] : list_.all())
-            if (!list_.secret(name) && (!list_.kept(name) || (!at_radio && entry.contains("at_radio"))))
+            if (!list_.secret(name) &&
+                (!list_.kept(name) || (!at_radio && entry.value("at_radio", json(false)) != false)))
                 wanted[name] = values_.at(name);
         // RX only stays on: what's plugged in today isn't what was plugged in when the backup was made.
         for (const auto& [name, entry] : list_.all())
