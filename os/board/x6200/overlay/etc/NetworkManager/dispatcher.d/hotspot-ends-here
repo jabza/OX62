@@ -1,0 +1,5 @@
+#!/bin/sh
+# NetworkManager passes on what comes in from the hotspot. With a network cable in, whoever is on the hotspot could then
+# reach your home network. The hotspot is only for reaching the radio.
+[ "$2" = up ] && [ "$CONNECTION_ID" = "OX62 hotspot" ] || exit 0
+echo 0 > "/proc/sys/net/ipv4/conf/$1/forwarding"

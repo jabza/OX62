@@ -88,7 +88,7 @@ new file mode 100644
 index 00000000..d0b3c038
 --- /dev/null
 +++ b/drivers/video/jlt4013a_lcd.c
-@@ -0,0 +1,115 @@
+@@ -0,0 +1,117 @@
 +// SPDX-License-Identifier: GPL-2.0+
 +/*
 + * Jinglitai JLT4013A, 4.3" 480x800, with a Sitronix ST7701 behind the glass.
@@ -187,7 +187,9 @@ index 00000000..d0b3c038
 +	}
 +
 +	/* The panel's power goes through this switch of the power chip. */
-+	pmic_bus_setbits(AXP221_OUTPUT_CTRL2, AXP221_OUTPUT_CTRL2_DCDC1SW_EN);
++	if (pmic_bus_init() ||
++	    pmic_bus_setbits(AXP221_OUTPUT_CTRL2, AXP221_OUTPUT_CTRL2_DCDC1SW_EN))
++		printf("The screen's power can't be switched on\n");
 +	gpio_direction_output(reset, 0);
 +	mdelay(20);
 +	gpio_direction_output(reset, 1);

@@ -1,0 +1,25 @@
+#!/bin/sh
+# The Data area can't be opened, although everything that could be repaired has been. The first time, the radio starts again.
+# The second time it goes on without: what would be kept is in memory, and a message says so. The card isn't formatted, so what
+# is on it can perhaps still be rescued.
+set -eu
+copy=$(sed -n 's/.*rauc\.slot=\([AB]\).*/\1/p' /proc/cmdline)
+# Of its three tries, each start has used up one.
+if mountpoint -q /var || [ "$(fw_printenv -l /run -n "BOOT_${copy}_LEFT")" -gt 1 ]; then
+	sleep 10
+	exit 1          # which restarts the radio (emergency.service.d)
+fi
+
+units=/run/systemd/system
+mkdir -p $units/multi-user.target.wants $units/systemd-tmpfiles-setup.service.d
+printf '[Mount]\nWhat=tmpfs\nWhere=/var\nType=tmpfs\nOptions=size=128m,mode=755,noatime,nosuid,nodev,noexec\n' > $units/var.mount
+ln -s /usr/lib/systemd/system/without-data-message.service $units/multi-user.target.wants/
+# Nobody tells the startup code that this version works. So a new one that can't open the Data area still gives way to the old one.
+ln -s /dev/null $units/version-works.service
+ln -s /dev/null $units/rauc.service
+# What fills /var may have done so before there was one. Stopped, it does it again, but systemd only lets itself stop it.
+printf '[Unit]\nRefuseManualStop=no\n' > $units/systemd-tmpfiles-setup.service.d/again.conf
+systemctl daemon-reload
+systemctl stop systemd-tmpfiles-setup.service
+systemctl reset-failed
+systemctl --no-block default

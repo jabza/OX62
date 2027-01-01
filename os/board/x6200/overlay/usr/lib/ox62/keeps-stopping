@@ -5,8 +5,10 @@ set -eu
 [ "$MONITOR_SERVICE_RESULT" = start-limit-hit ] || exit 0
 
 restarted=/var/lib/system-copies/restarted
-# A new version that has to prove itself always restarts: it has three tries, and then the old one is back.
-if [ -e /var/lib/system-copies/on-trial ] || [ -z "$(find $restarted -mmin -10 2>/dev/null)" ]; then
+# A new version that has to prove itself always restarts: it has three tries, and then the old one is back. Without its Data
+# area the radio has just restarted, and couldn't remember that it did.
+if [ ! -e /run/systemd/system/var.mount ] &&
+	{ /usr/lib/ox62/on-trial || [ -z "$(find $restarted -mmin -10 2>/dev/null)" ]; }; then
 	echo "$MONITOR_UNIT keeps stopping, so the radio restarts"
 	touch $restarted
 	sync /var/lib/system-copies

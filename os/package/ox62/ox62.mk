@@ -1,8 +1,4 @@
-################################################################################
-#
 # The OX62 programs, built from this repository.
-#
-################################################################################
 
 OX62_VERSION = local
 OX62_SITE = $(realpath $(BR2_EXTERNAL_OX62_PATH)/..)
@@ -46,12 +42,17 @@ define OX62_INSTALL_STAND_INS
 	for p in radio sound display digital morse scanner antenna online system web mcp usb; do \
 		grep -q "/ox62-$$p[.]service$$" $(@D)/install_manifest.txt && continue; \
 		echo "ox62-$$p isn't written yet, so a stand-in takes its place"; \
-		[ -z "$$OX62_SIGNING_KEY" ] || exit 1; \
+		[ -z "$$OX62_RELEASE" ] || exit 1; \
 		$(INSTALL) -m 755 $(@D)/stand-in $(TARGET_DIR)/usr/bin/ox62-$$p || exit 1; \
 		sed 's/NAME/'$$p'/; s/User=ox62-system/User=root/' $(OX62_PKGDIR)/stand-in.service \
 			> $(TARGET_DIR)/usr/lib/systemd/system/ox62-$$p.service || exit 1; \
 	done
 endef
 OX62_POST_INSTALL_TARGET_HOOKS += OX62_INSTALL_STAND_INS
+
+# Buildroot turns this on for systemd, which also works without. The reason is in board/x6200/linux/x6200_defconfig.
+define OX62_LINUX_CONFIG_FIXUPS
+	$(call KCONFIG_DISABLE_OPT,CONFIG_USER_NS)
+endef
 
 $(eval $(cmake-package))

@@ -17,12 +17,13 @@ BindReadOnlyPaths=-/run/ssh/shadow:/etc/shadow
 # When Root access is turned on or off this starts again, and has to begin with the system's own list, not with the last one.
 ExecStopPost=rm -f /run/ssh/shadow
 NoNewPrivileges=yes
+RestrictNamespaces=yes
 # As in the Terminal app, and together with it: no script can hold up the radio, and one that needs too much ends alone.
 Slice=terminal.slice
 OOMPolicy=continue
 OOMScoreAdjust=1000
 LimitCORE=0
-# /var runs no programs, but what is kept at home may run.
+# Nothing on the Data area can be run as a program (etc/fstab). Your own files can, but only from here.
 ExecPaths=/var/lib/home/ox62
 # Your home network, and nothing beyond it. That goes both ways, so from SSH you can't reach the internet either.
 IPAddressDeny=any

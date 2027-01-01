@@ -1,0 +1,7 @@
+# Only starts when the radio runs without its Data area (without-data).
+[Unit]
+Description=Says on the screen that the Data area can't be read
+After=ox62-display.service
+
+[Service]
+ExecStart=/usr/lib/ox62/without-data-message

@@ -1,5 +1,6 @@
 #!/bin/bash
-# Buildroot runs this last. It makes the two files that people download from the finished file system.
+# Buildroot runs this last. It makes the card image from the finished file system, and puts together what goes into the update.
+# sign.sh makes the update of that.
 set -euo pipefail
 os=$BR2_EXTERNAL_OX62_PATH
 . "$TARGET_DIR/usr/lib/os-release"
@@ -18,7 +19,7 @@ ln -L rootfs.ext4 bundle/
 cat > bundle/manifest.raucm <<END
 [update]
 compatible=ox62-x6200
-version=$VERSION
+version=$VERSION_ID
 
 [bundle]
 format=verity
@@ -27,16 +28,5 @@ format=verity
 filename=rootfs.ext4
 END
 
-sign() { rauc bundle --mksquashfs-args="-comp zstd -Xcompression-level 19" --cert="$1" --key="$2" bundle "$name.raucb"; }
-if [ -n "${OX62_SIGNING_KEY:-}" ]; then
-	# The secret never touches the disk.
-	sign "$os/keys/release.crt" <(printf '%s\n' "$OX62_SIGNING_KEY")
-else
-	sign "$O/test-key.crt" "$O/test-key.pem"
-fi
-# An update that its own version would refuse must never get out.
-rauc info --keyring="$TARGET_DIR/etc/rauc/keyring.pem" "$name.raucb"
-
 xz -T"$PARALLEL_JOBS" -c ox62.img > "$name.img.xz"
-sha256sum "$name.img.xz" "$name.raucb" > SHA256SUMS
-rm -rf bundle ox62.img
+rm ox62.img

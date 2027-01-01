@@ -1,15 +1,10 @@
-# The startup code counts every start until it is told that the system works, and after three it starts the other copy.
-# A new version has to prove itself for a minute, which System watches. One that has done so doesn't have to again:
-# otherwise switching off three times within a minute would bring back the old version.
 [Unit]
-Description=Tells the startup code at once that this version works, because it has shown that before
+Description=Tells the startup code that this version works
 ConditionKernelCommandLine=rauc.slot
-ConditionPathExists=!/var/lib/system-copies/on-trial
 RequiresMountsFor=/var/lib/system-copies
 
 [Service]
-Type=oneshot
-ExecStart=/bin/sh -c 'fw_setenv BOOT_$(sed "s/.*rauc.slot=\\([AB]\\).*/\\1/" /proc/cmdline)_LEFT 3'
+ExecStart=/usr/lib/ox62/version-works
 
 [Install]
 WantedBy=multi-user.target

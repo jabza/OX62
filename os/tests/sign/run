@@ -1,0 +1,60 @@
+#!/bin/bash
+# Tries the last step of a release, os/sign.sh, with keys made for this and a system of 8 MB. It takes a few seconds.
+#
+#     os/tests/sign/run
+#
+# Needs: rauc, squashfs-tools, e2fsprogs, openssl.
+set -euo pipefail
+os=$(realpath "$(dirname "$0")/../..")
+work=$(mktemp -d)
+trap 'rm -r "$work"' EXIT
+
+mkdir -p "$work/os/keys" "$work/root/etc/rauc"
+head -c 100000 /dev/urandom > "$work/root/something"
+cp "$os/sign.sh" "$work/os/"
+"$os/keys/make-key.sh" "$work/right.pem" "$work/os/keys/release.crt" 2> "$work/log"
+"$os/keys/make-key.sh" "$work/wrong.pem" "$work/wrong.crt" 2>> "$work/log"
+
+# What the build of a release leaves behind, with a radio's list of whom it trusts.
+built() {
+	rm -rf "$work/images"
+	mkdir -p "$work/images/bundle"
+	cp "$1" "$work/root/etc/rauc/keyring.pem"
+	mkfs.ext4 -q -d "$work/root" "$work/images/bundle/rootfs.ext4" 8M > /dev/null
+	printf '[update]\ncompatible=ox62-x6200\nversion=9.9.9\n[bundle]\nformat=verity\n[image.system]\nfilename=rootfs.ext4\n' \
+		> "$work/images/bundle/manifest.raucm"
+	echo a card > "$work/images/ox62-9.9.9.img.xz"
+}
+sign() { "$work/os/sign.sh" "$work/images" > "$work/log" 2>&1; }
+failed=0
+say() { echo "$1  $2"; [ "$1" = "ok    " ] || { failed=1; sed 's/^/        /' "$work/log"; }; }
+# refuses WHAT: the step just failed, and left nothing that anyone could give out.
+refuses() { if [ "$1" != 0 ] && [ -z "$(find "$work/images" -name '*.raucb' -o -name SHA256SUMS)" ]; then say "ok    " "$2"; else say FAILED "$2"; fi; }
+
+built "$work/os/keys/release.crt"
+result=0; OX62_SIGNING_KEY=$(cat "$work/right.pem") sign || result=$?
+if [ $result = 0 ] && (cd "$work/images" && sha256sum --quiet -c SHA256SUMS && [ "$(ls)" = $'SHA256SUMS\nox62-9.9.9.img.xz\nox62-9.9.9.raucb' ]) &&
+	rauc info --keyring="$work/os/keys/release.crt" "$work/images/ox62-9.9.9.raucb" > "$work/log" 2>&1; then
+	say "ok    " "A release is signed, and its checksums are right"
+else
+	say FAILED "A release is signed, and its checksums are right"
+fi
+if grep -rqF "$(sed -n 2p "$work/right.pem")" "$work/images" "$work/os"; then
+	say FAILED "The key is in no file afterwards"
+else
+	say "ok    " "The key is in no file afterwards"
+fi
+
+built "$work/os/keys/release.crt"
+result=0; sign || result=$?
+refuses $result "Without the key it stops"
+result=0; OX62_SIGNING_KEY=$(cat "$work/wrong.pem") sign || result=$?
+refuses $result "With another key it stops"
+
+built "$work/wrong.crt"
+result=0; OX62_SIGNING_KEY=$(cat "$work/right.pem") sign || result=$?
+refuses $result "A version that wouldn't take its own update stops it"
+
+result=0; OX62_SIGNING_KEY=x OX62_OUT="$work/build" "$os/build.sh" > "$work/log" 2>&1 || result=$?
+if [ $result != 0 ] && [ ! -e "$work/build" ]; then say "ok    " "The build doesn't start with the key"; else say FAILED "The build doesn't start with the key"; fi
+exit $failed

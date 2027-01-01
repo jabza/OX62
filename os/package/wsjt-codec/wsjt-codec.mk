@@ -1,8 +1,4 @@
-################################################################################
-#
 # wsjt-codec: one program out of WSJT-X, built by a CMakeLists.txt of our own.
-#
-################################################################################
 
 WSJT_CODEC_VERSION = 70cbf732fa41e1fbe00746afaf083b750ef8fd7c
 WSJT_CODEC_SITE = $(call github,WSJTX,wsjtx,$(WSJT_CODEC_VERSION))

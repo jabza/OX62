@@ -11,6 +11,5 @@ enable NetworkManager-dispatcher.service
 enable wpa_supplicant.service
 enable systemd-resolved.service
 enable version-works.service
-enable trial-over.timer
 enable keep-machine-id.service
 disable *

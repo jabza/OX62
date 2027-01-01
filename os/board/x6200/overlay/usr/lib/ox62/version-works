@@ -1,0 +1,25 @@
+#!/bin/sh
+# The startup code counts every start until it is told that the system works, and after three it starts the other copy. So a
+# version that has shown before that it works says so at once: otherwise switching off three times within a minute would bring
+# the other one back. For one that hasn't, System tells the startup code when it has (src/system/trial.hpp). It gets five
+# minutes, and then the radio restarts, which uses up a try.
+set -eu
+copy=$(sed -n 's/.*rauc\.slot=\([AB]\).*/\1/p' /proc/cmdline)
+left=BOOT_${copy}_LEFT
+
+# A copy that was started with the VOL knob wasn't counted. This is the number that System changes back to 3.
+if /usr/lib/ox62/on-trial && [ "$(fw_printenv -n "$left")" = 3 ]; then
+	fw_setenv "$left" 2
+fi
+seconds=0
+while /usr/lib/ox62/on-trial; do
+	if [ "$(fw_printenv -n "$left")" = 3 ]; then
+		touch "/var/lib/system-copies/works-$copy"
+		sync /var/lib/system-copies
+		exit
+	fi
+	[ $seconds -lt 300 ] || exec systemctl reboot
+	sleep 5
+	seconds=$((seconds + 5))
+done
+fw_setenv "$left" 3

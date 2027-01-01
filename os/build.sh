@@ -2,9 +2,13 @@
 # Builds OX62: the image for the SD card and the update. Anything after the command goes to make, like BR2_JLEVEL=3.
 #
 #   OX62_OUT              where to build, 15 GB. Without it: os/build
-#   OX62_SIGNING_KEY      the secret half of the release key. Without it this makes a test build
+#   OX62_RELEASE=1        makes a release, which sign.sh has to sign after this. Without it this makes a test build
 #   OX62_STATION_INPUTS   what the station lists are made from (tools/stations). Without it they are fetched once
 set -euo pipefail
+if [ -n "${OX62_SIGNING_KEY:-}" ]; then
+	echo "The release key isn't for the build, only for sign.sh, which says why." >&2
+	exit 1
+fi
 os=$(realpath "$(dirname "$0")")
 out=$(realpath -m "${OX62_OUT:-$os/build}")
 buildroot=buildroot-2026.11
@@ -51,12 +55,18 @@ again() {
 again linux board/x6200/{linux,dts} patches/linux
 again uboot board/x6200/{u-boot,dts} patches/uboot
 again x6200-spl package/x6200-spl
-# Our own programs start from nothing each time, so that what has gone from the repository goes from the image too. Only what has
-# changed is really compiled again: ccache has the rest.
-ours=$out/output/build/ox62-local/install_manifest.txt
-if [ -f "$ours" ]; then
-	sed "s|^|$out/output/target|" "$ours" | xargs -d '\n' rm -f
-fi
+# Our own programs and files start from nothing each time, so that what has gone from the repository goes from the image too. Only
+# what has changed is really compiled again: ccache has the rest.
+overlay=$out/output/overlay-files
+for ours in "$out/output/build/ox62-local/install_manifest.txt" "$overlay"; do
+	if [ -f "$ours" ]; then
+		sed "s|^|$out/output/target|" "$ours" | xargs -d '\n' rm -f
+	fi
+done
+(cd "$os/board/x6200/overlay" && find . ! -type d | cut -c2-) > "$overlay"
 make -C "$out/output" ox62-dirclean
 make -C "$out/output" all "$@"
-ls -lh "$out"/output/images/{ox62-*,SHA256SUMS}
+if [ -z "${OX62_RELEASE:-}" ]; then
+	PATH=$out/output/host/bin:$out/output/host/sbin:$PATH "$os/sign.sh" "$out/output/images"
+fi
+ls -lh "$out"/output/images/ox62-*

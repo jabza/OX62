@@ -5,6 +5,11 @@
 CONFIG_ARCH_SUNXI=y
 CONFIG_SMP=y
 CONFIG_NR_CPUS=4
+# U-Boot starts Linux on the first core, and keeps the other three ready behind PSCI. Without this, Linux would start them
+# around U-Boot, in another mode than the first one, and the four couldn't trust each other's memory.
+CONFIG_ARM_PSCI=y
+# Each core has a timer of its own. Without it all four share one, and the scheduler only sees time in steps of 4 ms.
+CONFIG_HAVE_ARM_ARCH_TIMER=y
 CONFIG_VFP=y
 CONFIG_NEON=y
 CONFIG_KERNEL_MODE_NEON=y
@@ -68,7 +73,6 @@ CONFIG_BPF_SYSCALL=y
 CONFIG_BPF_JIT=y
 CONFIG_PSI=y
 CONFIG_NAMESPACES=y
-CONFIG_USER_NS=y
 CONFIG_KCMP=y
 CONFIG_FHANDLE=y
 CONFIG_SECCOMP=y
@@ -203,6 +207,17 @@ CONFIG_USB_SERIAL_CH341=m
 CONFIG_USB_SERIAL_CP210X=m
 CONFIG_USB_SERIAL_FTDI_SIO=m
 CONFIG_USB_SERIAL_PL2303=m
+# A network cable, through a USB adapter. Realtek's RTL8152, 8153 and 8156 are in most of them.
+CONFIG_USB_NET_DRIVERS=m
+CONFIG_USB_RTL8152=m
+# ASIX: 100 Mbit/s, and a gigabit.
+CONFIG_USB_USBNET=m
+CONFIG_USB_NET_AX8817X=m
+CONFIG_USB_NET_AX88179_178A=m
+# What any other adapter should speak. A phone that shares its internet over USB speaks the last one.
+CONFIG_USB_NET_CDCETHER=m
+CONFIG_USB_NET_CDC_NCM=m
+CONFIG_USB_NET_RNDIS_HOST=m
 # USB sticks, for backups. They come with the old kind of partition table, as FAT or, from 64 GB, as exFAT.
 CONFIG_SCSI=y
 CONFIG_BLK_DEV_SD=y
@@ -264,6 +279,8 @@ CONFIG_EXPERT=y
 # Ways into the system that no program here uses.
 # CONFIG_DEVMEM is not set
 # CONFIG_IO_URING is not set
+# With this, any program can be root in a small world of its own, and try what only root may ask of Linux.
+# CONFIG_USER_NS is not set
 # CONFIG_LEGACY_PTYS is not set
 # CONFIG_LEGACY_TIOCSTI is not set
 # CONFIG_COMPAT_BRK is not set
@@ -272,7 +289,9 @@ CONFIG_EXPERT=y
 # Hardware that isn't there.
 # CONFIG_ATAGS is not set
 # CONFIG_ETHERNET is not set
-# CONFIG_USB_NET_DRIVERS is not set
+# CONFIG_USB_NET_CDC_SUBSET is not set
+# CONFIG_USB_NET_NET1080 is not set
+# CONFIG_USB_NET_ZAURUS is not set
 # CONFIG_IOMMU_SUPPORT is not set
 # CONFIG_HW_RANDOM is not set
 # CONFIG_I2C_HID is not set

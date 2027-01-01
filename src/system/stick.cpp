@@ -39,7 +39,8 @@ Stick::Stick(bool to_write) : mine_(one_at_a_time) {
     const std::string name = plugged_in();
     std::error_code e;
     if (name.empty() || (std::filesystem::create_directories(here, e), e)) return;
-    const unsigned long how = MS_NOSUID | MS_NODEV | MS_NOEXEC | MS_NOATIME | (to_write ? 0 : MS_RDONLY);
+    unsigned long how = MS_NOSUID | MS_NODEV | MS_NOEXEC | MS_NOATIME;
+    if (!to_write) how |= MS_RDONLY;
     for (const char* kind : {"vfat", "exfat", "ext4"})
         if (mount(("/dev/" + name).c_str(), here, kind, how, nullptr) == 0) {
             folder_ = here;

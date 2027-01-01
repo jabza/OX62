@@ -59,7 +59,6 @@ e2fsprogs | GPL 2 | LICENSE-e2fsprogs.txt | Disks and files. Some of its files h
 kmod | LGPL 2.1 or later | LICENSE-kmod.txt | Drivers. https://github.com/kmod-project/kmod
 RAUC | LGPL 2.1 | LICENSE-rauc.txt | Installs a new version, and goes back if it fails. https://rauc.io
 D-Bus | GPL 2 or later | LICENSE-dbus.txt | How programs ask each other. https://www.freedesktop.org/wiki/Software/dbus
-polkit | GPL 2 | LICENSE-polkit.txt | Who may ask for what. https://github.com/polkit-org/polkit
 PipeWire | MIT | LICENSE-pipewire.txt | Sound. Some of its files have other licences. https://pipewire.org
 WirePlumber | MIT | LICENSE-wireplumber.txt | Which sound goes where. https://pipewire.pages.freedesktop.org/wireplumber
 ALSA | LGPL 2.1 or later | LICENSE-alsa_lib.txt | Sound, close to the hardware. https://www.alsa-project.org

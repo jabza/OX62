@@ -1,3 +1,4 @@
 # The system itself is read-only. Everything that has to be kept goes to the Data area, which is /var.
-/dev/root       /     auto  ro                                                                   0 1
-PARTLABEL=data  /var  ext4  noatime,nosuid,nodev,errors=remount-ro,x-systemd.device-timeout=5min 0 2
+# When it is full, the last 1 % (systemd-repart.service.d/ox62.conf) is for user 901: Settings, and with it the Logbook.
+/dev/root       /     auto  ro                                                                              0 1
+PARTLABEL=data  /var  ext4  noatime,nosuid,nodev,noexec,errors=remount-ro,resuid=901,x-systemd.device-timeout=5min 0 2

@@ -10,7 +10,7 @@ the same family, loads the startup code from the same place on the card, and has
 Everything it makes is in the folder "boot-test" next to the output. It needs nothing from the output itself. The first run
 downloads and builds U-Boot, which takes a few minutes. The tests after that take about one: most of it is waiting for restarts.
 
-Needs: qemu-system-arm, gcc-arm-linux-gnueabihf, genimage, dtc and what U-Boot itself needs (bison, flex, swig,
+Needs: qemu-system-arm, gcc-arm-linux-gnueabihf, genimage, dtc, fdisk and what U-Boot itself needs (bison, flex, swig,
 python3-dev, python3-setuptools, python3-pyelftools, libssl-dev, libgnutls28-dev, xxd).
 """
 import concurrent.futures
@@ -31,6 +31,9 @@ BOARD = OS / "board/x6200"
 OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else OS / "build/output").resolve().parent / "boot-test"
 VERSION = "2026.10"
 SHA256 = "3f856da3cbbc93af51ff95fde18588a348b4a26723b01d9841e999d988481015"
+# The number that Linux asks for the other cores with, in U-Boot and here. QEMU knows the usual one, and answers by itself, but leaves
+# those cores without a clock. With another number it is U-Boot that answers, as on the radio.
+CORES = "0x95c1ba5e", "0x95c1bb00"
 CROSS = {**os.environ, "CROSS_COMPILE": "arm-linux-gnueabihf-"}
 SECTOR = 512
 
@@ -45,7 +48,7 @@ def sh(*command, **options):
     return result.stdout
 
 
-# Building -------------------------------------------------------------------------------------------------------------
+# Building
 
 def configuration():
     """The X6200's options, without its processor and its screen."""
@@ -66,7 +69,7 @@ def build():
     patches = sorted((OS / "patches/uboot").glob("*.patch"))
     # Everything that goes into it. When one of these changes, it is built again.
     parts = [BOARD / "u-boot/start.env", *patches]
-    stamp = hashlib.sha256(configuration().encode() + b"".join(pathlib.Path(p).read_bytes() for p in parts)).hexdigest()
+    stamp = hashlib.sha256((configuration() + CORES[1]).encode() + b"".join(pathlib.Path(p).read_bytes() for p in parts)).hexdigest()
     if (OUT / "built").exists() and (OUT / "built").read_text() == stamp:
         return uboot
 
@@ -83,6 +86,8 @@ def build():
     sh("tar", "-xf", tarball, "-C", source, "--strip-components=1")
     for patch in patches:
         sh("patch", "-p1", "-i", patch, cwd=source)
+    cores = source / "arch/arm/include/asm/psci.h"
+    cores.write_text(re.sub(*CORES, cores.read_text()))
     (source / "configs/test_defconfig").write_text(configuration())
     make = ["make", "-C", source, f"O={uboot}", f"-j{min(os.cpu_count(), 3)}"]
     sh(*make, "test_defconfig", env=CROSS)
@@ -142,7 +147,7 @@ def new_card(uboot):
     return images / "ox62.img"
 
 
-# The pretend radio ----------------------------------------------------------------------------------------------------
+# The pretend radio
 
 class Card:
     """A card, and what a system that runs from it does to it."""
@@ -227,7 +232,7 @@ class Card:
         return copies
 
 
-# What has to be true --------------------------------------------------------------------------------------------------
+# What has to be true
 
 def equal(got, wanted):
     if got != wanted:
@@ -377,8 +382,16 @@ def lost_settings(card):
     equal(card.values(), ("A B", 2, 3))
 
 
+def first_list_lost(card):
+    """The first list of partitions is damaged: it starts from the second one, at the end of the card"""
+    # The radio puts the second one there at its first start, when it makes the Data area.
+    sh("sfdisk", "--relocate", "gpt-bak-std", card.file)
+    card.write(SECTOR, bytes(SECTOR))
+    equal(card.start(), "A")
+
+
 TESTS = [normal_start, update_works, update_cut_off, update_crashes, update_freezes, update_unreadable, nothing_left,
-         nothing_loads, held_button, power_cuts, lost_settings]
+         nothing_loads, held_button, power_cuts, lost_settings, first_list_lost]
 
 
 def run(test):

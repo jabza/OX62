@@ -1,8 +1,4 @@
-################################################################################
-#
-# lvgl: only the source, which the ox62 package builds into Display.
-#
-################################################################################
+# Only the source, which the ox62 package builds into Display.
 
 LVGL_VERSION = 9.6.1
 LVGL_SITE = $(call github,lvgl,lvgl,v$(LVGL_VERSION))

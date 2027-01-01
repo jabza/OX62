@@ -1,5 +1,5 @@
 # U-Boot 2026.10 for the X6200: only what start.env and the splash need.
-# Without a first stage: that one is U-Boot 2017.11's, see ../spl.
+# Without a first stage: that one is U-Boot 2017.11's, see os/package/x6200-spl.
 CONFIG_ARM=y
 CONFIG_ARCH_SUNXI=y
 CONFIG_MACH_SUN8I_A33=y
@@ -54,7 +54,8 @@ CONFIG_VIDEO_LCD_SPI_SCLK="PL9"
 CONFIG_VIDEO_LCD_SPI_DC="PL10"
 CONFIG_VIDEO_LCD_BL_EN="PL6"
 CONFIG_VIDEO_LCD_BL_PWM="PH0"
-# CONFIG_VIDEO_LCD_BL_PWM_ACTIVE_LOW is not set
+# The light is on while its pin is low, as in the device tree. U-Boot makes it 80 % bright.
+CONFIG_VIDEO_LCD_BL_PWM_ACTIVE_LOW=y
 CONFIG_CMD_BMP=y
 # CONFIG_VIDEO_LOGO is not set
 # Leaves the splash standing until Linux draws.

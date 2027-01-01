@@ -1,0 +1,398 @@
+#!/usr/bin/env python3
+"""Plugs network cables into the real NetworkManager with OX62's own settings, and looks which way the internet goes.
+
+    sudo os/tests/cable/run FOLDER
+
+FOLDER is where NetworkManager was installed (its --prefix), with etc and var in there too. OX62's defaults need 1.54 or
+newer. Everything happens in a network and a D-Bus of its own, so this computer's connections aren't touched.
+
+There is no Wi-Fi in it: a second cable stands in for it, with Wi-Fi's place in the order. So the settings file is used
+with three things changed: which devices count as Wi-Fi and as a cable, who is asked about the internet, and how often.
+"""
+import atexit
+import http.server
+import os
+import pathlib
+import re
+import shutil
+import socket
+import struct
+import subprocess
+import sys
+import threading
+import time
+import traceback
+
+HERE = pathlib.Path(__file__).resolve()
+OVERLAY = HERE.parents[2] / "board/x6200/overlay"
+INTERNET = "198.51.100.1"  # for documentation (RFC 5737), so nobody's
+PEOPLE = {  # who is at the other end: its address, and whether it gives out addresses and calls itself the router
+    "home": ("192.168.1.1/24", True),
+    "computer": ("192.168.50.1/24", True),
+    "bare": ("169.254.7.7/16", False),
+}
+
+
+def sh(*command, ok=True):
+    result = subprocess.run([str(c) for c in command], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if ok and result.returncode:
+        raise RuntimeError(f"{' '.join(map(str, command))}\n{result.stdout}")
+    return result.stdout.strip()
+
+
+# The other end of the cable
+
+def give_addresses(address):
+    """As small as a DHCP server can be."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, b"lan")
+    s.bind(("0.0.0.0", 67))
+    me = socket.inet_aton(address)
+    known = []
+    while True:
+        asked = s.recv(2000)
+        at, kind = 240, 0
+        while at < len(asked) and asked[at] != 255:
+            if asked[at] == 53:
+                kind = asked[at + 2]
+            at += 2 + asked[at + 1] if asked[at] else 1
+        if kind not in (1, 3):
+            continue
+        who = asked[28:34]
+        if who not in known:
+            known.append(who)
+        yours = me[:3] + bytes([50 + known.index(who)])
+        options = [(53, bytes([2 if kind == 1 else 5])), (54, me), (51, struct.pack("!I", 3600)), (1, bytes([255] * 3 + [0])),
+                   (3, me), (6, me)]
+        reply = struct.pack("!4B4s2H4s4s4s4s", 2, 1, 6, 0, asked[4:8], 0, 0x8000, bytes(4), yours, me, bytes(4))
+        reply += asked[28:44] + bytes(192) + b"\x63\x82\x53\x63"
+        reply += b"".join(bytes([n, len(v)]) + v for n, v in options) + b"\xff"
+        s.sendto(reply, ("255.255.255.255", 68))
+
+
+class Answer(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def do_GET(self):
+        with open("/run/asked", "a") as f:
+            f.write(f"{self.client_address[0]} {self.path}\n")
+        self.send_response(204)
+        self.end_headers()
+
+    def log_message(self, *_):
+        pass
+
+
+# The radio
+
+class Radio:
+    def __init__(self, folder):
+        self.folder = folder
+        self.running = []
+        self.missed = []
+
+    def start(self, *command, **options):
+        p = subprocess.Popen([str(c) for c in command], **options)
+        self.running.append(p)
+        return p
+
+    def program(self, name):
+        return next(p for p in self.folder.rglob(name) if p.is_file() and os.access(p, os.X_OK))
+
+    def set_up(self):
+        # This computer may have an older one of its own.
+        os.environ["LD_LIBRARY_PATH"] = str(next(self.folder.rglob("libnm.so.0")).parent)
+        sh("mount", "-t", "tmpfs", "tmpfs", "/run")
+        sh("mount", "-t", "sysfs", "-o", "ro", "sysfs", "/sys")  # so NetworkManager doesn't wait for udev
+        for place in ("/run/dbus", "/run/netns", "/run/state/connections", "/run/sbin", "/run/log"):
+            os.makedirs(place)
+        for place in ("etc/NetworkManager", "var/lib", "var/run"):
+            os.makedirs(self.folder / place, exist_ok=True)
+            sh("mount", "-t", "tmpfs", "tmpfs", self.folder / place)
+        self.write_settings()
+        # What gives a phone on the hotspot its address isn't needed to see where packets go.
+        pathlib.Path("/run/sbin/dnsmasq").write_text("#!/bin/sh\nexec sleep 1000000\n")
+        os.chmod("/run/sbin/dnsmasq", 0o755)
+        sh("mount", "--bind", "/run/sbin", "/usr/local/sbin")
+        sh("ip", "link", "set", "lo", "up")
+        for kind in ("all", "default"):  # as systemd sets it on the radio
+            pathlib.Path(f"/proc/sys/net/ipv4/conf/{kind}/rp_filter").write_text("2")
+        for who, (address, gives) in PEOPLE.items():
+            sh("ip", "netns", "add", who)
+            sh("ip", "-n", who, "link", "set", "lo", "up")
+            sh("ip", "-n", who, "link", "add", "lan", "type", "bridge")
+            sh("ip", "-n", who, "address", "add", address, "dev", "lan")
+            sh("ip", "-n", who, "link", "set", "lan", "up")
+            if gives:
+                self.start("ip", "netns", "exec", who, sys.executable, HERE, "--addresses", address.split("/")[0])
+        self.internet(True)
+        self.start("ip", "netns", "exec", "home", sys.executable, HERE, "--internet")
+        pathlib.Path("/run/dbus/conf").write_text("""<busconfig><type>system</type>
+            <listen>unix:path=/run/dbus/system_bus_socket</listen><auth>EXTERNAL</auth>
+            <policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy>
+            </busconfig>""")
+        self.start("dbus-daemon", "--nofork", "--config-file=/run/dbus/conf")
+        self.until(lambda: os.path.exists("/run/dbus/system_bus_socket"))
+        log = open("/run/log/dispatcher", "w")
+        self.start(self.program("nm-dispatcher"), "--persist", stdout=log, stderr=log)
+        log = open("/run/log/manager", "w")
+        self.start(self.program("NetworkManager"), "--debug", "--log-level=INFO", stdout=log, stderr=log)
+        self.until(lambda: self.nmcli("-t", "-f", "RUNNING", "general", ok=False) == "running")
+        threading.Thread(target=self.keep_asking, daemon=True).start()
+        page = http.server.ThreadingHTTPServer(("0.0.0.0", 8000), Answer)
+        threading.Thread(target=page.serve_forever, daemon=True).start()
+
+    def write_settings(self):
+        text = (OVERLAY / "etc/NetworkManager/NetworkManager.conf").read_text()
+        for old, new in ((r"^path=.*$", "path=/run/state/connections"),
+                         (r"^match-device=type:wifi$", "match-device=interface-name:wifi*"),
+                         (r"^match-device=type:ethernet$", "match-device=type:ethernet,except:interface-name:wifi*"),
+                         (r"^uri=.*$", f"uri=http://{INTERNET}/generate_204\ninterval=5")):
+            text, times = re.subn(old, new, text, flags=re.M)
+            assert times == 1, old
+        settings = self.folder / "etc/NetworkManager"
+        (settings / "NetworkManager.conf").write_text(text)
+        shutil.copytree(OVERLAY / "etc/NetworkManager/dispatcher.d", settings / "dispatcher.d")
+        sh("chown", "-R", "root:root", settings)
+
+    def nmcli(self, *words, ok=True):
+        return sh(self.program("nmcli"), *words, ok=ok)
+
+    def until(self, fn, seconds=20.):
+        """How long it took."""
+        start = time.monotonic()
+        while not fn():
+            if time.monotonic() - start > seconds:
+                raise AssertionError(f"not within {seconds} s")
+            time.sleep(.05)
+        return time.monotonic() - start
+
+    # ---- cables
+
+    def plug(self, name, who):
+        far = name + "-end"
+        sh("ip", "link", "add", name, "type", "veth", "peer", "name", far, "netns", who)
+        sh("ip", "-n", who, "link", "set", far, "master", "lan", "up")
+
+    def join_wifi(self):
+        # Wi-Fi's own place is 600 where a cable's is 100.
+        self.nmcli("connection", "add", "type", "ethernet", "ifname", "wifi0", "con-name", "Home Wi-Fi", "ipv4.route-metric", "600",
+                   "ipv6.method", "disabled")
+        self.plug("wifi0", "home")
+
+    def pull_out(self, name):
+        """The cable out of the adapter."""
+        who = next(w for w in PEOPLE if name + "-end" in sh("ip", "-n", w, "-br", "link"))
+        sh("ip", "-n", who, "link", "set", name + "-end", "down")
+
+    def unplug(self, name):
+        """The adapter out of the socket."""
+        sh("ip", "link", "delete", name)
+
+    # ---- what came of it
+
+    def internet(self, there):
+        sh("ip", "-n", "home", "address", "add" if there else "delete", INTERNET + "/32", "dev", "lo")
+
+    def way(self):
+        found = re.search(r"dev (\S+)", sh("ip", "route", "get", INTERNET, ok=False))
+        return found[1] if found else ""
+
+    def carries(self, name):
+        return lambda: self.way() == name
+
+    def address(self, name):
+        found = re.search(r"inet (\S+)/", sh("ip", "-4", "address", "show", "dev", name, ok=False))
+        return found[1] if found else ""
+
+    def device(self, name, what):
+        path = self.nmcli("-g", "GENERAL.DBUS-PATH", "device", "show", name)
+        return self.ask(path, "org.freedesktop.NetworkManager.Device", what)
+
+    def ask(self, path, interface, what):
+        out = sh("dbus-send", "--system", "--print-reply=literal", "--dest=org.freedesktop.NetworkManager", path,
+                 "org.freedesktop.DBus.Properties.Get", f"string:{interface}", f"string:{what}")
+        return out.split()[-1]
+
+    def primary(self):
+        return self.ask("/org/freedesktop/NetworkManager", "org.freedesktop.NetworkManager", "PrimaryConnectionType")
+
+    @staticmethod
+    def reach():
+        try:
+            with socket.create_connection((INTERNET, 80), .5) as s:
+                s.sendall(b"GET /radio HTTP/1.0\r\n\r\n")
+                return b"204" in s.recv(100)
+        except OSError:
+            return False
+
+    def keep_asking(self):
+        while True:
+            if not self.reach():
+                self.missed.append(time.monotonic())
+            time.sleep(.1)
+
+    @staticmethod
+    def checks():
+        return pathlib.Path("/run/asked").read_text().count("generate_204") if os.path.exists("/run/asked") else 0
+
+    @staticmethod
+    def forwards(name):
+        return pathlib.Path(f"/proc/sys/net/ipv4/conf/{name}/forwarding").read_text().strip()
+
+
+def opens(who, address, port):
+    try_it = f"import socket; socket.create_connection(('{address}', {port}), 1.5)"
+    return not subprocess.run(["ip", "netns", "exec", who, sys.executable, "-c", try_it], stderr=subprocess.DEVNULL).returncode
+
+
+# What has to be true
+
+def only_wifi(r):
+    r.join_wifi()
+    took = r.until(r.carries("wifi0"))
+    time.sleep(6)
+    assert r.checks() == 0, "Wi-Fi alone asks nobody whether there is internet"
+    return f"joined after {took:.1f} s, and nobody was asked about the internet"
+
+
+def a_cable_goes_first(r):
+    r.missed.clear()
+    open_before = socket.create_connection((INTERNET, 80), 3)
+    r.plug("cable0", "home")
+    took = r.until(r.carries("cable0"))
+    r.until(lambda: r.primary() == "802-3-ethernet")
+    assert r.device("cable0", "Ip4Connectivity") == "4"
+    assert r.address("wifi0").startswith("192.168.1.") and r.address("cable0").startswith("192.168.1.")
+    time.sleep(2)
+    open_before.sendall(b"GET /still-here HTTP/1.0\r\n\r\n")
+    assert b"204" in open_before.recv(100), "what was open over Wi-Fi was cut off"
+    assert not r.missed, f"the internet was away {len(r.missed)} times"
+    return f"nothing set, the internet moved to the cable after {took:.1f} s and was never away"
+
+
+def pulled_out(r):
+    r.pull_out("cable0")
+    took = r.until(r.carries("wifi0"))
+    r.until(lambda: r.device("cable0", "State") == "20")  # unplugged
+    assert r.reach()
+    r.unplug("cable0")
+    return f"back to Wi-Fi after {took:.1f} s"
+
+
+def adapter_pulled_out(r):
+    r.plug("cable1", "home")
+    r.until(r.carries("cable1"))
+    r.unplug("cable1")
+    took = r.until(r.carries("wifi0"), 2)
+    return f"back to Wi-Fi after {took:.1f} s"
+
+
+def a_computer_without_internet(r):
+    r.missed.clear()
+    r.plug("cable2", "computer")
+    took = r.until(lambda: r.address("cable2").startswith("192.168.50."))
+    r.until(lambda: r.device("cable2", "State") == "100")
+    time.sleep(8)
+    assert r.way() == "wifi0" and not r.missed, f"by {r.way()}, away {len(r.missed)} times"
+    assert r.device("cable2", "Ip4Connectivity") != "4"
+    # The only way there is, once Wi-Fi is gone.
+    r.nmcli("connection", "down", "Home Wi-Fi")
+    r.until(r.carries("cable2"))
+    r.nmcli("connection", "up", "Home Wi-Fi")
+    r.until(r.carries("wifi0"))
+    r.unplug("cable2")
+    return f"an address after {took:.1f} s, and the internet stayed with Wi-Fi all the time"
+
+
+def a_computer_that_gives_no_address(r):
+    # NetworkManager only takes an address itself once it has something else to show, which is the one of IPv6.
+    if not os.path.exists("/proc/sys/net/ipv6"):
+        return "NOT TRIED, this computer's Linux has no IPv6, and the radio's does"
+    r.missed.clear()
+    r.plug("cable3", "bare")
+    took = r.until(lambda: r.address("cable3").startswith("169.254."), 90)
+    joined = r.until(lambda: r.device("cable3", "State") == "100", 90)
+    assert opens("bare", r.address("cable3"), 8000), "the computer can't open the radio's page"
+    assert r.way() == "wifi0" and not r.missed
+    r.unplug("cable3")
+    return f"the radio takes an address itself after {took:.0f} s (joined after {took + joined:.0f} s), and the computer reaches it"
+
+
+def the_router_loses_its_line(r):
+    r.plug("cable4", "home")
+    r.until(r.carries("cable4"))
+    r.internet(False)
+    took = r.until(r.carries("wifi0"), 60)
+    r.internet(True)
+    back = r.until(r.carries("cable4"), 60)
+    r.unplug("cable4")
+    r.until(r.carries("wifi0"))
+    return f"off the cable after {took:.0f} s and on it again after {back:.0f} s (asking every 5 s here, every 5 minutes on the radio)"
+
+
+def nothing_is_passed_on(r):
+    """Whoever is on the hotspot reaches the radio, not the network behind the cable."""
+    r.nmcli("connection", "down", "Home Wi-Fi")
+    r.plug("cable5", "home")
+    r.until(r.carries("cable5"))
+    sh("ip", "link", "add", "wifi1", "type", "veth", "peer", "name", "phone", "netns", "bare")
+    sh("ip", "-n", "bare", "address", "add", "10.42.0.50/24", "dev", "phone")
+    sh("ip", "-n", "bare", "link", "set", "phone", "up")
+    sh("ip", "-n", "bare", "route", "add", "192.168.1.0/24", "via", "10.42.0.1")
+    sh("ip", "-n", "home", "route", "add", "10.42.0.0/24", "via", r.address("cable5"))
+    r.nmcli("connection", "add", "type", "ethernet", "ifname", "wifi1", "con-name", "OX62 hotspot", "autoconnect", "no",
+            "ipv4.method", "shared", "ipv4.addresses", "10.42.0.1/24", "ipv6.method", "disabled")
+    r.nmcli("connection", "up", "OX62 hotspot")
+    r.until(lambda: r.forwards("wifi1") == "0")
+    assert r.forwards("cable5") == "0"
+    assert opens("bare", "10.42.0.1", 8000), "a phone on the hotspot can't open the radio's page"
+    assert not opens("bare", "192.168.1.1", 80), "a phone on the hotspot reached the home network"
+    # And it would have: this is what NetworkManager does by itself.
+    for name in ("wifi1", "cable5"):
+        pathlib.Path(f"/proc/sys/net/ipv4/conf/{name}/forwarding").write_text("1")
+    assert opens("bare", "192.168.1.1", 80), "this test can't tell"
+    for name in ("wifi1", "cable5"):
+        pathlib.Path(f"/proc/sys/net/ipv4/conf/{name}/forwarding").write_text("0")
+    # Another adapter comes and goes meanwhile.
+    r.plug("cable6", "computer")
+    r.until(lambda: r.device("cable6", "State") == "100")
+    r.unplug("cable6")
+    time.sleep(1)
+    assert r.forwards("wifi1") == "0" and r.forwards("cable5") == "0"
+    r.nmcli("connection", "down", "OX62 hotspot")
+    r.unplug("cable5")
+    r.nmcli("connection", "up", "Home Wi-Fi")
+    return "a phone on the hotspot reaches the radio, but not the network on the cable"
+
+
+def main():
+    if sys.argv[1] == "--addresses":
+        return give_addresses(sys.argv[2])
+    if sys.argv[1] == "--internet":
+        return http.server.ThreadingHTTPServer(("0.0.0.0", 80), Answer).serve_forever()
+    if "OX62_CABLE_TEST" not in os.environ:
+        os.environ["OX62_CABLE_TEST"] = "1"
+        os.execvp("unshare", ["unshare", "--net", "--mount", "--pid", "--fork", "--mount-proc", "--kill-child", sys.executable,
+                              HERE, pathlib.Path(sys.argv[1]).resolve(), *sys.argv[2:]])
+    assert sh("ip", "-br", "link").split()[0] == "lo" and len(sh("ip", "-br", "link").splitlines()) == 1, "not a network of its own"
+    r = Radio(pathlib.Path(sys.argv[1]))
+    bad = 0
+    if "KEEP" in os.environ:  # a folder for the logs
+        atexit.register(lambda: shutil.copytree("/run/log", os.environ["KEEP"], dirs_exist_ok=True))
+    r.set_up()
+    for test in (only_wifi, a_cable_goes_first, pulled_out, adapter_pulled_out, a_computer_without_internet,
+                 a_computer_that_gives_no_address, the_router_loses_its_line, nothing_is_passed_on):
+        name = test.__name__.replace("_", " ")
+        try:
+            print(f"ok    {name}: {test(r)}", flush=True)
+        except Exception:
+            bad += 1
+            print(f"WRONG {name}\n{traceback.format_exc()}", flush=True)
+    return bad
+
+
+if __name__ == "__main__":
+    sys.exit(main())

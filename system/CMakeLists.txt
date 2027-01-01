@@ -1,6 +1,5 @@
 # What holds the services together on the radio: who may ask whom, the users and folders, and the order of starting.
 install(FILES org.ox62.conf DESTINATION ${CMAKE_INSTALL_DATADIR}/dbus-1/system.d)
-install(FILES 10-ox62.rules DESTINATION ${CMAKE_INSTALL_DATADIR}/polkit-1/rules.d)
 install(FILES ox62.sysusers DESTINATION lib/sysusers.d RENAME ox62.conf)
 install(FILES ox62.tmpfiles DESTINATION lib/tmpfiles.d RENAME ox62.conf)
 install(FILES ox62.target ox62-ready.target DESTINATION lib/systemd/system)

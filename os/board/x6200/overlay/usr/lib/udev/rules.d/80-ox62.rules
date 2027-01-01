@@ -6,5 +6,8 @@ KERNEL=="gpiochip*", SUBSYSTEM=="gpio", OWNER="ox62-radio"
 # The serial line on the USB cable.
 KERNEL=="ttyS2", OWNER="ox62-usb"
 
+# SmartCW, a Morse keyer, has a small network of its own on its USB cable. It never leads to the internet.
+SUBSYSTEM=="net", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="ff42|ff43", ENV{NM_UNMANAGED}="1"
+
 # How bright the screen is.
 SUBSYSTEM=="backlight", ACTION=="add", RUN+="/usr/bin/chown ox62-display /sys$devpath/brightness /sys$devpath/bl_power"

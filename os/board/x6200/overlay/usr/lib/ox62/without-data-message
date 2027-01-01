@@ -1,0 +1,7 @@
+#!/bin/sh
+# Said again every five minutes, because a message is gone after a few seconds.
+while :; do
+	busctl call org.ox62.Display /org/ox62/Display org.ox62.Change1 Do ss tell '{"kind": "warn", "text":
+		"The Data on the card can'"'"'t be read. It wasn'"'"'t erased, but what you save now isn'"'"'t kept."}'
+	sleep 300
+done

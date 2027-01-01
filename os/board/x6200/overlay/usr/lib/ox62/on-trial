@@ -1,0 +1,6 @@
+#!/bin/sh
+# Whether the version that runs still has to show that it works. Each system copy that has done so has a file here. If only the
+# other one has it, there is something to go back to. On a new card neither has.
+copy=$(sed -n 's/.*rauc\.slot=\([AB]\).*/\1/p' /proc/cmdline)
+cd /var/lib/system-copies
+[ ! -e "works-$copy" ] && { [ -e works-A ] || [ -e works-B ]; }
