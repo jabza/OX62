@@ -95,7 +95,6 @@ public:
     std::optional<Sending> plan(double now);
     const Contact* contact() const { return now_ ? &*now_ : nullptr; }
     bool sending_now() const { return out_ && out_->on_air; }
-    bool calling_cq() const { return calling_; }
     bool is_auto() const { return auto_; }
     bool armed() const { return now_ || calling_ || auto_ || !over_.empty(); }
     std::vector<Saved> take_saved() { return std::exchange(saved_, {}); }
@@ -125,6 +124,7 @@ private:
     void save(Contact& c, double now);
     void finished(double now);
     void without_luck(const std::string& words, double now);
+    void nobody_there(double now);
     void put_away();
     Contact begin_with(const std::string& call, Says last) const;
 

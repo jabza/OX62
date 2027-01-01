@@ -23,7 +23,7 @@ Raster shades(int w, int h, int colours = 3) {
     return out;
 }
 
-std::string jpeg_of(const Raster& r) {
+std::string jpeg_of(const Raster& r, bool in_passes = false) {
     jpeg_compress_struct jpeg{};
     jpeg_error_mgr errors{};
     jpeg.err = jpeg_std_error(&errors);
@@ -36,6 +36,7 @@ std::string jpeg_of(const Raster& r) {
     jpeg.input_components = r.colours;
     jpeg.in_color_space = r.colours == 3 ? JCS_RGB : JCS_GRAYSCALE;
     jpeg_set_defaults(&jpeg);
+    if (in_passes) jpeg_simple_progression(&jpeg);
     jpeg_start_compress(&jpeg, TRUE);
     while (jpeg.next_scanline < jpeg.image_height) {
         auto* row = const_cast<uint8_t*>(r.at(0, static_cast<int>(jpeg.next_scanline)));
@@ -74,6 +75,17 @@ void files() {
     // A camera's picture comes smaller, but never smaller than asked for.
     const auto less = picture_in(jpeg_of(shades(3000, 2000)), 640);
     CHECK(less && less->w == 750 && less->h == 500);
+}
+
+// A small file can have the same pass over a big picture a hundred thousand times, and keep the radio busy
+// for hours.
+void endless_passes() {
+    const std::string good = jpeg_of(shades(60, 60), true);
+    CHECK(picture_in(good).has_value());
+    const size_t last = good.rfind("\xff\xda"), end = good.rfind("\xff\xd9");
+    std::string bad = good.substr(0, end);
+    for (int i = 0; i < 1000; ++i) bad += good.substr(last, end - last);
+    CHECK(!picture_in(bad + good.substr(end)).has_value());
 }
 
 void not_pictures() {
@@ -187,6 +199,7 @@ void less_grain() {
 
 int main() {
     files();
+    endless_passes();
     not_pictures();
     sizes();
     words();

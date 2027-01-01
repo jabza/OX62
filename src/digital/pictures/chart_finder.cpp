@@ -12,6 +12,7 @@ constexpr double before_s = 20;     // the start tone and the first black lines,
 constexpr double next_start_s = 8;  // the same of the next chart, which isn't this one's
 constexpr int most_lines = 3600;    // 30 minutes. The longest charts take 20
 constexpr int fewest_lines = 20;
+constexpr int more_after_stop = 3 * rate;  // of the stop tone: finish_chart() needs three whole lines of it
 }  // namespace
 
 ChartFinder::ChartFinder(bool under_way, std::function<void(ChartNow)> drawn)
@@ -34,7 +35,8 @@ void ChartFinder::hear(double time, std::span<const float> samples) {
         begin(time);
     }
     if (!coming_) return sound_.keep_only(before_s);
-    if (wefax_decoder_auto_stop_detected(decoder_.get()) || lines() >= most_lines) return end();
+    if (wefax_decoder_auto_stop_detected(decoder_.get())) after_stop_ += std::ssize(samples);
+    if (after_stop_ >= more_after_stop || lines() >= most_lines) return end();
     if (lines() - drawn_lines_ >= std::max(20, lines() / 20)) draw(false);
 }
 
@@ -68,6 +70,7 @@ void ChartFinder::draw(bool ended) {
 void ChartFinder::end() {
     if (std::exchange(coming_, false) && lines() >= fewest_lines) draw(true);
     dots_.clear();
+    after_stop_ = 0;
     sound_.keep_only(0);
     wefax_decoder_reset(decoder_.get());
     begun_ = 0;

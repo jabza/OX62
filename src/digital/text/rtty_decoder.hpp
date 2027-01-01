@@ -58,7 +58,7 @@ private:
     std::vector<Step> steps_ = std::vector<Step>(kept);
     int64_t now_ = 0;     // steps heard
     int64_t given_ = -1;  // where the last letter that was given ended
-    int64_t good_ = -100'000;
+    int64_t good_ = 0;
     float noise_ = 0, mark_ = 0, space_ = 0;  // the usual power of each
     RttyTones tones_;
 };

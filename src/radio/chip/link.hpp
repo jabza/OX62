@@ -37,16 +37,16 @@ using Clock = std::chrono::steady_clock;
 // Two threads: one that writes what the service wants the chip to do, again and again, and one that reads the
 // chip's packets. I2C can stand still for a second, so it can't be on the thread that reads.
 //
-// The chip never says what its settings are, and it takes its power away when the whole set doesn't come
-// every second or so. So the first thread keeps the last thing asked for and writes that, whatever else
-// happens.
+// The chip never says what its settings are, and it wants the whole set again every second or so. So the
+// first thread keeps the last thing asked for and writes that, whatever else happens. After a pause of its
+// own that was too long it begins anew, because the chip may have its own table of bands again (wire.hpp).
 class Link {
 public:
     struct Status {
         bool up = false;                 // the chip answers and has its settings
         bool gone = false;               // it has not answered for a minute
         std::string firmware;            // like "1.0.8"
-        std::optional<Block> block;      // the calibration as it was when start() was called
+        std::optional<Block> block;      // the calibration as it was before we wrote
         uint64_t pressed = 0;            // the number of the press that is on the chip, 0 for none
         uint64_t failed = 0;             // the number of the last press that could not be put there
         std::optional<BandTable> table;  // what the chip's own table of bands is now, when that is known
@@ -61,12 +61,18 @@ public:
     };
 
     // Both call back on the loop.
-    Link(Loop& loop, std::string chip_path, std::string stream_path, Pins& pins, Events events);
+    // copy_path is where the calibration is kept as it was before we ever wrote, until the radio is switched
+    // off.
+    Link(Loop& loop, std::string chip_path, std::string stream_path, Pins& pins, Events events,
+         std::string copy_path = "");
     ~Link() { stop(); }
     Link(const Link&) = delete;
     Link& operator=(const Link&) = delete;
 
     void start();
+    // Whether to reset a chip that doesn't answer. Not one that may be without its firmware, waiting to get
+    // it. Once it answers it may again.
+    void may_reset(bool may) { may_reset_ = may; }
     // Lets go of the chip altogether, for the firmware updater. Nothing is sent or read until start().
     void stop();
 
@@ -86,6 +92,10 @@ public:
 
     // Sends the whole set again now.
     void again();
+    // Holds the chip's reset for a moment. The only way to end what it sends when it listens to nothing else.
+    void restart_chip();
+    // Has the chip cut the radio's power, now.
+    void cut_the_power();
 
 private:
     struct Held {
@@ -102,6 +112,7 @@ private:
     };
 
     void write_thread();
+    void pulse_reset();
     bool bring_up();
     bool work();
     void step(const Wanted& w);
@@ -116,6 +127,8 @@ private:
     bool packets_come() const;
     bool just_sent() const;
     std::optional<Block> calibration();
+    std::optional<Block> before_us(const std::optional<Block>& now) const;
+    void look_at_the_table();
     void write_table(const BandTable& table);
     const char* put_table(const BandTable& table);
 
@@ -130,15 +143,16 @@ private:
     Loop& loop_;
     Pins& pins_;
     const Events events_;
-    const std::string stream_path_;
+    const std::string stream_path_, copy_path_;
     uint64_t run_ = 0;  // so that news from before a stop() is thrown away
     uint64_t sets_ = 0, presses_ = 0;
 
     std::mutex mutex_;
     std::condition_variable wake_;
     Wanted wanted_;
-    bool changed_ = false, again_ = false, came_back_ = false;
+    bool changed_ = false, again_ = false, came_back_ = false, restart_ = false, cut_ = false;
     std::atomic<bool> stop_ = true;
+    std::atomic<bool> may_reset_ = true;
 
     std::atomic<uint64_t> written_ = 0;
     std::atomic<Clock::time_point> last_sending_{};  // when the chip last transmitted, or could have
@@ -150,7 +164,7 @@ private:
     // Only the write thread uses these.
     Wire wire_;
     Status status_, told_;
-    // As the chip was when we began. Kept when the link begins anew, or our own spoiled one would be taken
+    // As the chip was before we wrote. Kept when the link begins anew, or our own spoiled one would be taken
     // for the factory's.
     std::optional<Block> first_;
     std::optional<BandTable> found_;  // the table that was on the chip, until we write one

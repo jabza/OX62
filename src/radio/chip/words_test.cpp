@@ -1,3 +1,12 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Parts of this are from x6200control (https://github.com/gdyuldin/x6200control) and from OpenX6X00
+// (https://github.com/Guru-RF/OpenX6X00), both under the LGPL 2.1 or later. Section 3 of that licence allows
+// the GPL instead, and here it's version 3. Changed for OX62 in December 2026.
+//   x6200control: Copyright (c) 2022 Belousov Oleg aka R1CBU
+//   x6200control: Copyright (c) 2022 Rui Oliveira aka CT7ALW
+//   src/hw/x6200/hw_x6200.c, the flow and the start: Copyright (c) 2022-2023 Belousov Oleg aka R1CBU
+//   src/hw/x6200/hw_x6200.c: Copyright (c) 2026 RF.Guru
+
 // The words as the library OpenX6X00 uses put them on the wire, read off a pretend I2C bus. And what must
 // never be in them, whatever the settings are.
 #include "words.hpp"

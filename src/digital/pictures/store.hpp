@@ -30,6 +30,7 @@ struct Saved {
     int64_t bytes = 0;
 };
 
+std::string read_whole(const std::string& path);  // throws
 // Whoever reads the file meanwhile has the old one or the new one, and never half of it. Throws.
 void write_whole(const std::string& path, const std::string& bytes);
 

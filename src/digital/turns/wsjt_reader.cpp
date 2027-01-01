@@ -19,10 +19,9 @@ namespace {
 using namespace std::chrono_literals;
 using Steady = std::chrono::steady_clock;
 
-constexpr double step_s = 3456.0 / rate;  // wsjt-codec counts the sound in steps of this
-constexpr size_t behind = 2;              // so many turns to read: it doesn't keep up
-constexpr size_t far_behind = 4;          // the next one isn't read
-constexpr double half_speed_db = 3;       // at half the speed noise is half as wide, and that is what it measures
+constexpr size_t behind = 2;         // so many turns to read: it doesn't keep up
+constexpr size_t far_behind = 4;     // the next one isn't read
+constexpr double half_speed_db = 3;  // at half the speed noise is half as wide, and that is what it measures
 
 struct Label {
     std::string utc, digits;  // "12:00:15" to wsjt-codec, "120015" from it
@@ -50,7 +49,7 @@ public:
         : loop_(start.loop),
           finds_(start.finds),
           mode_(mode),
-          cutter_(mode.turn_s, mode.wanted_s,
+          cutter_(mode.turn_s, mode.wanted_s + mode.later_s,
                   {[this](const Turn& t) { begins(t); }, [this](std::span<const float> s) { sound(s); },
                    [this] { ends(); }}),
           codec_(loop_, "wsjt-read", [this] { begun(); }, [this](const json& line) { hears(line); }) {
@@ -101,7 +100,9 @@ private:
     struct Sent {
         Turn turn;
         std::string label;
+        double from_s = 0;       // where its sound begins in the turn
         bool whole = false;      // its answer will come
+        bool silent = false;     // and at once: a long hole in the sound brings many such turns together
         bool elsewhere = false;  // the radio has gone to another frequency since
     };
     struct Look {
@@ -130,7 +131,7 @@ private:
     size_t turns_waiting() const {
         std::set<double> turns;
         for (const Sent& s : sent_)
-            if (s.whole) turns.insert(s.turn.begins);
+            if (s.whole && !s.silent) turns.insert(s.turn.begins);
         return turns.size();
     }
 
@@ -138,46 +139,53 @@ private:
         const size_t waiting = turns_waiting();
         hurry_ = waiting >= behind;
         left_out_ = waiting >= far_behind;
-        if (left_out_) return log_warning(mode_.name + ": the radio is too busy, so a turn isn't read");
+        if (left_out_) return log_warning("The radio is too busy, so a turn isn't read");
         turn_ = turn;
+        silent_ = true;
         sound_.clear();
         stretch_ = {};
-        look(hurry_ ? 1 : mode_.looks.front());
+        wanted_ = samples_in(mode_.wanted_s);
+        look(hurry_ ? 1 : mode_.looks.front(), 0);
     }
 
     // One period begins with this for wsjt-codec, and the one before is over, whole or not.
-    void look(int how_hard) {
+    void look(int how_hard, double from_s) {
         const Label label = label_of(turn_);
         codec_.tell({{"t", "discontinuity"}});
         codec_.tell({{"t", "configure"}, {"utc", label.utc}, {"depth", how_hard}});
         std::erase_if(sent_, [](const Sent& s) { return !s.whole; });
-        sent_.push_back({turn_, label.digits});
+        sent_.push_back({turn_, label.digits, from_s});
     }
 
     void sound(std::span<const float> samples) {
         if (left_out_) return;
-        if (mode_.slower == 1) return give(samples);
-        give(stretch_.twice(samples));
-    }
-
-    void give(std::span<const float> samples) {
-        if (sent_.empty()) return;  // it was started again since
-        codec_.sound(samples);
-        if (mode_.looks.size() > 1) sound_.insert(sound_.end(), samples.begin(), samples.end());
+        silent_ = silent_ && std::all_of(samples.begin(), samples.end(), [](float s) { return s == 0; });
+        const auto stretched =
+            mode_.slower == 1 ? std::vector(samples.begin(), samples.end()) : stretch_.twice(samples);
+        if (mode_.looks.size() > 1) sound_.insert(sound_.end(), stretched.begin(), stretched.end());
+        const size_t some = std::min(wanted_, stretched.size());
+        if (!some) return;
+        codec_.sound(std::span(stretched).first(some));
+        wanted_ -= some;
+        if (wanted_ || sent_.empty()) return;
+        sent_.back().whole = true;
+        sent_.back().silent = silent_;
+        // With one look it's told not to wait for the rest of the turn. The other modes begin by themselves
+        // when they have this much.
+        if (mode_.looks.size() == 1) codec_.tell({{"t", "flush"}});
     }
 
     void ends() {
-        if (left_out_ || sent_.empty()) return;
-        sent_.back().whole = true;
-        // With one look it's told not to wait for the rest of the turn. The other modes begin by themselves
-        // when they have this much.
-        if (mode_.looks.size() == 1) return codec_.tell({{"t", "flush"}});
-        for (size_t i = 1; i < mode_.looks.size() && !hurry_; ++i) {
-            look(mode_.looks[i]);
-            codec_.sound(sound_);
+        if (left_out_ || hurry_) return;
+        for (size_t i = 1; i < mode_.looks.size(); ++i) {
+            look(mode_.looks[i], mode_.later_s);
+            codec_.sound(std::span(sound_).subspan(samples_in(mode_.later_s)));
             sent_.back().whole = true;
+            sent_.back().silent = silent_;
         }
     }
+
+    size_t samples_in(double s) const { return static_cast<size_t>(std::lround(s * rate)) * mode_.slower; }
 
     // ---- From it
 
@@ -203,7 +211,8 @@ private:
         end_look();
         read(line.value("busy", false));
         const Sent* s = answered(line.value("period_end", ""));
-        if (reading_ && s) look_ = {s->turn, heard_, line.value("nzhsym", 0) * step_s / mode_.slower};
+        if (reading_ && s)
+            look_ = {s->turn, heard_, s->from_s + line.value("nzhsym", 0) * mode_.step_s / mode_.slower};
     }
 
     void message(const json& line) {
@@ -216,7 +225,7 @@ private:
         if (row.text.empty() || !said_.insert(row.text).second) return;
         row.time = s->turn.begins;
         row.snr_db = line.value("snr", 0.0f) + (mode_.slower == 1 ? 0 : half_speed_db);
-        row.late_s = line.value("dt", 0.0f) / static_cast<float>(mode_.slower);
+        row.late_s = static_cast<float>(line.value("dt", 0.0) / mode_.slower + s->from_s);
         row.hz = line.value("audio_freq", line.value("freq", 0.0f)) * static_cast<float>(mode_.slower);
         row.drift_hz = line.value("drift", 0.0f) / 2;  // over WSPR's two minutes
         if (look_) ++look_->messages;
@@ -241,8 +250,7 @@ private:
     }
 
     void watch() {
-        const bool waits =
-            std::any_of(sent_.begin(), sent_.end(), [](const Sent& s) { return s.whole; });
+        const bool waits = std::any_of(sent_.begin(), sent_.end(), [](const Sent& s) { return s.whole; });
         const double silent = std::chrono::duration<double>(Steady::now() - heard_).count();
         if (waits && silent > mode_.hangs_s) codec_.again("it hangs");
     }
@@ -253,8 +261,10 @@ private:
     json settings_;
     TurnCutter cutter_;
     Stretch stretch_;
-    Turn turn_;                // that is coming in
-    std::vector<float> sound_;  // of it, for the second look
+    Turn turn_;                 // that is coming in
+    size_t wanted_ = 0;         // samples that the first look still needs
+    std::vector<float> sound_;  // of the turn, for the second look
+    bool silent_ = true;
     bool hurry_ = false, left_out_ = false;
     std::deque<Sent> sent_;
     std::optional<Look> look_;

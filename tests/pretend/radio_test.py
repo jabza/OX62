@@ -202,6 +202,24 @@ class Breaches(unittest.TestCase):
         self.linux.write(0xF000, bytes(block))
         self.assertEqual(self.linux.breaches(), "")
 
+    def test_a_pause(self):
+        """After a pause its list of bands is the factory's again, though its packets never stop."""
+        self.linux.chip.block[chip.OPEN_BYTE] = 1
+        self.linux.set(12, 0x40000)
+        self.linux.go(1.1, block=False)
+        self.assertEqual((self.linux.chip.block[chip.OPEN_BYTE], self.linux.chip.sending.going), (1, True))
+        self.linux.go(0.2, block=False)
+        self.assertEqual((self.linux.chip.block[chip.OPEN_BYTE], self.linux.chip.sending), (0, None))
+        self.assertTrue(self.linux.chip.streams())
+        # A program that hangs with the Morse line down stays on the air.
+        self.linux.set(12, 0)
+        self.linux.set(4, 0)
+        self.linux.chip.gpio(self.linux.now, 203, 0)
+        self.linux.go(3, block=False)
+        self.assertEqual((self.linux.chip.sending.who, self.linux.chip.sending.going), ("morse", True))
+        self.linux.chip.gpio(self.linux.now, 203, 1)
+        self.linux.breaches()
+
     def test_a_silent_linux(self):
         self.linux.go(189, block=False)
         self.assertFalse(self.linux.chip.off)
@@ -268,14 +286,19 @@ class Transmitting(unittest.TestCase):
         self.linux.set(20, 0x141E0A00)
         self.assertEqual(self.chip.watts(), 0)
 
-    def test_without_the_block_the_power_goes(self):
+    def test_without_a_word_the_power_goes(self):
         self.linux.set(12, 0x40000)
         self.linux.go(1)
         self.linux.go(3, block=False)
         self.assertEqual(self.chip.watts(), 0)
-        self.assertTrue(self.tx())
+        self.assertFalse(self.tx())
         self.assertFalse(self.chip.air[-1].going)
         self.assertLess(self.chip.air[-1].seconds, 2.3)
+        # Whoever holds the microphone's button gets no power either, until Linux is back.
+        self.chip.held.add("hand_mic")
+        self.linux.go(1, block=False)
+        self.assertTrue(self.tx())
+        self.assertEqual(self.chip.watts(), 0)
 
     def test_the_chips_own_list_of_bands(self):
         self.chip.held.add("hand_mic")

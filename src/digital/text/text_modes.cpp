@@ -38,6 +38,7 @@ TextKind rtty_reads(const std::string& kind) {
     t.reach_hz = 100;
     t.near_hz = 20;
     t.off_hz = 8;
+    t.mistaken_hz = 0;
     t.quiet_s = 2;
     t.kept_s = 4;
     return t;
@@ -77,6 +78,7 @@ TextKind psk_reads(float baud) {
     t.reach_hz = 30;
     t.near_hz = 5;
     t.off_hz = 2.5f;
+    t.mistaken_hz = baud / 2;
     t.quiet_s = 3;
     t.kept_s = 4;
     return t;
@@ -118,6 +120,7 @@ TextKind olivia_reads(const std::string& kind) {
     t.reach_hz = 120;
     t.near_hz = 100;
     t.off_hz = 8;
+    t.mistaken_hz = 0;
     t.quiet_s = 5;  // a block takes two of them
     t.kept_s = 12;
     return t;

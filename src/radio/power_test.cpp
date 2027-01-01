@@ -36,13 +36,30 @@ static void a_bad_antenna() {
     CHECK(second && *second >= 250ms && *second <= 300ms);
     CHECK_EQ(*g.most(), 1.25);
     for (int i = 0; i < 100; ++i) g.reading(zero + 1500ms + i * 35ms, true, 1, 9, 1.25);
-    CHECK_EQ(*g.most(), 0.5);  // no lower: it doesn't stop anybody
+    CHECK_EQ(*g.most(), 0.5);
+    CHECK(g.hopeless());  // 3.5 s, and nothing helped
     // It stays low as long as this one lasts, also when the antenna is fine at half a watt, and over a pause.
     CHECK(!g.reading(zero + 5s, true, 0.5, 1.2, 0.5));
     CHECK(!changes(g, zero + 5s, 950ms, false, 0, 0, 0.5));
     CHECK(g.most().has_value());
     CHECK(changes(g, zero + 5950ms, 100ms, false, 0, 0, 0.5).has_value());
-    CHECK(!g.most());
+    CHECK(!g.most() && !g.hopeless());
+}
+
+// Only one that stays very bad ends it, and nobody waits long for that.
+static void no_antenna_at_all() {
+    AntennaGuard none, poor, mended;
+    std::optional<std::chrono::milliseconds> ended;
+    for (auto at = 0ms; at < 20s; at += 35ms) {
+        none.reading(zero + at, true, 1, 9, 5);
+        poor.reading(zero + at, true, 1, 2.8, 5);
+        mended.reading(zero + at, true, 1, at % 2s < 100ms ? 1.5 : 9, 5);
+        if (none.hopeless() && !ended) ended = at;
+    }
+    CHECK(ended && *ended > 2500ms && *ended < 4500ms);
+    CHECK_EQ(*poor.most(), 0.5);
+    CHECK(!poor.hopeless());
+    CHECK(!mended.hopeless());
 }
 
 static void a_good_antenna() {
@@ -79,6 +96,7 @@ static void the_antenna_in_morse() {
         }
         CHECK(lowered && *lowered <= 1500ms);
         CHECK_EQ(*bad.most(), 0.5);
+        CHECK(!good.hopeless());
     }
 }
 
@@ -180,6 +198,26 @@ static void sending_pulls_it_down() {
     CHECK_EQ(t.b.state().percent.value_or(-1), before);  // it takes a while to come back
 }
 
+// Lithium cells may be warm, but not while they charge.
+static void a_warm_battery() {
+    Bench t;
+    const auto charges_at = [&t](int celsius) {
+        t.p.battery_celsius = celsius;
+        t.run(1s, 7.8, 60, 13.8);
+        return t.b.state().charging;
+    };
+    CHECK(charges_at(25));
+    CHECK(charges_at(44));
+    CHECK(!charges_at(45));
+    CHECK(t.b.state().too_warm);
+    CHECK(!charges_at(43));  // or it would go on and off all the time
+    CHECK(charges_at(42));
+    CHECK(charges_at(-5));
+    // What the chip says itself counts as well.
+    t.p.battery_too_hot = true;
+    CHECK(!charges_at(43));
+}
+
 // ---- The meter and the picture
 
 static void what_is_in_front() {
@@ -238,12 +276,14 @@ static void the_picture() {
 int main() {
     a_bad_antenna();
     a_good_antenna();
+    no_antenna_at_all();
     the_antenna_in_morse();
     running_down();
     stuck_at_nothing();
     empty();
     chargers();
     sending_pulls_it_down();
+    a_warm_battery();
     what_is_in_front();
     the_meter();
     the_picture();

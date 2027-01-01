@@ -1,3 +1,10 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Parts of this are from OpenX6X00 (https://github.com/Guru-RF/OpenX6X00), under the LGPL 2.1 or later.
+// Section 3 of that licence allows the GPL instead, and here it's version 3. Changed for OX62 in December
+// 2026.
+//   src/bat_watch.c: names no author
+//   src/bat_est.c: Copyright (c) 2026 Giovanni Ricciardi IU1WXY
+
 #include "battery.hpp"
 
 #include <algorithm>
@@ -11,6 +18,7 @@ namespace {
 constexpr double empty_at = 7.0, not_empty_at = 7.2;
 constexpr double nothing_measured = 3.0;
 constexpr double strong_supply = 12.0;  // under it the battery runs down although it's plugged in
+constexpr int too_warm_at = 45, cool_again_at = 42;  // what lithium cells may have while they charge
 
 int percent_of(double volts) {
     // At 6.8 V and each 0.1 V above, on battery and receiving.
@@ -39,8 +47,9 @@ void Battery::reading(const chip::Packet& p, bool charging_allowed, Time now) {
     state_.there = !p.no_battery && p.battery_volts >= nothing_measured;
     state_.volts = p.battery_volts;
     follow_supply(p, now);
+    follow_heat(p);
     // The chip's own flag for charging is on whenever it's plugged in.
-    state_.charging = state_.plugged_in && charging_allowed && state_.there;
+    state_.charging = state_.plugged_in && charging_allowed && state_.there && !state_.too_warm;
     follow_empty(p);
     if (!state_.there) {
         state_.percent.reset();
@@ -83,6 +92,14 @@ void Battery::follow_empty(const chip::Packet& p) {
     }
     low_ = state_.steady && p.battery_volts <= empty_at ? low_ + 1 : 0;
     if (low_ >= 3) empty_ = true;
+}
+
+// The chip says when it's too hot. What to do about it is ours.
+void Battery::follow_heat(const chip::Packet& p) {
+    if (p.battery_too_hot || p.battery_celsius >= too_warm_at)
+        state_.too_warm = true;
+    else if (p.battery_celsius <= cool_again_at)
+        state_.too_warm = false;
 }
 
 int Battery::percent_from(const chip::Packet& p, Time now) {

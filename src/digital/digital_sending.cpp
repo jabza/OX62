@@ -89,6 +89,8 @@ void Digital::ready(std::vector<Wave> waves) {
 }
 
 void Digital::go() {
+    // Until Radio has said that it's there, it would go out on the person's own frequency. arrived() goes on.
+    if (!borrow_.is_there()) return;
     Going g;
     g.sound = std::move(waves_[part_].samples);
     length_ = g.sound.size();

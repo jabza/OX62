@@ -17,9 +17,21 @@ namespace {
 constexpr double day = 20'820 * 86400.0;
 const WsjtMode ft8{.name = "FT8", .turn_s = 15, .wanted_s = 14.4, .looks = {2}, .hangs_s = 1};
 const WsjtMode ft4{.name = "FT4", .turn_s = 7.5, .wanted_s = 6.048, .looks = {1, 3}, .hangs_s = 1};
-const WsjtMode ft2{.name = "FT4", .turn_s = 3.75, .wanted_s = 3.024, .looks = {1, 3}, .slower = 2, .hangs_s = 1};
-const WsjtMode wspr{
-    .name = "WSPR", .turn_s = 120, .wanted_s = 114, .looks = {3}, .cores = 3, .low_hz = 1400, .high_hz = 1600};
+const WsjtMode ft2{.name = "FT4",
+                   .turn_s = 3.75,
+                   .wanted_s = 3.024,
+                   .looks = {1, 3},
+                   .later_s = 0.35,
+                   .slower = 2,
+                   .hangs_s = 1};
+const WsjtMode wspr{.name = "WSPR",
+                    .turn_s = 120,
+                    .wanted_s = 114,
+                    .looks = {3},
+                    .step_s = 0.63,
+                    .cores = 3,
+                    .low_hz = 1400,
+                    .high_hz = 1600};
 
 struct Bench {
     Loop loop;
@@ -43,10 +55,10 @@ struct Bench {
         return {loop, clock, "", {"Q0ABC", "IO91WM", ""}, 1500, false, f};
     }
     // The first sample says how loud it is, for the pretend codec, and the rest of the turn is quiet.
-    void turn(int number, int level, double s = 0) {
+    void turn(int number, int level, double s = 0, double from_s = 0) {
         std::vector<float> sound(static_cast<size_t>((s ? s : mode.turn_s) * rate));
         sound[0] = static_cast<float>(level) / 32767;
-        for (size_t at = 0; at < sound.size(); at += 240)
+        for (auto at = static_cast<size_t>(from_s * rate); at < sound.size(); at += 240)
             reader->hear({day + number * mode.turn_s + static_cast<double>(at) / rate, false,
                           std::span(sound).subspan(at, std::min<size_t>(240, sound.size() - at))});
     }
@@ -73,7 +85,8 @@ void test_ft8() {
         b.turn(i, 100 + i);
         CHECK(b.got(static_cast<size_t>(i) + 1));
     }
-    CHECK(same(b.texts(), {"L100 D2 N172800 Q0ABC", "L101 D2 N172800 Q0ABC", "L102 D2 N172800 Q0ABC"}));
+    const Texts want = {"L100 D2 N172800 Q0ABC", "L101 D2 N172800 Q0ABC", "L102 D2 N172800 Q0ABC"};
+    if (!CHECK(same(b.texts(), want))) return;
     CHECK_EQ(b.rows[1].time, day + 15);
     CHECK_EQ(b.rows[1].hz, 1000.0f);
     CHECK_EQ(b.rows[1].snr_db, -12.0f);
@@ -95,7 +108,8 @@ void test_two_looks() {
     b.turn(1, 8);
     CHECK(b.got(6));
     wait_for(b.loop, 100);
-    // The other look has the same sound, and what the first one found doesn't come again before the next turn.
+    // The other look has the same sound, and what the first one found doesn't come again before the next
+    // turn.
     CHECK(same(b.texts(), {"L7 D1 N72576 Q0ABC", "CQ Q9XYZ IO91", "L7 D3 N72576 Q0ABC", "L8 D1 N72576 Q0ABC",
                            "CQ Q9XYZ IO91", "L8 D3 N72576 Q0ABC"}));
     CHECK_EQ(b.rows[1].time, day);
@@ -105,14 +119,22 @@ void test_two_looks() {
 
 void test_ft2() {
     Bench b(ft2);
-    b.turn(3, 9);
+    b.turn(3, 9, 3.2);
+    CHECK(wait_for(b.loop, 1000, [&] { return b.efforts.size() == 1; }));
+    b.turn(3, 9, 0, 3.2);
     CHECK(b.got(3));
     // The first sample of a turn is stretched like the others, so it doesn't come out as it went in.
     CHECK(b.rows[0].text.ends_with(" D1 N72576 Q0ABC"));
     CHECK_EQ(b.rows[0].time, day + 3 * 3.75);
     CHECK_EQ(b.rows[0].hz, 2000.0f);
     CHECK_EQ(b.rows[0].late_s, 0.2f);
+    CHECK(wait_for(b.loop, 1000, [&] { return b.efforts.size() == 2; }));
     CHECK(std::abs(b.efforts.at(0).sound_s - 3.024) < 0.01);
+    // The second look begins later in the turn, so the first sample isn't in it, and all of its times are
+    // later.
+    CHECK(std::abs(b.efforts.at(1).sound_s - 3.374) < 0.01);
+    CHECK_EQ(b.rows[2].text, "L0 D3 N72576 Q0ABC");
+    CHECK_EQ(b.rows[2].late_s, 0.55f);
 }
 
 void test_wspr() {
@@ -124,24 +146,27 @@ void test_wspr() {
     CHECK_EQ(b.rows[0].drift_hz, 1.0f);  // it says 2 Hz in two minutes
     CHECK(wait_for(b.loop, 1000, [&] { return !b.efforts.empty(); }));
     CHECK_EQ(b.efforts[0].cores, 3);
+    CHECK(std::abs(b.efforts[0].sound_s - 114) < 0.1);
+    // On a busy radio a full band takes longer than a minute, and nothing is said until the end.
+    CHECK(wspr.hangs_s > wspr.turn_s);
 }
 
 // Slower than the turns come. Whatever was begun is read to its end and comes out as it's found.
 void test_falling_behind() {
     Bench b(ft8, 150);
-    for (int i = 0; i < 6; ++i) b.turn(i, i);
+    for (int i = 0; i < 6; ++i) b.turn(i, i + 1);  // none is silent, as those don't count
     CHECK(b.got(4));
     wait_for(b.loop, 400);
-    CHECK(same(b.texts(), {"L0 D2 N172800 Q0ABC", "L1 D2 N172800 Q0ABC", "L2 D1 N172800 Q0ABC",
-                           "L3 D1 N172800 Q0ABC"}));
+    CHECK(same(b.texts(),
+               {"L1 D2 N172800 Q0ABC", "L2 D2 N172800 Q0ABC", "L3 D1 N172800 Q0ABC", "L4 D1 N172800 Q0ABC"}));
     for (size_t i = 0; i < b.rows.size(); ++i) CHECK_EQ(b.rows[i].time, day + 15 * static_cast<double>(i));
     // Once it has caught up, everything is as before.
-    b.turn(6, 6);
+    b.turn(6, 7);
     CHECK(b.got(5));
-    CHECK_EQ(b.rows.back().text, "L6 D2 N172800 Q0ABC");
+    CHECK_EQ(b.rows.back().text, "L7 D2 N172800 Q0ABC");
 
     Bench two(ft4, 100);
-    for (int i = 0; i < 4; ++i) two.turn(i, i);
+    for (int i = 0; i < 4; ++i) two.turn(i, i + 1);
     CHECK(wait_for(two.loop, 3000, [&] { return two.efforts.size() == 6; }));
     int second_looks = 0;
     for (const Row& r : two.rows) second_looks += r.text.find(" D3 ") != std::string::npos;
@@ -162,7 +187,7 @@ void test_failing() {
         wait_for(b.loop, 200);
         b.turn(3, 3);
         CHECK(b.got(2, 5000));
-        CHECK_EQ(b.rows.back().text, "L3 D2 N172800 Q0ABC");  // it was told everything again
+        CHECK_EQ(b.rows.back().text, "L3 D2 N172800 Q0ABC Q9XYZ");  // it was told everything again
         CHECK_EQ(b.rows.back().time, day + 45);
     }
 }

@@ -6,7 +6,8 @@
 
 namespace ox::digital {
 namespace {
-// What goes out begins near the beginning of its turn, and error correction makes up for some that is missing.
+// What goes out begins near the beginning of its turn, and error correction makes up for some that is
+// missing.
 constexpr double may_miss = 0.2;
 
 size_t samples_in(double s) {

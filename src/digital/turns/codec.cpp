@@ -100,10 +100,9 @@ void Codec::said(std::span<const char> piece) {
         if (end == piece.end()) return;
         piece = piece.subspan(static_cast<size_t>(end - piece.begin()) + 1);
         const json line = json::parse(std::exchange(saying_, {}), nullptr, false);
-        if (!line.is_object()) continue;
         try {
             line_(line);
-        } catch (const json::exception& e) {  // something is of another kind than it should be
+        } catch (const json::exception& e) {  // not JSON, or not as it should be
             log_warning(std::string("wsjt-codec: ") + e.what());
         }
     }

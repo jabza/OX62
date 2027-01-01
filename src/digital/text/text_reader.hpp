@@ -27,6 +27,7 @@ struct TextKind {
     float reach_hz;     // a signal this near is the one that was meant
     float near_hz;      // the decoder finds a signal by itself that is no further off than this
     float off_hz;       // the mark follows a signal that is further off than this
+    float mistaken_hz;  // so far beside a signal the decoder takes it for one, too. 0: nowhere
     double quiet_s;     // so long without a letter, and nobody is there
     double kept_s;      // sound for a decoder that begins at another place, so that nothing is lost
 };
@@ -61,7 +62,10 @@ private:
     void look_for_signal();
     void settle();
     void move_mark(float hz);
+    bool has_strayed() const;
     bool reading() const;
+    void count_looks_away();
+    bool reads_wrong() const;
     std::optional<float> signal_near(float hz) const;
     void work(std::function<void()> job);
     void tell(std::function<void()> fn);
@@ -90,10 +94,13 @@ private:
     int64_t rested_at_ = -1;     // the mark was moved, and counts from then on
     int64_t look_at_ = 0;
     int64_t last_letter_ = -1;
-    float began_hz_ = 0;  // the decoder, here
-    float beside_ = 0;    // where the last look saw a signal, if the decoder isn't there
-    float heard_ = 0;     // how well, of the last letter
-    Words words_;         // not told yet
+    int looks_away_ = 0;      // so many in a row saw the decoder beside the mark
+    float began_hz_ = 0;      // the decoder, here
+    bool again_ = false;      // it has to begin once more, where it is now
+    int64_t again_from_ = 0;  // but not before this
+    float beside_ = 0;        // where the last look saw a signal, if the decoder isn't there
+    float heard_ = 0;         // how well, of the last letter
+    Words words_;             // not told yet
     Quality quality_ = Quality::none;
 
     Worker worker_;

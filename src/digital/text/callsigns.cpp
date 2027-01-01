@@ -8,7 +8,8 @@
 
 namespace ox::digital::text {
 namespace {
-constexpr float certain = .6f;
+// How sure each letter has to be. Of the callsigns that counted in test sound, 1 in 100 was wrong with these.
+constexpr float sure_twice = .5f, sure_after_de = .9f;
 constexpr size_t longest = 12;  // "3DA/Q0ABC/QRP" isn't worth more
 constexpr size_t most_words = 500;
 
@@ -51,7 +52,7 @@ std::optional<std::string> Callsigns::put(char letter, float sure) {
     if (small(letter)) letter = static_cast<char>(letter - 'a' + 'A');
     if (capital(letter) || digit(letter) || letter == '/') {
         if (word_.size() <= longest) word_ += letter;
-        doubt_ |= sure < certain;
+        least_ = std::min(least_, sure);
         return {};
     }
     if (letter == '\b') {  // taken back
@@ -60,16 +61,20 @@ std::optional<std::string> Callsigns::put(char letter, float sure) {
     }
     if (word_.empty()) return {};
     const std::string word = std::exchange(word_, {});
-    const bool after_de = std::exchange(after_de_, word == "DE"), doubt = std::exchange(doubt_, false);
-    if (doubt || word.size() > longest || !is_callsign(word) || home_call(word) == home_call(mine_))
+    const bool after_de = std::exchange(after_de_, word == "DE");
+    const float least = std::exchange(least_, 1.f);
+    if (least < sure_twice || word.size() > longest || !is_callsign(word) ||
+        home_call(word) == home_call(mine_))
         return {};
     if (read_.size() >= most_words) read_.clear();
-    return ++read_[word] > 1 || after_de ? std::optional(word) : std::nullopt;
+    const bool twice = ++read_[word] > 1;
+    return twice || (after_de && least >= sure_after_de) ? std::optional(word) : std::nullopt;
 }
 
 void Callsigns::forget() {
     word_.clear();
-    after_de_ = doubt_ = false;
+    after_de_ = false;
+    least_ = 1;
     read_.clear();
 }
 }  // namespace ox::digital::text

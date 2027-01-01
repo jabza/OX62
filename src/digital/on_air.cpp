@@ -96,8 +96,9 @@ OnAir::~OnAir() {
 
 bool OnAir::ours(const json& sending) const {
     const json id = sending.is_object() ? sending.value("id", json()) : json();
-    // Radio tells everybody that it sends before it tells us what it calls it.
-    if (step_ == Step::asked && id_.is_null() && !id.is_null()) return sending.value("why", "") == "digital";
+    // Radio tells everybody that it sends before it tells us what it calls it. We may have stopped it by
+    // then.
+    if (unanswered_ && !id.is_null()) return sending.value("why", "") == "digital";
     return !id.is_null() && (id == last_id_ || id == leaving_id_);
 }
 
@@ -138,6 +139,7 @@ void OnAir::ask() {
     step_ = Step::asked;
     id_ = nullptr;
     begun_ = false;
+    ++unanswered_;
     const double most = seconds(going_.sound.size()) + ask_before_s + spare_s;
     radio_.send("start",
                 {{"why", "digital"},
@@ -157,19 +159,24 @@ void OnAir::ask() {
 
 void OnAir::answered(int turn, const Answer& a) {
     const json id = a.ok && a.value.is_object() ? a.value.value("id", json()) : json();
+    --unanswered_;
+    if (!id.is_null()) last_id_ = id;
     if (turn != turn_ || step_ != Step::asked) {
         // Stopped in the meantime, so Radio has to stop too.
         if (!id.is_null()) radio_.send("stop", {{"id", id}});
         return;
     }
     if (id.is_null()) return end(End::stopped, a.ok ? "The radio didn't start sending." : a.error);
-    id_ = last_id_ = id;
+    id_ = id;
     holding_ = loop_.every(renew, [this] { hold(); });
     radio_says(state_);
 }
 
 void OnAir::radio_says(const json& state) {
     state_ = state;
+    // Another Radio counts from 1 again, so what it calls somebody's talk may be what the last one called
+    // ours.
+    if (!state.is_object()) last_id_ = leaving_id_ = nullptr;
     const json sending = state.is_object() ? state.value("sending", json()) : json();
     const bool mine = !id_.is_null() && sending.is_object() && sending.value("id", json()) == id_;
     switch (step_) {
@@ -205,7 +212,10 @@ void OnAir::play() {
     const Player::FillFor fill = [tape = tape_](std::span<float> room, Moment when) {
         return next(*tape, room, when);
     };
-    player_ = std::make_unique<Player>(loop_, "ox62.send", rate, fill, [this] { played(); });
+    // PipeWire can still say so of one that was stopped just before, and then it isn't about this one.
+    player_ = std::make_unique<Player>(loop_, "ox62.send", rate, fill, [this, turn = turn_] {
+        if (turn == turn_) played();
+    });
     began_();
 }
 

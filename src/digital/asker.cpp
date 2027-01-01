@@ -14,9 +14,10 @@ bool Asker::in_control(const std::string& user, const std::string& name) const {
 void Asker::is(const json& args, const Caller& caller) {
     not_from_mcp(caller);
     const std::string for_whom = args.value("user", "");
-    const std::string user = for_whom.empty() ? caller.user : for_whom;
+    not_from_mcp({caller.name, for_whom});
+    // A web page that says it's somebody else is still a web page.
+    const std::string user = for_whom.empty() || caller.user == "ox62-web" ? caller.user : for_whom;
     const std::string name = args.value("name", "");
-    not_from_mcp({caller.name, user});
     if (!in_control(user, name)) throw Refused("Take control of the radio first.");
     if (anybody() && (user != user_ || name != name_)) throw Refused("Somebody else is sending.");
     user_ = user;

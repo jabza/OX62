@@ -1,6 +1,7 @@
 // What our sender makes, our reader reads: with the real wsjt-codec, from tools/decoders/wsjt-codec.sh. The
 // signals are in noise, as strong as is said, and that is what the reader has to say too. No callsign begins
 // with 1Q, and one with Q alone can't be sent.
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -33,7 +34,11 @@ struct Mode {
 const Mode ft8{"FT8", 0.5, 1, 0, {.name = "FT8", .turn_s = 15, .wanted_s = 14.4, .looks = {2}}};
 const Mode ft4{"FT4", 0.3, 1, -0.15, {.name = "FT4", .turn_s = 7.5, .wanted_s = 6.048, .looks = {1, 3}}};
 const Mode ft2{
-    "FT4", 0.15, 2, -0.075, {.name = "FT4", .turn_s = 3.75, .wanted_s = 3.024, .looks = {1, 3}, .slower = 2}};
+    "FT4",
+    0.15,
+    2,
+    -0.075,
+    {.name = "FT4", .turn_s = 3.75, .wanted_s = 3.024, .looks = {1, 3}, .later_s = 0.35, .slower = 2}};
 const Mode wspr{"WSPR",
                 1,
                 1,
@@ -42,6 +47,7 @@ const Mode wspr{"WSPR",
                  .turn_s = 120,
                  .wanted_s = 114,
                  .looks = {3},
+                 .step_s = 0.63,
                  .cores = 2,
                  .low_hz = 1400,
                  .high_hz = 1600}};
@@ -98,7 +104,8 @@ struct Bench {
                 sound[static_cast<size_t>(at + i)] += loud * static_cast<float>(v);
         }
     }
-    void turn(int number, const std::vector<Signal>& signals) {
+    // lost: so many turns before it came as silence, all at once.
+    void turn(int number, const std::vector<Signal>& signals, int lost = 0) {
         constexpr double noise = 0.02;
         std::mt19937 random(static_cast<unsigned>(number) + 1);
         std::normal_distribution<float> hiss(0, noise);
@@ -110,9 +117,11 @@ struct Bench {
             add(sound, made(s.text).samples, mode.begins_s + s.late_s, s.hz - sent_mark_hz,
                 static_cast<float>(loud));
         }
+        const std::vector<float> nothing(static_cast<size_t>(lost * mode.read.turn_s * rate));
+        if (lost) reader->hear({day + (number - lost) * mode.read.turn_s, true, nothing});
         for (size_t at = 0; at < sound.size(); at += 240)
             reader->hear({day + number * mode.read.turn_s + static_cast<double>(at) / rate, false,
-                          std::span(sound).subspan(at, 240)});
+                          std::span(sound).subspan(at, std::min<size_t>(240, sound.size() - at))});
         const size_t looks =
             mode.read.looks.size() == 1 && mode.sent_as == "FT8" ? 3 : mode.read.looks.size();
         CHECK(wait_for(loop, 60'000, [&] { return efforts.size() >= looks; }));
@@ -139,6 +148,18 @@ void test(const char* what, const Mode& mode, const std::vector<Signal>& signals
     b.turn(0, signals);
     for (const Signal& s : signals) b.check(s, hz_off);
     CHECK_EQ(b.rows.size(), signals.size());
+    CHECK(!b.efforts.empty() &&
+          std::abs(b.efforts.back().sound_s - mode.read.wanted_s - mode.read.later_s) < 0.1);
+}
+
+// The turn after two minutes of lost sound is read as well as any other.
+void after_a_hole() {
+    std::puts("After a hole");
+    Bench b(ft8);
+    const std::vector<Signal> signals{{"CQ 1Q0ABC IO91", 700, -10}, {"1Q9XYZ 1Q0ABC -30", 1500, -15}};
+    b.turn(8, signals, 8);
+    wait_for(b.loop, 20'000, [&] { return b.rows.size() >= signals.size(); });
+    for (const Signal& s : signals) b.check(s, 2);
 }
 }  // namespace
 
@@ -155,7 +176,11 @@ int main() {
          {{"CQ 1Q0ABC IO91", 700, -8}, {"1Q9XYZ 1Q0ABC R-24", 1500, -11}, {"1Q0ABC 1Q9XYZ RR73", 2400, 5}},
          4);
     test("FT2", ft2,
-         {{"CQ 1Q0ABC IO91", 700, -5}, {"1Q9XYZ 1Q0ABC R-24", 1500, -8}, {"1Q0ABC 1Q9XYZ RR73", 2400, 5}}, 8);
+         {{"CQ 1Q0ABC IO91", 700, -5},
+          {"1Q9XYZ 1Q0ABC R-24", 1500, -8},
+          {"1Q0ABC 1Q9XYZ RR73", 2400, 5, 0.75}},
+         8);
     test("WSPR", wspr, {{"1Q0ABC IO91 23", 1430, -20}, {"1Q9XYZ JO22 37", 1520, -10}}, 1);
+    after_a_hole();
     return checks_failed();
 }

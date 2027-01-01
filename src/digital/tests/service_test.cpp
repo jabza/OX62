@@ -79,10 +79,12 @@ void nothing_before_it_knows() {
         return wait_for(loop, 1000, [&] { return ok.has_value(); }) && *ok;
     }));
     CHECK(display.state("mode").is_null());
-    CHECK_EQ(display.listen("open"), "There are no digital modes yet.");
+    for (const char* action : {"call_cq", "auto", "beacon", "heartbeat", "picture"})
+        CHECK_EQ(display.send(action, {{"on", true}, {"every", 5}}),
+                 action == std::string("beacon") ? "Open WSPR first." : "Open Digital modes first.");
     // Each list is there, and empty.
-    for (const char* list : {"rows", "stations", "messages", "aircraft", "aircraft_messages",
-                             "ground_stations", "warnings", "decoding"})
+    for (const char* list :
+         {"rows", "stations", "messages", "aircraft", "aircraft_messages", "warnings", "decoding"})
         CHECK(display.look(list) == json::array());
     for (const char* thing : {"exchange", "contact", "chart", "time_station"})
         CHECK(display.look(thing).is_null());
@@ -90,6 +92,7 @@ void nothing_before_it_knows() {
     CHECK(display.look("pictures").at("pictures").empty());
     CHECK(display.look("spots").at("spots").empty());
     CHECK(display.look("wording").at("messages").empty());
+    CHECK(!display.look("ground_stations").empty());  // those are the same everywhere
 }
 
 void opened_and_closed() {
@@ -250,6 +253,18 @@ void the_radio_restarts() {
     CHECK_EQ(radio->count("borrow"), 1);
     CHECK_EQ(radio->last("tune")["hz"], 14'200'000);
     CHECK_EQ(display.state("mode"), "tone");
+
+    // What a person began ends with the radio, and doesn't come back with it.
+    CHECK_EQ(display.listen("open", {{"mode", "tone"}, {"kind", "turns"}}), "");
+    wait_for(loop, 200);
+    CHECK_EQ(display.send("tone", {{"seconds", "1"}, {"repeat", true}}), "");
+    radio.reset();
+    CHECK(wait_for(loop, 1000, [&] { return display.state("can_send") == "The radio isn't ready yet."; }));
+    CHECK_EQ(display.state("doing"), "listening");
+    radio = std::make_unique<PretendRadio>(loop);
+    radio->me.start();
+    wait_for(loop, 4500);  // more than a turn
+    CHECK_EQ(radio->count("start"), 0);
 }
 
 void whoever_listens() {
@@ -306,7 +321,7 @@ void whoever_listens() {
     CHECK(!mcp.listen("time_station_start").empty());
     CHECK(!b.display.listen("time_station_start").empty());
     CHECK_EQ(system.listen("time_station_start"), "");
-    CHECK_EQ(system.look("time_station").at("step"), "failed");
+    CHECK_EQ(system.look("time_station").at("step"), "listening");
     CHECK_EQ(system.listen("time_station_stop"), "");
     CHECK(system.look("time_station").is_null());
 }
@@ -352,8 +367,29 @@ void sent() {
     CHECK_EQ(web.send("tone", {{"seconds", "176"}, {"name", "Phone"}}), "");
     CHECK(wait_for(b.loop, 3000, [&] { return !b.display.told.empty(); }));
     CHECK(b.display.told[0].find("3 minutes") != std::string::npos);
+    Person morse(b.loop, "Morse");  // which forgets to say that it's for a page
+    b.display.told.clear();
+    CHECK_EQ(morse.send("tone", {{"seconds", "176"}, {"name", "Phone"}}), "");
+    CHECK(wait_for(b.loop, 3000, [&] { return !b.display.told.empty(); }));
     CHECK_EQ(b.radio.count("start"), 3);
     CHECK(!b.radio.ran_out);
+}
+
+// Opened and pressed at once. Nothing goes out before the radio is where the mode is.
+void pressed_at_once() {
+    Bench b;
+    b.radio.set({{"hz", 7'050'000}, {"mode", "lsb"}});
+    b.rest(50);
+    std::optional<std::string> said;
+    b.display.digital->listen("open", {{"mode", "tone"}, {"kind", ""}});
+    b.display.digital->send("tone", {{"seconds", "0.3"}},
+                            [&](const ox::Answer& a) { said = a.ok ? "" : a.error; });
+    CHECK(wait_for(b.loop, 3000, [&] { return b.radio.count("start") || (said && !said->empty()); }));
+    bool tuned = false;
+    for (const auto& [action, args] : b.radio.calls) {
+        tuned |= action == "tune";
+        if (action == "start") CHECK(tuned);
+    }
 }
 
 void in_turns() {
@@ -370,6 +406,16 @@ void in_turns() {
     CHECK_EQ(turn_at(next + 1, 3.75).begins, turn_at(on + 1, 3.75).after(1).begins);
     CHECK(b.told("sent"));
     CHECK_EQ(b.times("sent"), 1);
+
+    // Too late for the turn that is on now, so it doesn't go out at all.
+    const int starts = b.radio.count("start");
+    CHECK(wait_for(b.loop, 5000, [&] {
+        const double now = Clock().now(), in = now - turn_at(now, 3.75).begins;
+        return in > 1.2 && in < 2;
+    }));
+    CHECK_EQ(b.display.send("tone", {{"seconds", "1"}, {"late", true}}), "");
+    CHECK(b.told("late"));
+    CHECK_EQ(b.radio.count("start"), starts);
 
     // Without the time nothing is in its turn.
     b.clock_add = -Clock().now();
@@ -415,6 +461,7 @@ void what_ends_it() {
     b.radio.set({{"mode", "lsb"}});
     over("another mode", 3);
     CHECK_EQ(b.display.told.at(0), "Choose a digital mode first.");
+    CHECK_EQ(b.display.send("tone", {{"seconds", "3"}}), "Choose a digital mode first.");
     b.radio.set({{"mode", "usb-d"}});
     b.rest(50);
 
@@ -441,12 +488,26 @@ void what_ends_it() {
     over("before it began", 7);
     b.radio.set({{"can_send", nullptr}});
     b.rest(50);
+    CHECK_EQ(b.display.send("tone", {{"seconds", "3"}, {"repeat", true}}), "");
+    b.radio.set({{"sending", {{"id", nullptr}, {"why", "talk"}, {"by", "mic"}}}, {"on_air", true}});
+    over("somebody talks before it began", 8);
+    b.radio.set({{"sending", nullptr}, {"on_air", false}});
+    b.rest(50);
+
+    // Somebody turns the dial while it waits, and it doesn't go out there.
+    b.radio.calls.clear();
+    CHECK_EQ(b.display.send("tone", {{"seconds", "1"}}), "");
+    b.radio.set({{"hz", 14'201'000}});
+    b.rest(5000);  // more than a turn
+    CHECK_EQ(b.radio.count("start"), 0);
+    b.radio.set({{"hz", 14'200'000}});
+    b.rest(50);
 
     begin();
     CHECK_EQ(b.display.listen("close"), "");
     CHECK(wait_for(b.loop, 1000, [&] { return b.radio.count("give_back") == 1; }));
     CHECK(b.radio.state["sending"].is_null());
-    CHECK_EQ(b.times("stopped"), 8);
+    CHECK_EQ(b.times("stopped"), 9);
 }
 
 void what_ends_it_from_outside() {
@@ -456,6 +517,15 @@ void what_ends_it_from_outside() {
     b.radio.set({{"control", {{"who", "web"}, {"name", "Phone"}}}});
     b.rest(50);
     CHECK_EQ(web.send("tone", {{"seconds", "20"}, {"name", "Tablet"}}), "Take control of the radio first.");
+    // A page can't say that it's somebody else, and nobody sends for MCP.
+    CHECK_EQ(web.send("tone", {{"seconds", "20"}, {"user", "ox62-display"}}),
+             "Take control of the radio first.");
+    Person morse(b.loop, "Morse"), mcp(b.loop, "Mcp");
+    CHECK_EQ(mcp.send("tone", {{"seconds", "20"}}),
+             "MCP can't do this. It's for the person who uses the radio.");
+    for (Person* p : {&web, &morse})
+        CHECK_EQ(p->send("tone", {{"seconds", "20"}, {"user", "ox62-mcp"}, {"name", "Phone"}}),
+                 "MCP can't do this. It's for the person who uses the radio.");
     CHECK_EQ(web.send("tone", {{"seconds", "20"}, {"name", "Phone"}}), "");
     CHECK(b.is("doing", "sending"));
     CHECK_EQ(b.display.state("sending")["name"], "Phone");
@@ -571,6 +641,7 @@ int main(int argc, char** argv) {
         {"the_radio_restarts", the_radio_restarts},
         {"whoever_listens", whoever_listens},
         {"sent", sent},
+        {"pressed_at_once", pressed_at_once},
         {"in_turns", in_turns},
         {"what_ends_it", what_ends_it},
         {"what_ends_it_from_outside", what_ends_it_from_outside},

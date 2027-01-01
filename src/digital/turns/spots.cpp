@@ -10,7 +10,7 @@ namespace ox::digital {
 namespace {
 constexpr size_t most = 500;
 constexpr size_t most_countries = 1000;
-constexpr size_t asked_at_once = 100;  // Stations answers no more
+constexpr size_t asked_at_once = 100;    // Stations answers no more
 constexpr auto together = Millis(1000);  // those of one turn come at almost the same time
 
 struct Message {

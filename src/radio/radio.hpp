@@ -44,6 +44,9 @@ public:
     void give_up_speaker();
     bool speaker_wire_in_use() const { return wire_in_use_; }
     void atu_found(uint32_t network);
+    bool too_hot() const { return last_ && last_->too_hot; }
+    // For a transmission that ends in no other way. On battery the power can go with it.
+    void start_the_chip_again();
 
     // Works out what the chip has to do now and tells it, and tells everyone what changed.
     void apply();
@@ -81,12 +84,16 @@ private:
     static void only_from(const char* user, const Caller& caller);
     void person_acts();
     void touched(bool button);
-    void take_control(const std::string& name, const Caller& caller);
+    void take_control(const json& args, const Caller& caller);
+    void hold_control(const json& args, const Caller& caller);
+    void control_lasts(Millis time);
+    void end_control();
     void borrow(const json& args, const Caller& caller);
     void end_borrow(bool stay, bool by_itself);
     void receive(const json& args, const Caller& caller);
     void speaker(const std::string& plays, const Caller& caller);
-    void firmware_mode(bool on);
+    void firmware_mode(bool on, const Caller& caller);
+    void take_the_chip_back();
 
     Transmit transmit() const { return transmit(sending_.shift_hz()); }
     Transmit transmit(int shift_hz) const;
@@ -103,6 +110,8 @@ private:
     void sending_settings(chip::Settings& c, const radio::Situation& s) const;
     void sound_settings(chip::Settings& c) const;
     void morse_settings(chip::Settings& c, const radio::Situation& s) const;
+    bool relays_may_move() const;
+    bool keep_relays(chip::Settings& c);
 
     Loop& loop() { return service_.loop(); }
     bool wire_to_speaker() const { return speaker_ == "linux" || speaker_ == "mic"; }
@@ -111,17 +120,23 @@ private:
     json power_state() const;
     json chip_state() const;
     json all_bands() const;
-    json control_state() const;
+    static constexpr const char* hot = "The radio is hot. Let it rest.";
+    const char* warning() const;
     void tell(const char* what, const json& now, json& before);
 
+    static std::string calibration_file();
     void chip_changed(const chip::Link::Status& status);
     void tell_about_the_chip();
     void packet(const chip::Packet& p);
     void keyed_by_the_chip(bool sending);
+    void follow_antenna(const chip::Packet& p, Clock::time_point now);
+    void follow_warnings(const chip::Packet& p, Clock::time_point now);
+    void write_down(const chip::Packet& p, Clock::time_point now);
     void follow_keys(const chip::Packet& p, Clock::time_point now);
     void follow_battery(const chip::Packet& p, Clock::time_point now);
     void follow_picture(const chip::Packet& p, Clock::time_point now);
     void switch_off();
+    void ask_to_switch_off();
 
     void begin();
     void take_place(const json& place);
@@ -140,7 +155,9 @@ private:
     chip::Link::Status chip_;
     std::optional<chip::Packet> last_;
     Clock::time_point last_packet_{};
-    bool updating_ = false;  // the chip's firmware
+    bool updating_ = false;     // the chip's firmware
+    bool no_firmware_ = false;  // System says that it isn't all on the chip, so there's nothing to talk to
+    Bus::Watch updater_gone_;
     bool usb_there_ = false;
 
     bool began_ = false, apply_waiting_ = false;
@@ -149,8 +166,10 @@ private:
     Loop::Id save_timer_ = 0;
 
     bool locked_ = false, muted_ = false;
-    std::string control_;  // the web page in control, or empty for the radio
+    std::string control_;     // the web page in control, or empty for the radio
+    std::string control_by_;  // D-Bus's name for the web server that took it
     Bus::Watch control_gone_;
+    Loop::Id control_timer_ = 0;
     std::optional<Borrow> borrow_;
     // Those who had the radio and lost it. Without this, what they still do would move the person's dial.
     std::set<std::string> lost_;
@@ -169,14 +188,35 @@ private:
     std::optional<double> chip_keyed_since_;  // the hand microphone, VOX or the key
     // What was on the air at the last apply(): our transmission or 0 for the chip's own, and where.
     std::optional<std::pair<uint64_t, int64_t>> on_air_at_;
-    bool cut_off_ = false;  // it would go on somewhere else, so it has no power until the next one
+    // It would go on somewhere else, or without an antenna, so it has no power until the next one.
+    bool cut_off_ = false, no_antenna_ = false;
     bool tone_only_ = false;
     uint64_t tone_only_number_ = 0;
+    // What moves a relay in the chip. It waits while something is on the air.
+    struct Relays {
+        bool pre = false, att = false, atu = false;
+        uint32_t atu_network = 0;
+        bool operator==(const Relays&) const = default;
+    };
+    Relays relays_;
+    bool relays_wait_ = false;
+    Clock::time_point last_sent_{};
+    std::optional<Clock::time_point> key_down_since_;
+    const char* told_warning_ = nullptr;
+    // The transmission that goes on, for its line in the log.
+    struct OnTheAir {
+        std::string who;
+        int64_t hz = 0;
+        double watts = 0, swr = 0;
+        Clock::time_point since, last;
+    };
+    std::optional<OnTheAir> log_;
 
     radio::Battery battery_;
     std::optional<Clock::time_point> empty_since_, off_at_;
     std::optional<Clock::time_point> button_since_;
     bool switching_off_ = false;
+    Loop::Id still_on_ = 0;
     uint32_t mic_key_ = 0;
 
     std::unique_ptr<RingWriter> ring_;

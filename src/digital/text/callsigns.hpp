@@ -25,7 +25,8 @@ public:
 
 private:
     std::string mine_, word_;
-    bool after_de_ = false, doubt_ = false;
+    bool after_de_ = false;
+    float least_ = 1;  // how sure the letter in it is that is the least sure
     std::map<std::string, int> read_;
 };
 }  // namespace ox::digital::text

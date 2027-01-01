@@ -97,12 +97,18 @@ public:
     std::atomic<int> swr = 10, battery_volts = 81, battery_percent = 64;
     std::atomic<uint32_t> mic_key = 0, atu_network = 0;
     std::atomic<int> atu_ready = 1;
+    std::atomic<int> battery_celsius = 25;
+    std::atomic<bool> too_hot = false;
+    std::atomic<bool> x6100 = false;
+
+    // How often it took its own block again after a pause.
+    std::atomic<int> forgot = 0;
 
     // As after switching off and on: everything is gone, and the factory's block is back.
     void forget() {
         std::lock_guard lock(mutex_);
         words_.fill(0);
-        block_ = a_block();
+        block_ = factory_;
     }
 
     // ---- What it was told
@@ -111,6 +117,15 @@ public:
         return words_[n];
     }
     BandTable table() const { return table_of(block()); }
+    void spoil_now() {
+        std::lock_guard lock(mutex_);
+        block_[200] ^= 0x20;
+    }
+    // With another firmware, or in another radio.
+    void replace_block(const Block& b) {
+        std::lock_guard lock(mutex_);
+        factory_ = block_ = b;
+    }
     Block block() const {
         std::lock_guard lock(mutex_);
         return block_;
@@ -150,12 +165,25 @@ private:
                     ::close(fds[i].fd);
                     fds.erase(fds.begin() + static_cast<long>(i--));
                 }
+            fall_silent();
             if (Clock::now() >= next) {
                 next += std::chrono::milliseconds(20);
                 packet();
             }
         }
         for (size_t i = 1; i < fds.size(); ++i) ::close(fds[i].fd);
+    }
+
+    // The worst that a pause may do: it takes nothing for its settings any more and loads its block again.
+    // Only the Morse wire isn't its to let go of.
+    void fall_silent() {
+        std::lock_guard lock(mutex_);
+        if (Clock::now() - heard_ < std::chrono::milliseconds(1200)) return;
+        heard_ = Clock::now();
+        ++forgot;
+        block_ = factory_;
+        words_[12] &= ~0x46000u;
+        words_[15] &= 0xff;
     }
 
     bool answer(int fd) {
@@ -168,12 +196,17 @@ private:
         if (m[0] == 'G') {
             events_.push_back({Clock::now(), 'G', m[1], {m[2]}});
             pin_[m[1] == 203 ? 0 : m[1] == 204 ? 1 : 2] = m[2];
+            if (m[1] == 204 && m[2]) {  // held in its reset
+                words_.fill(0);
+                block_ = factory_;
+                stuck = false;
+            }
         } else {
             const int address = m[1] << 8 | m[2];
             const std::vector<uint8_t> data(m.begin() + 3, m.begin() + n);
             if (!answers || (address != 0x2000 && fail > 0 && fail-- > 0)) {
                 out.assign(1, 'N');
-            } else if (m[0] == 'W') {
+            } else if (heard_ = Clock::now(); m[0] == 'W') {
                 write(address, data);
             } else {
                 const size_t count = data[0] | size_t{data[1]} << 8;
@@ -208,7 +241,7 @@ private:
         std::vector<uint8_t> in(count);
         if (address == 0x2000) in[0] = ready;
         if (address == 0) {
-            const std::string version = "V1.0.8";
+            const std::string version = x6100 ? "V1.1.9" : "V1.0.8";
             std::copy(version.begin(), version.end(), in.begin() + 0x41);
         }
         if (address == 0x100) {
@@ -233,13 +266,14 @@ private:
             put(0, 0xaa5555aa);
             std::fill(p.begin() + 4, p.begin() + 0x204, 6);  // -120 dBm
             put(0x204, uint32_t{sending_} << 1 | uint32_t{atu_ready != 0} << 2 | uint32_t{external} << 3 |
-                           uint32_t{external} << 4 | uint32_t{power_button} << 11);
+                           uint32_t{external} << 4 | uint32_t{too_hot} << 7 | uint32_t{power_button} << 11);
             p[0x208] = 110;
             p[0x209] = sending_ ? static_cast<uint8_t>(words_[15] >> 8) : 0;
             p[0x20a] = sending_ ? static_cast<uint8_t>(swr) : 0;
             p[0x20c] = external ? 138 : 0;
             p[0x20d] = static_cast<uint8_t>(battery_volts);
             p[0x20e] = static_cast<uint8_t>(battery_percent);
+            p[0x20f] = static_cast<uint8_t>(battery_celsius);
             put(0x210, atu_network);
             put(0x220, mic_key);
         }
@@ -262,8 +296,9 @@ private:
     int server_ = -1, port_ = -1, other_end_ = -1;
     mutable std::mutex mutex_;
     std::array<uint32_t, 54> words_{};
-    Block block_ = a_block();
+    Block factory_ = a_block(), block_ = factory_;
     std::vector<Event> events_;
+    Clock::time_point heard_ = Clock::now();
     std::atomic<int> pin_[3] = {1, 0, 0};
     std::atomic<bool> sending_ = false, stop_ = false;
     std::thread thread_;

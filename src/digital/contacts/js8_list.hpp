@@ -6,7 +6,6 @@
 #include <map>
 #include <optional>
 #include <string>
-#include <vector>
 
 #include "common/bus.hpp"
 #include "digital/reader.hpp"
@@ -50,7 +49,6 @@ public:
     void ours_ended(bool whole);
     void drop_old(double now);
 
-    std::vector<std::string> calls() const;
     std::optional<int> report_for(const std::string& call) const;  // how strongly they were heard last
 
     json messages(const Knows& knows, const std::string& me, const std::string& my_grid) const;

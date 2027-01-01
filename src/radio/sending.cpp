@@ -91,6 +91,7 @@ json Sending::begin(Lease lease, int shift_hz) {
     if (lease_ || (on_air_ && !letting_go_)) throw Refused("The radio is already sending.");
     if (const auto why = radio_.why_not_send(shift_hz)) throw Refused(*why);
     if (const auto why = wrong_mode(lease)) throw Refused(*why);
+    if (const auto why = too_hot(lease)) throw Refused(*why);
 
     const uint64_t id = lease.id = ++last_id_;
     lease.caller_gone = service_.when_gone(lease.caller, [this, id] {
@@ -116,6 +117,7 @@ void Sending::key() {
     lease_->stage_since = Clock::now();
     radio_.apply();  // so that the frequency and the power are on the chip before the press
     if (!lease_) return;
+    pressed_ = true;
     if (text_)
         keyer_.morse(text_->steps, [this](size_t step) { morse_step(step); });
     else if (lease_->why == "atu")
@@ -221,11 +223,15 @@ void Sending::packet(const chip::Packet& p) {
     }
     // Its flag can still come up just after a press that was very short.
     if (letting_go_ && now - *letting_go_ > (p.sending ? chip_stops : 150ms)) {
+        const bool goes_on = p.sending && !went_quiet_;
         // Somebody who took over with the hand microphone looks the same. So only when what we told the chip
         // may have been lost.
-        stuck_ = p.sending && !went_quiet_ && link_.last_failure() >= *letting_go_;
+        stuck_ = goes_on && link_.last_failure() >= *letting_go_;
         if (stuck_) log_error("The radio chip goes on sending, so its power went to 0");
         letting_go_.reset();
+        pressed_ = lease_ && lease_->stage != Stage::waiting_for_speaker;
+        // The tuner's carrier has the chip's own power, whatever we say.
+        if (goes_on && was_tuning_) radio_.start_the_chip_again();
         radio_.apply();  // the dial goes back to where the person listens
     }
     if (!lease_) return;
@@ -265,11 +271,18 @@ void Sending::atu_result(const char* result) {
 // ---- Ending
 
 std::optional<std::string> Sending::wrong_mode(const Lease& l) const {
-    if (l.sound == "linux" && radio_.in_morse()) return "The radio is in Morse, which has no sound to send.";
+    if ((l.sound == "linux" || l.sound == "mic") && radio_.in_morse())
+        return "The radio is in Morse, which has no sound to send.";
     // In any other mode the chip would open the microphone in the room.
     if (l.sound == "usb" && !radio_.in_digital()) return "Choose a digital mode first.";
     if (l.why == "morse" && !radio_.in_morse()) return "Choose Morse first: CW on top of the radio.";
     return {};
+}
+
+// With nobody's finger on a button it could go on for hours, in an empty room.
+std::optional<std::string> Sending::too_hot(const Lease& l) const {
+    if (!radio_.too_hot() || l.why == "talk") return {};
+    return "The radio is too hot to send by itself. Let it rest.";
 }
 
 std::optional<std::string> Sending::wrong_mode() const {
@@ -287,6 +300,7 @@ std::optional<std::string> Sending::must_end(Clock::time_point now) const {
     if (l.web && !radio_.in_control(l.name)) return "Somebody else took control of the radio.";
     if (const auto why = radio_.why_not_send(shift_hz_)) return why;
     if (const auto why = wrong_mode(l)) return why;
+    if (const auto why = too_hot(l)) return why;
     if (keyer_.failed()) return "The radio chip didn't do it. Try again.";
     if (l.stage == Stage::keyed && now - l.stage_since > chip_starts)
         return "The radio didn't start sending.";
@@ -313,13 +327,14 @@ void Sending::check() {
     keyer_.hold();
 }
 
-void Sending::touched() {
-    if (lease_ && lease_->web) stop("Someone is at the radio.");
+void Sending::stop_the_page(const std::string& why) {
+    if (lease_ && lease_->web) stop(why);
 }
 
 void Sending::stop(const std::string& why) {
     if (!lease_) return;
     letting_go_ = Clock::now();
+    was_tuning_ = tuning_atu();
     keyer_.let_go();
     const Lease ended = std::move(*lease_);
     lease_.reset();
@@ -348,6 +363,13 @@ json Sending::morse_stop(const Caller& caller) {
     if (text_ && !owned_by(caller)) throw Refused("Somebody else is sending.");
     if (text_) stop("");
     return nullptr;
+}
+
+// Who sends, for the log. No names: they are people's phones.
+std::string Sending::log_words() const {
+    if (!lease_) return "the hand microphone, VOX or the key";
+    return lease_->by + (lease_->web && lease_->by != "web" ? " for the web page" : "") + " (" + lease_->why +
+           ")";
 }
 
 json Sending::state() const {

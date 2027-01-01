@@ -4,13 +4,13 @@
 #include <map>
 
 #include "check.hpp"
-#include "until.hpp"
 #include "digital/turns/beacon.hpp"
 #include "digital/turns/neighbours.hpp"
 #include "digital/turns/places.hpp"
 #include "digital/turns/quiet.hpp"
 #include "digital/turns/stretch.hpp"
 #include "digital/turns/turn_cutter.hpp"
+#include "until.hpp"
 
 using namespace ox::digital;
 using ox::Loop;
@@ -30,7 +30,8 @@ std::vector<float> tone(double hz, double from_s, double s, double level = 0.1) 
 struct Cut {
     std::vector<std::string> said;
     std::vector<float> sound;
-    TurnCutter cutter{15, 14.4,
+    TurnCutter cutter{15,
+                      14.4,
                       {[this](const Turn& t) {
                            sound.clear();
                            said.push_back("begins " + std::to_string(std::lround(t.begins - day)));
@@ -59,7 +60,8 @@ void test_cutting() {
     c.hear(32.4, 12);
     CHECK(c.said.back() == "ends 172800");
     bool whole = true;
-    for (size_t i = 0; i < c.sound.size(); ++i) whole = whole && c.sound[i] == static_cast<float>(30 * rate + i);
+    for (size_t i = 0; i < c.sound.size(); ++i)
+        whole = whole && c.sound[i] == static_cast<float>(30 * rate + i);
     CHECK(whole);
 
     // What is missing at the beginning is silence, when it's little.
@@ -71,7 +73,8 @@ void test_cutting() {
     // The time of a piece wavers by a sample and more, and no turn comes twice or gets another length.
     Cut w;
     w.hear(0, 45, true, 1.6 / rate);
-    CHECK(w.said == Said({"begins 0", "ends 172800", "begins 15", "ends 172800", "begins 30", "ends 172800"}));
+    CHECK(w.said ==
+          Said({"begins 0", "ends 172800", "begins 15", "ends 172800", "begins 30", "ends 172800"}));
 
     // On another frequency: this turn doesn't end, the next one does.
     Cut m;
@@ -86,7 +89,8 @@ void test_cutting() {
     Cut l;
     l.cutter.hear({day, true, {}});
     l.cutter.hear({day, true, std::vector<float>(45 * rate)});
-    CHECK(l.said == Said({"begins 0", "ends 172800", "begins 15", "ends 172800", "begins 30", "ends 172800"}));
+    CHECK(l.said ==
+          Said({"begins 0", "ends 172800", "begins 15", "ends 172800", "begins 30", "ends 172800"}));
 }
 
 // ---- Another speed
@@ -217,7 +221,8 @@ void test_beacon_text() {
     CHECK_EQ(beacon_text("Q0ABC/P", "IO91", 0.5, true), "Q0ABC/P 27");
     const std::map<double, std::string> powers = {{0.1, "20"}, {0.2, "23"}, {0.5, "27"}, {1, "30"},
                                                   {2, "33"},   {5, "37"},   {8, "40"},   {0.15, "23"}};
-    for (const auto& [watts, dbm] : powers) CHECK_EQ(beacon_text("Q0ABC", "IO91", watts, false), "Q0ABC IO91 " + dbm);
+    for (const auto& [watts, dbm] : powers)
+        CHECK_EQ(beacon_text("Q0ABC", "IO91", watts, false), "Q0ABC IO91 " + dbm);
 }
 
 void test_beacon() {
@@ -228,7 +233,6 @@ void test_beacon() {
     Beacon b(loop, clock, [&](const Turn& t) { asked.push_back(t.begins); });
     CHECK(!b.next_time());
     b.sent();
-    b.cut();
     b.turn({day, 120});
     CHECK(!b.next_time());
 
@@ -252,28 +256,18 @@ void test_beacon() {
         CHECK_EQ(b.every(), 0);
     }
 
-    // It asks ten seconds before, and not sooner.
+    // It asks twenty seconds before, and not sooner.
+    utc = day + 99;
     b.start(5, {day, 120});
     ox::wait_for(loop, 60);
     CHECK(asked.empty());
     b.stop();
-    utc = day + 109.95;
+    utc = day + 99.95;
     b.start(5, {day, 120});
     CHECK(ox::wait_for(loop, 1000, [&] { return !asked.empty(); }));
     CHECK(asked == std::vector<double>{day + 120});
 
-    // Another frequency before its turn began: once more. After that, not at once.
-    b.cut();
-    CHECK(ox::wait_for(loop, 1000, [&] { return asked.size() == 2; }));
-    CHECK_EQ(asked.back(), day + 120);
     utc = day + 150;
-    b.cut();
-    CHECK(*b.next_time() >= day + 360);
-    // While it waits for its turn, another frequency changes nothing.
-    const double waits_for = *b.next_time();
-    b.cut();
-    CHECK_EQ(*b.next_time(), waits_for);
-
     b.missed({day + 120, 120});
     CHECK_EQ(*b.next_time(), day + 240);
     // The clock is set by an hour, back and forth.
@@ -290,7 +284,8 @@ void test_places() {
         const auto places = places_of(mode);
         CHECK(places.size() >= 9);
         for (size_t i = 1; i < places.size(); ++i) CHECK(places[i - 1].hz < places[i].hz);
-        const auto twenty = std::find_if(places.begin(), places.end(), [](auto& p) { return p.band == "20m"; });
+        const auto twenty =
+            std::find_if(places.begin(), places.end(), [](auto& p) { return p.band == "20m"; });
         CHECK(twenty != places.end() && twenty->hz > 14'070'000 && twenty->hz < 14'100'000);
     }
 }

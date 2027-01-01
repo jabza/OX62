@@ -1,3 +1,10 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Parts of this are from OpenX6X00 (https://github.com/Guru-RF/OpenX6X00), under the LGPL 2.1 or later.
+// Section 3 of that licence allows the GPL instead, and here it's version 3. Changed for OX62 in December
+// 2026.
+//   src/bat_watch.c: names no author
+//   src/bat_est.c: Copyright (c) 2026 Giovanni Ricciardi IU1WXY
+
 #pragma once
 // The battery and the charger, from what the chip's packets say: how full it is, how long it lasts, and when
 // the radio has to switch off before the chip cuts the power without a word.
@@ -18,7 +25,8 @@ public:
         std::optional<int> percent;
         double volts = 0;
         bool plugged_in = false, charging = false;
-        bool steady = false;  // the first 15 seconds can't be trusted
+        bool too_warm = false;  // to charge it
+        bool steady = false;    // the first 15 seconds can't be trusted
         std::optional<int> minutes_left;
         bool operator==(const State&) const = default;
     };
@@ -35,6 +43,7 @@ public:
 private:
     void follow_supply(const chip::Packet& p, Time now);
     void follow_empty(const chip::Packet& p);
+    void follow_heat(const chip::Packet& p);
     int percent_from(const chip::Packet& p, Time now);
     std::optional<int> minutes(int percent, Time now);
 

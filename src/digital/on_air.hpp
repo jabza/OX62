@@ -85,6 +85,7 @@ private:
     json state_, stopped_;
     json id_;                      // what Radio calls this one, or null
     json last_id_;                 // and the last one, also when it's over
+    int unanswered_ = 0;           // how often Radio was asked to begin and hasn't answered yet
     bool begun_ = false;           // Radio has said that it's sending it
     int turn_ = 0;                 // answers to an earlier one are too late
     double asked_ = 0, ends_ = 0;  // UTC: when send() was called, and when it will be over

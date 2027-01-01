@@ -9,7 +9,7 @@
 
 namespace ox::digital {
 namespace {
-constexpr float beside_hz = 10;    // to the next signal
+constexpr float beside_hz = 10;     // to the next signal
 constexpr double nearly_all = 0.9;  // of a turn: some of its sound is still on the way when the next begins
 
 // The usual short way to a spectrum, in place. It runs twelve times a second, so nothing better is needed.

@@ -30,7 +30,8 @@ std::vector<float> sound_of(const std::array<int, js8core::kJs8NumSymbols>& tone
         }
     const auto soft = static_cast<size_t>(soft_s * rate);
     for (size_t i = 0; i < soft; ++i) {
-        const auto part = static_cast<float>(0.5 - 0.5 * std::cos(M_PI * static_cast<double>(i) / soft_s / rate));
+        const auto part =
+            static_cast<float>(0.5 - 0.5 * std::cos(M_PI * static_cast<double>(i) / soft_s / rate));
         sound[i] *= part;
         sound[sound.size() - 1 - i] *= part;
     }

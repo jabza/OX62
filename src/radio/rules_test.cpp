@@ -33,6 +33,14 @@ static void where() {
     Situation rx = anywhere(14'200'000);
     rx.rx_only = true;
     CHECK(refused(rx));
+    Situation other = anywhere(14'200'000);
+    other.other_radio = true;
+    CHECK(refused(other));
+    Power five;
+    five.wanted = 5;
+    CHECK_EQ(watts(other, five), 0.0);
+    for (const char* ours : {"1.0.8", "1.0.10", ""}) CHECK(!of_another_radio(ours));
+    for (const char* theirs : {"1.1.9", "1.10.1", "2.0"}) CHECK(of_another_radio(theirs));
     for (const int64_t hz : {1'800'000, 7'000'000, 14'350'000, 5'270'000, 50'100'000})
         CHECK(!refused(fine(hz)));
     for (const int64_t hz : {6'999'999, 14'350'001, 9'650'000, 27'555'000, 100'000}) {
@@ -138,8 +146,12 @@ static void how_much() {
 static void how_long() {
     using std::chrono::seconds;
     const auto at_radio = limits(false, false, 0, 0);
-    CHECK(!at_radio.hold && !at_radio.most);
-    CHECK(limits(false, false, 1000, 30).hold == Millis(1000));
+    CHECK(at_radio.hold == Millis(1000) && !at_radio.most);
+    // Whoever hangs is off the air within a second, whatever it asked for.
+    for (const int hold_ms : {-5, 1000, 5000, 1'000'000})
+        CHECK(limits(false, false, hold_ms, 30).hold == Millis(1000));
+    CHECK(limits(false, false, 500, 30).hold == Millis(500));
+    CHECK(limits(false, false, 1, 30).hold == Millis(100));
     CHECK(limits(false, false, 1000, 30).most == seconds(30));
     // The page has to hold, within a second, and never longer than 3 minutes, whatever it asks for.
     for (const int hold_ms : {0, -5, 5000, 1'000'000})
@@ -148,7 +160,7 @@ static void how_long() {
     for (const double s : {0.0, -1.0, 181.0, 1e300}) CHECK(limits(true, true, 0, s).most == seconds(180));
     CHECK(limits(true, true, 0, 20).most == seconds(20));
     // A message for the page is held by the service that plays it.
-    CHECK(!limits(true, false, 0, 0).hold);
+    CHECK(limits(true, false, 0, 0).hold == Millis(1000));
     CHECK(limits(true, false, 0, 0).most == seconds(180));
     CHECK(same_band(28'000'000, 29'700'000));
     CHECK(same_band(14'349'000, 14'351'000));  // with TX allowed anywhere, nothing changes at the edge
@@ -157,9 +169,11 @@ static void how_long() {
     CHECK(!same_band(9'650'000, 11'900'000));
 
     // The tuner ends by itself, but one that is broken may not go on for ever.
-    CHECK(limits(false, false, 0, 0, true).most == seconds(30));
+    CHECK(limits(false, false, 0, 0, true).most == seconds(20));
     CHECK(limits(false, false, 0, 5, true).most == seconds(5));
-    CHECK(limits(true, true, 0, 0, true).most == seconds(30));
+    CHECK(limits(true, true, 0, 0, true).most == seconds(20));
+    CHECK(!limits(false, false, 0, 0, true).hold);
+    CHECK(limits(true, true, 0, 0, true).hold < seconds(1));
 }
 
 int main() {

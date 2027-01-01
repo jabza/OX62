@@ -13,6 +13,7 @@
 
 namespace ox::radio {
 struct Situation {
+    bool other_radio = false;   // the chip isn't an X6200's
     bool rx_only = true;        // also while the settings aren't known yet
     bool anywhere = false;      // TX allowed
     bool receive_only = false;  // a borrower said that nothing may send
@@ -25,6 +26,10 @@ struct Situation {
     // The key in the KEY jack makes a tone and nothing else.
     bool tone_only() const { return group_of(mode) == Group::morse && (trainer || receive_only); }
 };
+
+// The X6100 looks much the same, but its chip wants other settings, and says 1.1.something. An X6200's
+// says 1.0.something. Empty: it couldn't be read.
+bool of_another_radio(const std::string& firmware);
 
 // The sentence that says why nothing may be sent, or nothing when it may.
 std::optional<std::string> why_not(const Situation& s);
@@ -39,6 +44,7 @@ struct Power {
     bool digital = false;               // sending without a pause
     std::optional<double> transverter;  // the most its box takes
     std::optional<double> protection;   // while the antenna doesn't match
+    bool hot = false;                   // the transmitter says that it is
     bool on_battery = false;
 };
 double watts(const Situation& s, const Power& p);
@@ -49,7 +55,7 @@ bool same_band(int64_t a_hz, int64_t b_hz);
 
 // How long a transmission may go on, for somebody on the web page or not. 0 is what nobody asked for.
 struct Limits {
-    std::optional<Millis> hold;  // without a renewal
+    std::optional<Millis> hold;  // without a renewal. Only the tuner has none: there Radio does the work
     std::optional<Millis> most;  // altogether
 };
 Limits limits(bool from_web, bool by_web_server, int hold_ms, double at_most_s, bool tuner = false);

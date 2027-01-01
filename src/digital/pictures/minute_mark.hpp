@@ -7,9 +7,10 @@
 
 namespace ox::digital {
 struct Pulses {
-    double hz;       // of the keyed carrier or the tone, in the sound
-    double long_s;   // the minute's
-    double short_s;  // the second's
+    double hz;             // of the keyed carrier or the tone, in the sound
+    double long_s;         // the minute's
+    double short_s;        // the second's
+    bool between = false;  // shorter ones come in between, every tenth of a second
 };
 
 class MinuteMark {
@@ -28,6 +29,7 @@ private:
 
     int length() const { return static_cast<int>(steps_.size()); }
     std::vector<float> noise() const;
+    static void only_above_the_others(std::vector<double>& second);
     int steps(double s) const { return static_cast<int>(s * kept + 0.5); }
 
     Pulses pulses_;

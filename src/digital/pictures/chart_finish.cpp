@@ -359,7 +359,7 @@ bool Finisher::clock() {
     constexpr double usual = 400;  // a radio's and a station's clock are nearer than that
     const auto known = clock_by_pulses();
     Best best = sharpest(known && std::abs(known->ppm) > usual * 0.85 ? known->ppm : 0, usual);
-    if (!known && best.stands_out < 9) {
+    if (!known && (best.stands_out < 9 || std::abs(best.ppm) > usual * 0.85)) {
         // Sound that went through a cheap sound card on its way.
         const Best far = sharpest(0, most_off);
         if (far.sharp >= 1.5 * best.sharp) best = far;

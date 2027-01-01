@@ -36,7 +36,8 @@ inline Samples in_noise(Samples s, double snr_db, unsigned seed = 1) {
     for (const float x : s) power += x * x;
     power /= static_cast<double>(s.size());
     const double all = power / std::pow(10, snr_db / 10) * (rate / 2.0) / 2500;
-    const Samples n = noise(static_cast<double>(s.size()) / rate, static_cast<float>(std::sqrt(all)), seed);
+    const Samples n =
+        noise(static_cast<double>(s.size() + 1) / rate, static_cast<float>(std::sqrt(all)), seed);
     for (size_t i = 0; i < s.size(); ++i) s[i] += n[i];
     return s;
 }

@@ -7,7 +7,7 @@
 
 namespace ox::digital::text {
 namespace {
-constexpr size_t most = 16'000;
+constexpr size_t most = 16'000, most_lines = 1000;
 constexpr size_t long_line = 400;  // it goes on in another one at the next space
 constexpr double pause_s = 6;      // after this somebody else is there, more often than not
 
@@ -39,7 +39,7 @@ void Page::write(double time, const std::string& text, bool yours) {
     if (time - newest_ > pause_s) open_ = false;
     newest_ = time;
     for (const char c : text) put(time, c, yours);
-    while (size_ > most) {
+    while (size_ > most || lines_.size() > most_lines) {
         size_ -= lines_.front().text.size();
         lines_.pop_front();
     }

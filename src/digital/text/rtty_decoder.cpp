@@ -45,7 +45,11 @@ RttyDecoder::RttyDecoder(const RttyKind& kind, float middle_hz, Found found)
 void RttyDecoder::hear(const RttyTones::Bit& bit) {
     Step& s = at(now_);
     s.heard = bit;
-    if (now_ == 0) noise_ = mark_ = space_ = (bit.mark + bit.space) / 2;
+    if (now_ == 0) {
+        noise_ = mark_ = space_ = (bit.mark + bit.space) / 2;
+        // It began where a signal is thought to be. In the noise before it the tones would only stray.
+        good_ = static_cast<int64_t>(2 * steps * baud_);
+    }
     // Each tone against its own usual strength, as one of them often fades alone.
     const float more = (bit.mark * mark_ - bit.space * space_) / (noise_ * (mark_ + space_) + 1e-20f);
     s.is_mark = 1 / (1 + std::exp(-std::clamp(more, -20.f, 20.f)));
@@ -221,13 +225,16 @@ float RttyDecoder::heard(int64_t from, int64_t to) const {
 }
 
 float RttyDecoder::sure(int64_t end, int code) const {
-    float fits = 0, all = 1e-20f;
+    float fits = 0, all = 1e-20f, worst = 1;
     for (int bit = 0; bit < 7; ++bit) {  // the start bit, five of the letter, the stop bit
         const bool is_mark = bit == 6 || (bit && code >> (bit - 1) & 1);
         const RttyTones::Bit& b = at(end - letter_steps + (bit + 1) * steps).heard;
-        fits += is_mark ? b.mark - b.space : b.space - b.mark;
+        const float right = is_mark ? b.mark - b.space : b.space - b.mark;
+        fits += right;
+        worst = std::min(worst, right / (b.mark + b.space + 2 * noise_ + 1e-20f));
         all += b.mark + b.space;
     }
-    return fits / all;
+    // One bit that faded away is enough to make another letter of it.
+    return std::min(fits / all, .9f + worst);
 }
 }  // namespace ox::digital::text

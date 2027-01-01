@@ -73,7 +73,7 @@ void read_last(Said& s, const std::string& w) {
     }
 }
 
-// "K1ABC RR73; Q9XYZ <PJ4/Q0ABC> -08"
+// "Q7DEF RR73; Q9XYZ <PJ4/Q0ABC> -08"
 std::vector<Said> two_at_once(const std::vector<std::string>& w) {
     Said first, second;
     first.what = Says::confirmation;

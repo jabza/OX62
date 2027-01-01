@@ -24,7 +24,23 @@ struct MadeChart {
     double ppm = 0;     // how fast the station's clock is against ours
     double off_hz = 0;  // how far the radio is off
     bool start = true, pulses = true, stop = true;
+    bool words = false;  // lines of small, fat letters in it, as on a station's own notices
 };
+
+// Some of their strokes are as far apart as the stripes of a stop tone.
+inline uint8_t words_dot(int x, int y) {
+    if (y % 50 >= 25 || x < 100 || x >= 1300 || x % 150 >= 120) return 255;
+    switch (x / 24 * 7 % 5) {
+        case 0:
+        case 1:
+        case 2:
+            return x % 8 < 4 ? 0 : 255;  // m
+        case 3:
+            return x % 24 < 5 || x % 24 >= 15 ? 0 : 255;  // o
+        default:
+            return x % 24 < 5 ? 0 : 255;  // l
+    }
+}
 
 inline double chart_shade(const MadeChart& c, double t) {  // 0 to 1, or -1 when it's over
     const auto square = [&](double hz) { return static_cast<int64_t>(t * hz * 2) % 2 ? 0.0 : 1.0; };
@@ -40,7 +56,7 @@ inline double chart_shade(const MadeChart& c, double t) {  // 0 to 1, or -1 when
     if (line < c.lines) {
         const int y = static_cast<int>(line);
         const int x = std::min(chart_width - 1, static_cast<int>((line - y) * chart_width));
-        return chart_dot(x, y) / 255.0;
+        return (c.words ? words_dot(x, y) : chart_dot(x, y)) / 255.0;
     }
     t = (line - c.lines) * 0.5;
     if (!c.stop) return -1;

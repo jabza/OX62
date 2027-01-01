@@ -8,6 +8,7 @@
 #include <variant>
 #include <vector>
 
+#include "common/log.hpp"
 #include "digital/worker.hpp"
 #include "js8_speeds.hpp"
 #include "js8_text.hpp"
@@ -44,7 +45,8 @@ js8core::DecodeState question(const Js8Speed& speed, const std::vector<int16_t>&
 class Js8Reader : public Reader {
 public:
     explicit Js8Reader(const Start& start) : finds_(start.finds), mark_hz_(start.mark_hz) {
-        for (const Js8Speed& s : js8_speeds) hearing_.push_back(std::make_unique<Hearing>(*this, s, start.loop));
+        for (const Js8Speed& s : js8_speeds)
+            hearing_.push_back(std::make_unique<Hearing>(*this, s, start.loop));
     }
 
     ~Js8Reader() override { closing_ = true; }  // all four threads at once
@@ -68,7 +70,8 @@ private:
                      {[this](const Turn& t) { turn = t, sound.clear(); },
                       [this](std::span<const float> more) {
                           for (const float v : more)
-                              sound.push_back(static_cast<int16_t>(std::lround(std::clamp(v, -1.0f, 1.0f) * 32767)));
+                              sound.push_back(
+                                  static_cast<int16_t>(std::lround(std::clamp(v, -1.0f, 1.0f) * 32767)));
                       },
                       [this, &r] { r.look(*this); }}),
               worker(loop) {}
@@ -80,30 +83,31 @@ private:
     };
 
     void look(Hearing& h) {
-        if (h.worker.waiting() >= too_many) return;
+        if (h.worker.waiting() >= too_many)
+            return log_warning("The radio is too busy, so a turn of JS8 isn't read");
         const bool hurry = h.worker.waiting() >= behind;
         if (!working_++) finds_.reading(true);
-        h.worker.work([this, &h, hurry, turn = h.turn, place = place_,
-                       q = question(h.speed, h.sound, mark_hz_)] {
-            const auto began = Steady::now();
-            js8core::DecodeControl control;
-            control.cancel_requested = [this] { return closing_.load(); };
-            control.optional_allowed = [hurry] { return !hurry; };
-            int messages = 0;
-            const auto got = [&](const js8core::events::Variant& what) {
-                const auto* d = std::get_if<Decoded>(&what);
-                if (!d) return;
-                ++messages;
-                h.worker.tell([this, &h, turn, place, d = *d] { read(h.speed, turn, place, d); });
-            };
-            js8core::decode_with_control(q, got, control);
-            const double took = std::chrono::duration<double>(Steady::now() - began).count();
-            const double sound_s = h.speed.starts_s + h.speed.length_s() + may_be_late_s;
-            h.worker.tell([this, e = Effort{turn.begins, sound_s, took, messages, 1}] {
-                finds_.effort(e);
-                if (!--working_) finds_.reading(false);
+        h.worker.work(
+            [this, &h, hurry, turn = h.turn, place = place_, q = question(h.speed, h.sound, mark_hz_)] {
+                const auto began = Steady::now();
+                js8core::DecodeControl control;
+                control.cancel_requested = [this] { return closing_.load(); };
+                control.optional_allowed = [hurry] { return !hurry; };
+                int messages = 0;
+                const auto got = [&](const js8core::events::Variant& what) {
+                    const auto* d = std::get_if<Decoded>(&what);
+                    if (!d) return;
+                    ++messages;
+                    h.worker.tell([this, &h, turn, place, d = *d] { read(h.speed, turn, place, d); });
+                };
+                js8core::decode_with_control(q, got, control);
+                const double took = std::chrono::duration<double>(Steady::now() - began).count();
+                const double sound_s = h.speed.starts_s + h.speed.length_s() + may_be_late_s;
+                h.worker.tell([this, e = Effort{turn.begins, sound_s, took, messages, 1}] {
+                    finds_.effort(e);
+                    if (!--working_) finds_.reading(false);
+                });
             });
-        });
     }
 
     void read(const Js8Speed& speed, const Turn& turn, int place, const Decoded& d) {

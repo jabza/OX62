@@ -82,7 +82,7 @@ struct Bench {
     Wire wire{loop, clock};
     std::vector<std::string> gone, ends;
     int began = 0;
-    bool known = false;
+    bool known = false, stranger = false;
     Asker asker{digital, [this](const std::string& why) { gone.push_back(why); }};
     std::unique_ptr<OnAir> air;
     ox::Client follow{bus, "Radio"};
@@ -103,6 +103,8 @@ struct Bench {
             known = s.is_object();
             asker.radio_says(s);
             air->radio_says(s);
+            const json sending = known ? s["sending"] : json();
+            stranger |= !sending.is_null() && !air->ours(sending);
         });
         CHECK(wait_for(loop, 5000, [&] { return known; }));
         CHECK_EQ(display.send("me"), "");
@@ -229,6 +231,7 @@ void stopped_by_a_person(Bench& b) {
     CHECK(wait_for(b.loop, 1000, [&] { return b.air->ours({{"id", 77}, {"why", "digital"}}); }));
     b.air->stop();
     CHECK(wait_for(b.loop, 1000, [&] { return b.radio.count("stop"); }));
+    CHECK(!b.stranger);  // what Radio says of it meanwhile isn't about somebody else
     b.again();
     CHECK_EQ(b.wire.sound.size(), 0u);
 
@@ -240,6 +243,39 @@ void stopped_by_a_person(Bench& b) {
     CHECK(b.done());
     CHECK_EQ(b.ends[0], "whole");
     CHECK_EQ(b.radio.count("start"), 2);
+    b.again();
+}
+
+// Stop in the moment between the last sample and PipeWire's word that it was played. That word comes after
+// Stop, and it's about a message that nobody waits for any more.
+void stopped_at_the_very_end(Bench& b) {
+    for (const int ms : {0, 20, 40, 60, 80}) {
+        b.air->send(b.going(0.2));
+        CHECK(wait_for(b.loop, 3000, [&] { return b.air->on_air(); }));
+        wait_for(b.loop, static_cast<int>((b.air->ends() - b.clock.now()) * 1000) + ms);
+        if (!b.ends.empty()) {
+            b.ends.clear();
+            continue;
+        }
+        b.air->stop();
+        b.air->send(b.going(0.2, b.clock.now() + 1));
+        wait_for(b.loop, 300);
+        CHECK(b.air->busy() && !b.air->on_air());  // the next one still waits for its moment
+        b.air->stop();
+        b.again();
+    }
+    b.again();
+}
+
+// Radio counts from 1 again, so somebody's talk may have the number that our last one had.
+void after_radio_restarted(Bench& b) {
+    b.air->send(b.going(0.3));
+    CHECK(b.done());
+    const json talk{{"id", b.radio.id}, {"why", "talk"}};
+    CHECK(b.air->ours(talk));
+    b.air->radio_says(nullptr);
+    b.air->radio_says(b.radio.state);
+    CHECK(!b.air->ours(talk));
     b.again();
 }
 
@@ -344,6 +380,8 @@ int main() {
     in_the_middle(b);
     too_late(b);
     stopped_by_a_person(b);
+    stopped_at_the_very_end(b);
+    after_radio_restarted(b);
     the_radio_says_no(b);
     without_sound(b);
     nobody_asked(b);

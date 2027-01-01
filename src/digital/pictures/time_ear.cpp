@@ -51,7 +51,7 @@ double clearness(const std::vector<float>& sound, double hz) {
 
 const std::vector<TimeEar::Station>& TimeEar::stations(TimeGroup group) {
     static const std::vector<Station> rwm{{"RWM", {1000, 0.5, 0.1}, 0, rwm_long},
-                                          {"RWM", {1000, 0.5, 0.04}, 0, rwm_short}};
+                                          {"RWM", {1000, 0.5, 0.04, true}, 0, rwm_short}};
     static const std::vector<Station> others{{"WWV", {1500, 0.8, 0.005}, 0, every_minute},
                                              {"WWVH", {1700, 0.8, 0.005}, 0, every_minute},
                                              {"BPM", {1500, 0.3, 0.01}, 0.020, bpm}};

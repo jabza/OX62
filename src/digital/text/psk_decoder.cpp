@@ -157,7 +157,9 @@ void PskDecoder::give(const Ended& letter) {
     const float end = letter.text == '!' ? mean_power(newest - 8, newest) : after;
     const bool gone = end < far_below * mean_power(at - 40, at - 2);
     const bool first = mean_power(at - bits - 3, at - bits - 1) < far_below * after;
-    found_({letter.text, foreseen(at - 40, at + 24), gone ? 0 : foreseen(at - bits, at + 1), first});
+    const float heard = foreseen(at - 40, at + 24);
+    found_({letter.text, steady(at - 40, at + 24, heard) ? heard : 0, gone ? 0 : foreseen(at - bits, at + 1),
+            first});
 }
 
 // Throws away the letters that no row needs any more.
@@ -188,6 +190,26 @@ float PskDecoder::foreseen(int64_t from, int64_t to) const {
         all += power_[static_cast<size_t>(i % size)];
     }
     return right / all;
+}
+
+// Whether the symbols are nearly all as strong as those before them, less so when they are hardly out of the
+// noise. Morse goes on and off, and so do two carriers that are 10 or 50 Hz apart, and those would be read as
+// letters, too.
+bool PskDecoder::steady(int64_t from, int64_t to, float heard) const {
+    return alike(from, to, 1) > .75f && alike(from, to, 2) > .47f + .4f * heard;
+}
+
+// How alike the power of each symbol and that of the one so many before it are: 1 when all are the same.
+float PskDecoder::alike(int64_t from, int64_t to, int64_t apart) const {
+    const auto size = static_cast<int64_t>(power_.size());
+    float same = 0, all = 1e-20f;
+    for (int64_t i = std::max(from, apart); i <= std::min(to, now_); ++i) {
+        const float one = power_[static_cast<size_t>((i - apart) % size)];
+        const float other = power_[static_cast<size_t>(i % size)];
+        same += std::sqrt(one * other);
+        all += (one + other) / 2;
+    }
+    return same / all;
 }
 
 float PskDecoder::mean_power(int64_t from, int64_t to) const {

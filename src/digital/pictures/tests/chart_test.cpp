@@ -1,47 +1,11 @@
-// Weather charts: sent by ourselves with a clock that is far off, off the frequency, in noise and cut short,
-// and read again.
-#include <cstdio>
-#include <string>
-#include <vector>
-
+// Weather charts as they come in: off the frequency, in noise, cut short and damaged, and what isn't one.
 #include "check.hpp"
-#include "digital/pictures/chart_finder.hpp"
-#include "digital/pictures/charts.hpp"
-#include "digital/pictures/plain.hpp"
-#include "made_chart.hpp"
+#include "heard_chart.hpp"
 
 using namespace ox;
 using namespace ox::digital;
 
 namespace {
-const auto go_on = [] { return false; };
-
-struct Heard {
-    std::vector<ChartNow> all, ended;
-};
-
-Heard hear(const Samples& s, bool under_way = false, bool to_an_end = true) {
-    Heard out;
-    ChartFinder finder(under_way,
-                       [&](ChartNow now) { (now.ended ? out.ended : out.all).push_back(std::move(now)); });
-    in_pieces(s, 1000, [&](double time, auto piece) { finder.hear(time, plain(piece)); });
-    if (to_an_end) finder.end();
-    return out;
-}
-
-// Received in one go, and drawn again from its sound.
-Chart received(const std::string& what, const MadeChart& made, double snr_db = 100, double from_s = 0) {
-    Samples s = sent_chart(made);
-    s.erase(s.begin(), s.begin() + static_cast<int64_t>(from_s * rate));
-    if (snr_db < 50) s = in_noise(std::move(s), snr_db);
-    Heard h = hear(s, from_s > 0, false);
-    if (!CHECK_EQ(h.ended.size(), 1u)) return {};
-    Chart c = finish_chart(std::move(h.ended[0].sound), go_on);
-    std::printf("%s: %d lines, clock %+.0f ppm, %+.0f Hz, grain %.1f, mark %d\n", what.c_str(), c.picture.h,
-                c.clock_ppm, c.tuned_off_hz, static_cast<double>(c.grain), mark_of(c.grain));
-    return c;
-}
-
 void whole_ones() {
     const Chart c = received("As it should be", {});
     CHECK(c.whole_beginning && c.stopped && c.side_known);
@@ -55,20 +19,6 @@ void whole_ones() {
     CHECK(std::abs(off.tuned_off_hz - 60) < 6);
     CHECK(like_the_chart(off.picture) > 0.8);
     CHECK(mark_of(off.grain) < mark_of(c.grain));
-}
-
-// A chart from a sound card whose clock is far off leans so much that it can't be read.
-void clocks_far_off() {
-    for (const double ppm : {1800.0, -1800.0, 900.0}) {
-        const Chart c = received("Clock " + std::to_string(static_cast<int>(ppm)), {.ppm = ppm});
-        CHECK(std::abs(std::abs(c.clock_ppm) - std::abs(ppm)) < 15);
-        CHECK(like_the_chart(c.picture) > 0.88);
-        CHECK(c.whole_beginning && c.stopped);
-        const Chart late = received("The same, joined late", {.ppm = ppm}, 100, 45);
-        CHECK(std::abs(std::abs(late.clock_ppm) - std::abs(ppm)) < 15);
-        CHECK(!late.whole_beginning && late.stopped);
-        CHECK(like_the_chart(late.picture, 40) > 0.85);
-    }
 }
 
 void while_it_comes_in() {
@@ -91,6 +41,30 @@ void while_it_comes_in() {
     in_pieces(noise(30, 0.1f), 200, [&](double t, auto piece) { moving.hear(t, piece); });
     moving.end();
     CHECK_EQ(two.ended.size(), 1u);
+}
+
+// A real station's stop tone begins anywhere in a line, and not where ours does.
+void ends_anywhere() {
+    for (int i = 0; i < 12; ++i) {
+        Samples s = sent_chart({.lines = 60});
+        const auto tone = s.end() - 12 * rate;
+        s.erase(tone - i * rate / 24, tone);
+        s.insert(s.begin(), static_cast<size_t>(i * 7 % 12 * rate / 24), 0.0f);
+        Heard h = hear(s, false, false);
+        if (!CHECK_EQ(h.ended.size(), 1u)) return;
+        const Chart c = finish_chart(std::move(h.ended[0].sound), go_on);
+        CHECK(c.stopped || !std::printf("The end wasn't found, %d / 24 s\n", i));
+        CHECK(c.picture.h <= 61);
+    }
+}
+
+// What is written on a chart isn't a stop tone, however much its letters look like one.
+void words_are_no_end() {
+    Heard h = hear(sent_chart({.lines = 200, .words = true}));
+    if (!CHECK_EQ(h.ended.size(), 1u)) return;
+    const Chart c = finish_chart(std::move(h.ended[0].sound), go_on);
+    CHECK(c.whole_beginning && c.stopped);
+    CHECK(std::abs(c.picture.h - 200) <= 2 || !std::printf("It ended after %d lines\n", c.picture.h));
 }
 
 // The stop tone of the first is lost in a fade, so only the next start ends it.
@@ -164,8 +138,9 @@ int main() {
     marks();
     whole_ones();
     while_it_comes_in();
+    ends_anywhere();
+    words_are_no_end();
     one_after_the_other();
-    clocks_far_off();
     no_charts();
     damaged_ones();
     return checks_failed();

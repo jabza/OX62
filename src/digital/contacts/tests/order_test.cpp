@@ -284,6 +284,40 @@ void test_auto_cqs() {
     CHECK(!unknowing.plan(q.now));
 }
 
+// Auto calls nobody of whom it isn't sure, and nobody twice a day, also when they call us.
+void test_auto_leaves_alone() {
+    const auto answered = [](const std::optional<Known>& k) {
+        Played p;
+        Order order(p.rules, [&](const std::string&) { return k; }, p.tried);
+        order.set_auto(true, p.now);
+        order.heard({p.turn() - 15, 3, said("Q0ABC Q9XYZ JO31")}, p.now);
+        return order.plan(p.now).has_value();
+    };
+    Known before = somebody_in("EU");
+    before.contacted = true;
+    CHECK(answered(before));
+    CHECK(!answered(std::nullopt));
+    before.contacted_today = true;
+    CHECK(!answered(before));
+
+    // The Logbook may not have said so yet of a contact from just now.
+    for (const bool next_day : {false, true}) {
+        Played p;
+        p.set_auto(true);
+        p.hear("Q0ABC Q9XYZ JO31");
+        round(p, "Q0ABC Q9XYZ R-12");
+        p.turns(8);
+        CHECK_EQ(p.saved.size(), 1u);
+        CHECK_EQ(p.air.size(), 2u);
+        p.known.clear();
+        p.now += next_day ? 24 * 60 * 60 : 0;
+        p.set_auto(true);
+        p.hear("Q0ABC Q9XYZ JO31");
+        p.turns(1);
+        CHECK_EQ(p.air.size(), next_day ? 3u : 2u);
+    }
+}
+
 // Weak ones take longer to read than there is time: they are answered a turn later, if they haven't gone on.
 void test_auto_read_late() {
     for (const bool goes_on : {false, true}) {
@@ -376,6 +410,39 @@ void test_auto_with_cq() {
     CHECK_EQ(p.air.size(), sent + 1);
 }
 
+// Call CQ went on after a contact because of Auto, so it ends with it. Before one, it's the person's own.
+void test_auto_off_while_calling() {
+    for (const bool worked : {false, true}) {
+        Played p;
+        p.set_auto(true);
+        p.call_cq();
+        p.turns(2);
+        if (worked) {
+            p.hear("Q0ABC Q9XYZ JO31");
+            p.turns(2);
+            p.hear("Q0ABC Q9XYZ R-12");
+            p.turns(4);
+            CHECK_EQ(p.saved.size(), 1u);
+        }
+        CHECK_EQ(p.air.back().text, "CQ Q0ABC IO91");
+        p.turns(1);
+        p.set_auto(false);
+        CHECK_EQ(p.order.armed(), !worked);
+        const size_t sent = p.air.size();
+        p.turns(4);
+        CHECK_EQ(p.air.size(), sent + (worked ? 0 : 2));
+    }
+    // One that Auto had chosen and not called yet isn't called any more.
+    Played p;
+    p.set_auto(true);
+    p.hear("CQ Q9XYZ JO31");
+    CHECK(p.order.armed());
+    p.set_auto(false);
+    CHECK(!p.order.armed());
+    p.turns(3);
+    CHECK(p.air.empty());
+}
+
 void test_auto_off() {
     // Pressing it again lets the contact finish.
     Played p;
@@ -452,6 +519,25 @@ void test_untouched() {
     CHECK_EQ(p.air.back().text, "Q9XYZ Q0ABC RR73");
 }
 
+// The last word of a contact can be read when the next turn has begun. Nobody else is called in that turn
+// either.
+void test_untouched_just_after_a_turn() {
+    for (const int minutes : {28, 30}) {
+        Played p;
+        p.set_auto(true);
+        p.until(p.turn() + minutes * 60 - 15);
+        p.hear("CQ Q9XYZ JO31", -7);
+        p.turns(2);
+        CHECK_EQ(p.air.size(), 1u);
+        p.until(p.turn() + 0.7);
+        p.hear("Q0ABC Q1AAA JO31", -3);
+        p.hear("Q2BBB Q9XYZ -11");  // they chose somebody else
+        p.turns(4);
+        CHECK_EQ(p.air.back().text, minutes == 30 ? "Q9XYZ Q0ABC IO91" : "Q1AAA Q0ABC -03");
+        CHECK_EQ(p.order.is_auto(), minutes != 30);
+    }
+}
+
 void test_clock_set_back() {
     Played p;
     p.answer("CQ Q9XYZ JO31", "Q9XYZ");
@@ -467,6 +553,34 @@ void test_clock_set_back() {
     CHECK(p.air.size() > sent);
     p.turns(40);
     CHECK(!p.order.armed());
+}
+
+// The clock is put back by some seconds, so the turn that we have sent in begins once more.
+void test_never_twice_in_a_turn() {
+    Played p;
+    p.answer("CQ Q9XYZ JO31", "Q9XYZ");
+    const double turn = p.turn();
+    p.until(turn + 14);
+    CHECK_EQ(p.air.size(), 1u);
+    CHECK(!p.on_air);
+    p.now = turn + 1;
+    p.act();
+    p.until(turn + 14);
+    CHECK_EQ(p.air.size(), 1u);
+}
+
+// The clock was hours ahead, and is put right while nothing has been sent yet.
+void test_limits_when_the_clock_is_set_back() {
+    for (const bool cq : {false, true}) {
+        Played p;
+        cq ? p.call_cq() : p.set_auto(true);
+        p.cut();
+        p.now -= 3 * 60 * 60;
+        p.order.turn(p.now);
+        p.act();
+        p.until(p.now + (cq ? 7 : 31) * 60);
+        CHECK(!p.order.armed());
+    }
 }
 
 void test_long_callsigns() {
@@ -519,13 +633,18 @@ int main() {
     test_silent();
     test_auto_callers();
     test_auto_cqs();
+    test_auto_leaves_alone();
     test_auto_read_late();
     test_auto_gives_way();
     test_auto_tried();
     test_auto_with_cq();
     test_auto_off();
+    test_auto_off_while_calling();
     test_untouched();
+    test_untouched_just_after_a_turn();
     test_clock_set_back();
+    test_limits_when_the_clock_is_set_back();
+    test_never_twice_in_a_turn();
     test_long_callsigns();
     return checks_failed();
 }

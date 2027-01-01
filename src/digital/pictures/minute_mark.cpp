@@ -1,6 +1,7 @@
 #include "minute_mark.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 #include <utility>
@@ -14,6 +15,7 @@ using Dot = std::complex<float>;
 // How far each has to stand out, in widths of the noise. Measured with noise, Morse, speech and carriers for
 // 77 hours: none of them was taken for a minute.
 constexpr double second_out = 5, minute_out = 6, next_best_out = 3;
+constexpr float loudest = 20;  // so much of one second counts, against a crash
 
 // The middle of them and how far they spread. A few large ones don't move either.
 std::pair<double, double> middle_and_spread(std::vector<double> v) {
@@ -68,6 +70,21 @@ std::vector<float> MinuteMark::noise() const {
     return out;
 }
 
+// The second's pulse is twice as long as the nine that follow it. What it has more than those counts: a
+// strong station fills half of each second, and by themselves they all look alike.
+void MinuteMark::only_above_the_others(std::vector<double>& second) {
+    constexpr size_t pulses = 10;
+    const size_t apart = second.size() / pulses;
+    for (size_t t = 0; t < apart; ++t) {
+        std::array<double, pulses> all, sorted;
+        for (size_t k = 0; k < pulses; ++k) all[k] = second[t + k * apart];
+        sorted = all;
+        std::nth_element(sorted.begin(), sorted.begin() + pulses / 2, sorted.end());
+        const double usual = sorted[pulses / 2], most = std::max<double>(loudest, 5 * usual);
+        for (size_t k = 0; k < pulses; ++k) second[t + k * apart] = std::min(all[k], most) - usual;
+    }
+}
+
 MinuteMark::Answer MinuteMark::look() const {
     if (length() < 62 * kept) return {};
     const std::vector<float> quiet = noise();
@@ -83,15 +100,19 @@ MinuteMark::Answer MinuteMark::look() const {
     // The second: every one laid on the others.
     constexpr int fine = 2;
     const int tick = std::max(fine, steps(pulses_.short_s)), piece = std::min(tick, kept / 25);
-    std::vector<double> in_second(kept / fine);
-    for (int s = 0; (s + 2) * kept <= length(); ++s)
+    const float limit = pulses_.between ? 1e9f : loudest;
+    std::vector<double> in_second(kept / fine), one(kept / fine);
+    for (int s = 0; (s + 2) * kept <= length(); ++s) {
         for (int t = 0; t < kept / fine; ++t) {
             double sum = 0;
             int n = 0;
             for (int o = 0; o + piece <= tick; o += piece, ++n)
-                sum += power(s * kept + t * fine + o, piece, 20);
-            in_second[static_cast<size_t>(t)] += sum / n;
+                sum += power(s * kept + t * fine + o, piece, limit);
+            one[static_cast<size_t>(t)] = sum / n;
         }
+        if (pulses_.between) only_above_the_others(one);
+        for (size_t t = 0; t < one.size(); ++t) in_second[t] += one[t];
+    }
     const auto [usual, spread] = middle_and_spread(in_second);
     const int second = highest(in_second) * fine;
     if ((in_second[static_cast<size_t>(second / fine)] - usual) / spread < second_out) return {};
@@ -136,12 +157,23 @@ MinuteMark::Answer MinuteMark::look() const {
     // Its edge to 2 ms, over every second, as the short pulses begin where the long one does: the power after
     // it less the power before it.
     const int side = std::min(tick, kept / 20);
+    // The second of a strong station was found up to 40 ms early: there too a part of its pulse is enough.
+    constexpr int earlier = -15, later = 25;
+    // And it has to stay under the limit, or its edge can't be seen.
+    double usual_there = 10;
+    for (int o = earlier; o <= later; ++o) {
+        std::vector<double> there;
+        for (int i = second + o; i + side < length(); i += kept)
+            if (i >= 0) there.push_back(power(i, side, 1e9f));
+        usual_there = std::max(usual_there, middle_and_spread(there).first);
+    }
+    const auto top = static_cast<float>(3 * usual_there);
     double most = -1e30;
     int edge = 0;
-    for (int o = -15; o <= 15; ++o) {
+    for (int o = earlier; o <= later; ++o) {
         double sum = 0;
         for (int i = second + o; i + side < length(); i += kept)
-            if (i >= side) sum += power(i, side, 30) - power(i - side, side, 30);
+            if (i >= side) sum += power(i, side, top) - power(i - side, side, top);
         if (sum > most) most = sum, edge = o;
     }
     return {true, static_cast<double>(minute * kept + second + edge) / kept};

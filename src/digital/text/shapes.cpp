@@ -8,9 +8,9 @@
 namespace ox::digital::text {
 namespace {
 constexpr float bin_hz = static_cast<float>(rate) / 4096;
-constexpr float needed = 1.7f;      // times the usual power
-constexpr int first_looks = 6;      // about a second
-constexpr float newest = 1.f / 25;  // of the average, about four seconds
+constexpr float needed = 1.7f;  // times the usual power
+constexpr int first_looks = 6;  // about a second
+constexpr int most_looks = 25;  // in the average, about four seconds
 constexpr int low = static_cast<int>(Signals::low_hz / bin_hz),
               high = static_cast<int>(Signals::high_hz / bin_hz);
 }  // namespace
@@ -29,7 +29,13 @@ void Shapes::look() {
     std::vector<Complex> x(size);
     for (size_t i = 0; i < size; ++i) x[i] = last_[(heard_ + i) % size] * bell(i, size);
     fourier_(x);
-    const float part = std::max(1.f / static_cast<float>(++looks_), newest);
+    // Nothing at all comes while the sound begins. Noise after it would look like signals.
+    if (std::all_of(x.begin(), x.end(), [](Complex c) { return std::norm(c) < 1e-12f; })) {
+        looks_ = 0;
+        return;
+    }
+    looks_ = std::min(looks_ + 1, most_looks);
+    const float part = 1 / static_cast<float>(looks_);
     for (size_t i = 0; i < size / 2; ++i) powers_[i] += (std::norm(x[i]) - powers_[i]) * part;
 }
 
@@ -75,6 +81,9 @@ float Shapes::middle(int bin) const {
 
 std::vector<float> Shapes::now() const {
     if (looks_ < first_looks) return {};
+    // Noise isn't smooth yet in the first seconds, so a signal has to stand out more.
+    const float enough =
+        1 + (needed - 1) * std::sqrt(static_cast<float>(most_looks) / static_cast<float>(looks_));
     std::vector<float> fit;
     for (int k = low; k < high; ++k) fit.push_back(fits(k));
     const auto count = static_cast<int>(fit.size());
@@ -85,7 +94,7 @@ std::vector<float> Shapes::now() const {
     std::vector<Place> places;
     for (int i = 0; i < count; ++i) {
         const float here = fit[static_cast<size_t>(i)];
-        if (here < needed) continue;
+        if (here < enough) continue;
         const auto from = fit.begin() + std::max(0, i - apart);
         const auto to = fit.begin() + std::min(count, i + apart + 1);
         if (std::max_element(from, to) != fit.begin() + i) continue;  // the best one around, and the first

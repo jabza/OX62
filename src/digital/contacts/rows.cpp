@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <set>
 #include <utility>
 
 #include "callsign.hpp"
@@ -101,19 +100,6 @@ Rows::Choice Rows::choice(const Entry& pressed, const std::string& me) const {
 std::string Rows::grid_of(const std::string& call) const {
     const auto g = grids_.find(base_call(call));
     return g == grids_.end() ? "" : g->second;
-}
-
-std::vector<std::string> Rows::calls() const {
-    std::set<std::string> all;
-    for (const Entry& e : rows_)
-        if (!e.yours && !e.said.from.empty()) all.insert(e.said.from);
-    return {all.begin(), all.end()};
-}
-
-bool Rows::anybody_at(float hz, float width_hz, double since) const {
-    return std::any_of(rows_.begin(), rows_.end(), [&](const Entry& e) {
-        return !e.yours && e.message.time >= since && std::abs(e.hz - hz) < width_hz;
-    });
 }
 
 json Rows::look(const Order::Knows& knows, const std::string& me, const std::string& my_grid) const {

@@ -1,3 +1,9 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Parts of this are from OpenX6X00 (https://github.com/Guru-RF/OpenX6X00), under the LGPL 2.1 or later.
+// Section 3 of that licence allows the GPL instead, and here it's version 3. Changed for OX62 in December
+// 2026.
+//   src/screen_main.c: Copyright (c) 2022-2023 Belousov Oleg aka R1CBU
+
 #include "tuning.hpp"
 
 #include <algorithm>

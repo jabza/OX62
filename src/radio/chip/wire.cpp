@@ -1,3 +1,10 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Parts of this are from x6200control (https://github.com/gdyuldin/x6200control) and from OpenX6X00
+// (https://github.com/Guru-RF/OpenX6X00), both under the LGPL 2.1 or later. Section 3 of that licence allows
+// the GPL instead, and here it's version 3. Changed for OX62 in December 2026.
+//   x6200control: Copyright (c) 2022 Belousov Oleg aka R1CBU
+//   x6200control: Copyright (c) 2022 Rui Oliveira aka CT7ALW
+
 #include "wire.hpp"
 
 #include <fcntl.h>
@@ -80,6 +87,13 @@ void Wire::close() {
 }
 
 bool Wire::transfer(uint16_t address, std::span<const uint8_t> out, std::span<uint8_t> in) {
+    if (!put_through(address, out, in)) return false;
+    forgot_ = forgot_ || silent();
+    last_ = Clock::now();
+    return true;
+}
+
+bool Wire::put_through(uint16_t address, std::span<const uint8_t> out, std::span<uint8_t> in) {
     std::vector<uint8_t> message{static_cast<uint8_t>(address >> 8), static_cast<uint8_t>(address)};
     message.insert(message.end(), out.begin(), out.end());
     if (is_pretend(path_)) {
@@ -228,19 +242,48 @@ bool Pins::set(int line, bool value) {
     return ::ioctl(fd_, GPIO_V2_LINE_SET_VALUES_IOCTL, &v) == 0;
 }
 
+// For the guard, which may only use system calls and does it once.
+KeyGuard::LetGo Pins::let_go() const {
+    if (is_pretend(path_))
+        return [](int fd) {
+            const uint8_t message[]{'G', line_key, 1};
+            uint8_t answer[2];
+            if (::send(fd, message, sizeof message, MSG_NOSIGNAL) > 0)
+                (void)!::recv(fd, answer, sizeof answer, 0);
+        };
+    return [](int fd) {
+        gpio_v2_line_values up{.bits = 1, .mask = 1};
+        (void)::ioctl(fd, GPIO_V2_LINE_SET_VALUES_IOCTL, &up);
+    };
+}
+
 bool Pins::key_down(const Press& press) {
     std::lock_guard lock(mutex_);
-    return press.morse() && set(line_key, false);
+    if (!press.morse() || !open()) return false;
+    if (!guard_ || !guard_->down(fd_)) {
+        watch_the_key();  // something killed it
+        if (!guard_->down(fd_)) return false;
+    }
+    return set(line_key, false);
+}
+
+void Pins::still_down() {
+    std::lock_guard lock(mutex_);
+    if (guard_ && fd_ >= 0) guard_->down(fd_);
 }
 
 bool Pins::key_up() {
     std::lock_guard lock(mutex_);
-    return set(line_key, true) || set(line_key, true);  // the one that may never be missed
+    const bool up = set(line_key, true) || set(line_key, true);  // the one that may never be missed
+    if (up && guard_) guard_->up();
+    return up;
 }
 
 bool Pins::hold_in_reset(bool held) {
     std::lock_guard lock(mutex_);
-    return set(line_key, true) && set(line_reset, held);
+    const bool up = set(line_key, true);
+    if (up && guard_) guard_->up();
+    return up && set(line_reset, held);
 }
 
 bool Pins::usb_serial(bool to_linux) {

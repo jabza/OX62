@@ -15,7 +15,9 @@ namespace ox::digital {
 namespace {
 using namespace std::chrono_literals;
 
-constexpr auto limit = 3s;  // on the radio it needs a fraction of a second, and it may have to start first
+// As slow as the radio it needs up to 0.1 s for FT8 and 1.7 s for WSPR, and 1 s more when it has to start
+// first.
+constexpr auto limit = 4s, wspr_limit = 8s;
 constexpr int tries = 2;
 constexpr size_t longest = 200 * rate;  // samples: WSPR's 111 seconds, and then some
 constexpr size_t soft = rate / 100;
@@ -64,7 +66,7 @@ std::string plain(const std::string& text) {
 class WsjtSender : public Sender {
 public:
     WsjtSender(const Start& start, const std::string& name, int faster)
-        : loop_(start.loop), name_(name), faster_(faster) {}
+        : loop_(start.loop), name_(name), faster_(faster), limit_(name == "WSPR" ? wspr_limit : limit) {}
     ~WsjtSender() override { loop_.cancel(late_); }
 
     void make(const Message& message, Ready ready, No no) override {
@@ -77,7 +79,7 @@ public:
                 loop_, "wsjt-send", [this] { ask(); }, [this](const json& line) { hears(line); });
         else
             ask();
-        late_ = loop_.after(limit, [this] { late(); });
+        late_ = loop_.after(limit_, [this] { late(); });
     }
 
 private:
@@ -104,7 +106,7 @@ private:
         late_ = 0;
         if (!asked_) return;
         if (++asked_again_ >= tries) return refuse("The sound for it couldn't be made. Try again.");
-        late_ = loop_.after(limit, [this] { late(); });
+        late_ = loop_.after(limit_, [this] { late(); });
         codec_->again("it made no sound");
     }
 
@@ -155,6 +157,7 @@ private:
     Loop& loop_;
     std::string name_;
     int faster_;
+    Millis limit_;
     std::optional<Asked> asked_;
     int id_ = 0, asked_again_ = 0;
     std::string sent_text_;

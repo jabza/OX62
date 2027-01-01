@@ -1,6 +1,7 @@
 #pragma once
 // Shows letters only while a signal can be read. It opens after a few good letters in a row, which are then
 // shown too, and closes later than it opens. So noise stays blank, and a line goes on through a fade.
+#include <algorithm>
 #include <utility>
 #include <vector>
 
@@ -34,7 +35,11 @@ public:
         if (waiting_.size() < marks_.letters || letter.heard < marks_.open || letter.sure < marks_.open_sure)
             return {};
         open_ = true;
-        return std::exchange(waiting_, {});
+        // The first ones may still be noise from before it began.
+        std::vector<Letter> read = std::exchange(waiting_, {});
+        read.erase(read.begin(), std::find_if(read.begin(), read.end(),
+                                              [&](const Letter& l) { return l.sure >= marks_.open_sure; }));
+        return read;
     }
     bool is_open() const { return open_; }
     void close() {

@@ -23,9 +23,8 @@ public:
 
     void start(int every, const Turn& now);  // or another every, while it runs
     void stop();
-    void sent();  // the one it asked for: the next is chosen
+    void sent();                                          // the one it asked for: the next is chosen
     void missed(const Turn& now) { next(now.after(1)); }  // it was too late
-    void cut();   // the radio went to another frequency, and what it asked for went with it
     void turn(const Turn& now);
 
     int every() const { return every_; }  // 0 while it doesn't send

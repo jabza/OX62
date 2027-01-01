@@ -135,6 +135,13 @@ void jpeg_failed(j_common_ptr jpeg) {
 }
 void jpeg_warned(j_common_ptr, int) {}
 
+// Usual ones have ten passes at most. With a hundred thousand, which fit in a small file, one would keep the
+// radio busy for hours.
+constexpr int most_passes = 100;
+void jpeg_goes_on(j_common_ptr jpeg) {
+    if (reinterpret_cast<j_decompress_ptr>(jpeg)->input_scan_number > most_passes) jpeg_failed(jpeg);
+}
+
 bool jpeg_into(jpeg_decompress_struct& jpeg, std::string_view file, int enough, Raster& out) {
     jpeg_mem_src(&jpeg, reinterpret_cast<const unsigned char*>(file.data()), file.size());
     if (jpeg_read_header(&jpeg, TRUE) != JPEG_HEADER_OK || !sensible(jpeg.image_width, jpeg.image_height))
@@ -157,6 +164,8 @@ bool jpeg_into(jpeg_decompress_struct& jpeg, std::string_view file, int enough, 
 std::optional<Raster> from_jpeg(std::string_view file, int enough) {
     jpeg_decompress_struct jpeg{};
     JpegErrors errors{};
+    jpeg_progress_mgr progress{};
+    progress.progress_monitor = jpeg_goes_on;
     jpeg.err = jpeg_std_error(&errors.base);
     errors.base.error_exit = jpeg_failed;
     errors.base.emit_message = jpeg_warned;
@@ -165,6 +174,7 @@ std::optional<Raster> from_jpeg(std::string_view file, int enough) {
     if (setjmp(errors.out) == 0) {
         jpeg_create_decompress(&jpeg);
         jpeg.mem->max_memory_to_use = 64 << 20;
+        jpeg.progress = &progress;
         good = jpeg_into(jpeg, file, enough, out);
     } else {
         good = false;
@@ -198,7 +208,7 @@ std::vector<Share> shares(double from, double size, int whole, int n) {
             s.parts.push_back(static_cast<float>(part));
             sum += part;
         }
-        if (sum <= 0) s.parts = {1}, sum = 1;
+        if (sum <= 0) s.parts.assign(1, 1), sum = 1;
         for (float& p : s.parts) p = static_cast<float>(p / sum);
     }
     return out;

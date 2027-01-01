@@ -2,14 +2,14 @@
 
 #include <algorithm>
 #include <cstdlib>
-#include <fstream>
-#include <iterator>
+#include <exception>
 #include <memory>
 #include <sstream>
 #include <utility>
 
 #include "draw.hpp"
 #include "sstv/sstv_next.hpp"
+#include "store.hpp"
 
 namespace ox::digital {
 namespace {
@@ -59,8 +59,13 @@ std::optional<Raster> picture_to_send(const Message& message) {
     if (message.picture.empty()) {
         out = test_card(w, h);
     } else {
-        std::ifstream in(message.picture, std::ios::binary);
-        const auto picture = picture_in(std::string(std::istreambuf_iterator<char>(in), {}), 2 * w);
+        std::string file;
+        try {
+            file = read_whole(message.picture);
+        } catch (const std::exception&) {
+            return {};
+        }
+        const auto picture = picture_in(file, 2 * w);
         if (!picture) return {};
         out = filling(*picture, w, h);
     }

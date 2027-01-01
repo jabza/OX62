@@ -159,7 +159,11 @@ void test_kinds_of_messages() {
     std::string why;
     CHECK(b.make("normal", "  ", &why).empty());
     CHECK_EQ(why, "There is nothing to send.");
-    CHECK(b.make("normal", "GR\xc3\xbc\xc3\x9f" "E", &why).empty());
+    CHECK(b.make("normal",
+                 "GR\xc3\xbc\xc3\x9f"
+                 "E",
+                 &why)
+              .empty());
     CHECK_EQ(why, "JS8 has only the letters A to Z, numbers and ordinary signs.");
     CHECK(b.make("normal", std::string(600, 'X'), &why).empty());
     CHECK_EQ(why, "That is too long for JS8.");
@@ -174,7 +178,8 @@ void test_all_speeds_at_once() {
         // Each somewhere else: the sender makes all of them at the same place, so they are turned up.
         for (Wave& w : waves)
             for (size_t i = 0; i < w.samples.size(); ++i)
-                w.samples[i] *= static_cast<float>(2 * std::cos(2 * M_PI * hz * static_cast<double>(i) / rate));
+                w.samples[i] *=
+                    static_cast<float>(2 * std::cos(2 * M_PI * hz * static_cast<double>(i) / rate));
         add(sound, waves, speed, 0.04f);
         hz += 300;
     }

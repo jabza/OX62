@@ -43,7 +43,7 @@ private:
 
     void press(const Press& press);
     void key(std::vector<MorseStep> steps, uint64_t number);
-    bool rest_until(Clock::time_point time);
+    bool rest_until(Clock::time_point time, bool down);
     void end_thread();
 
     Loop& loop_;

@@ -1,6 +1,6 @@
 add_library(ox62-radio-lib STATIC
-  battery.cpp chip/calibration.cpp chip/keyer.cpp chip/link.cpp chip/mic_keys.cpp chip/stream.cpp chip/wire.cpp
-  chip/words.cpp filter.cpp guard.cpp meter.cpp place.cpp radio.cpp radio_chip.cpp radio_doors.cpp radio_state.cpp
+  battery.cpp chip/calibration.cpp chip/key_guard.cpp chip/keyer.cpp chip/link.cpp chip/mic_keys.cpp chip/stream.cpp
+  chip/wire.cpp chip/words.cpp filter.cpp guard.cpp meter.cpp place.cpp radio.cpp radio_chip.cpp radio_doors.cpp radio_state.cpp
   rules.cpp sending.cpp tuning.cpp)
 target_include_directories(ox62-radio-lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(ox62-radio-lib PUBLIC ox62-common)
@@ -24,10 +24,12 @@ ox62_test(radio_link_test chip/link_test.cpp LIBRARIES ox62-radio-lib)
 ox62_test(radio_service_test service_test.cpp LIBRARIES ox62-radio-lib)
 if(OX62_TESTS)
   target_compile_definitions(radio_service_test PRIVATE OX62_RADIO="$<TARGET_FILE:ox62-radio>"
+                             OX62_CHIP_OFF="$<TARGET_FILE:ox62-chip-off>"
                              OX62_SETTINGS="${CMAKE_SOURCE_DIR}/data/settings.json")
-  add_dependencies(radio_service_test ox62-radio)
+  add_dependencies(radio_service_test ox62-radio ox62-chip-off)
   # These take long because time has to pass in them, so their parts run next to each other.
-  foreach(part "link press" "link table" "link spoiled" "service 1" "service 2" "service 3" "service 4")
+  foreach(part "link press" "link table" "link spoiled" "service 1" "service 2" "service 3" "service 4"
+               "service 5" "service 6")
     string(REPLACE " " ";" part ${part})
     list(GET part 0 program)
     list(GET part 1 number)

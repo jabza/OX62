@@ -41,6 +41,7 @@ private:
     bool coming_ = false;
     uint32_t begun_ = 0;  // the decoder's count of beginnings
     int number_ = 0, drawn_lines_ = 0;
+    int64_t after_stop_ = 0;  // samples
     double time_ = 0;
     std::vector<uint8_t> dots_;
 };

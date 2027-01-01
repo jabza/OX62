@@ -1,6 +1,10 @@
 #include "radio.hpp"
 
+#include <unistd.h>
+
 #include <cmath>
+#include <cstdio>
+#include <thread>
 
 #include "chip/mic_keys.hpp"
 #include "common/geo.hpp"
@@ -19,11 +23,18 @@ constexpr auto countdown = 30s;
 // A transmission pulls the battery down and may end before that matters.
 constexpr auto wait_for_its_end = 15s;
 constexpr uint32_t ring_lines = 64;
+constexpr auto over_after = 1s;  // Morse has its rests
+// System has the radio switched off long before this, whatever hangs. So then it's System that does.
+constexpr Millis off_by_itself{20'000}, ask_again{2000};
 
 double wall_clock() {
     return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
 }
 }  // namespace
+
+std::string Radio::calibration_file() {
+    return paths::run("radio/calibration");
+}
 
 Radio::Radio(Bus& bus, const std::string& chip_path, const std::string& stream_path)
     : service_(bus, "Radio"),
@@ -33,7 +44,8 @@ Radio::Radio(Bus& bus, const std::string& chip_path, const std::string& stream_p
       pins_(chip_path),
       link_(service_.loop(), chip_path, stream_path, pins_,
             {[this](const chip::Link::Status& s) { chip_changed(s); },
-             [this](const chip::Packet& p) { packet(p); }, [this] { tell_about_the_chip(); }}),
+             [this](const chip::Packet& p) { packet(p); }, [this] { tell_about_the_chip(); }},
+            calibration_file()),
       sending_(service_, *this, link_, pins_) {
     // If the one before us died with the key down, the radio is still sending.
     pins_.key_up();
@@ -72,6 +84,12 @@ Radio::Radio(Bus& bus, const std::string& chip_path, const std::string& stream_p
         usb_there_ = there;
         if (!updating_) pins_.usb_serial(there);  // or the updater couldn't use the pins
     }));
+    system_.follow("versions", [this](const json& v) {
+        const json chip = v.is_object() ? v.value("radio_firmware", json()) : json();
+        no_firmware_ = chip.is_object() && chip.value("unfinished", false);
+        link_.may_reset(!no_firmware_);
+        tell_about_the_chip();
+    });
     // Posted, because each of the settings comes in just after this.
     settings_.when_ready([this] {
         loop().post([this] {
@@ -152,9 +170,11 @@ void Radio::packet(const chip::Packet& p) {
     last_ = p;
     if (!began_) return;
     if (cut_off_ && !p.sending) {
-        cut_off_ = false;
+        cut_off_ = no_antenna_ = false;
         apply();
     }
+    if (p.sending) last_sent_ = now;
+    if (relays_wait_ && relays_may_move()) apply();
     sending_.packet(p);
     // At first the chip can still send what a Radio that crashed left on it.
     if (!in_charge_since_ && link_.written()) in_charge_since_ = now;
@@ -164,13 +184,9 @@ void Radio::packet(const chip::Packet& p) {
         keyed_by_the_chip(by_itself);
     }
 
-    // The tuner looks for a match, and one watt can't hurt.
-    const bool protect =
-        p.sending && !sending_.tuning_atu() && !(sending_.antenna_check() && set_watts_ <= 1);
-    if (guard_.reading(now, protect, p.watts, p.swr, set_watts_)) {
-        if (guard_.most()) log_warning("The antenna doesn't match, so the power went down");
-        apply();
-    }
+    follow_antenna(p, now);
+    follow_warnings(p, now);
+    write_down(p, now);
     follow_keys(p, now);
     follow_battery(p, now);
     follow_picture(p, now);
@@ -184,6 +200,53 @@ void Radio::keyed_by_the_chip(bool sending) {
     // A key that only sounds its tone puts nothing on the air.
     if (!tone_only_) chip_keyed_since_ = std::round(wall_clock() * 10) / 10;
     touched(false);
+}
+
+void Radio::follow_antenna(const chip::Packet& p, Clock::time_point now) {
+    // The tuner looks for a match, and one watt can't hurt.
+    const bool protect =
+        p.sending && !sending_.tuning_atu() && !(sending_.antenna_check() && set_watts_ <= 1);
+    if (!guard_.reading(now, protect, p.watts, p.swr, set_watts_)) return;
+    if (guard_.hopeless()) {
+        log_warning("The antenna doesn't match at all, so the transmission ended");
+        // The hand microphone and the key can't be let go of, but without power they send nothing.
+        no_antenna_ = cut_off_ = !sending_.active();
+        sending_.stop("The antenna doesn't match, so the radio stopped. Is it connected?");
+    } else if (guard_.most()) {
+        log_warning("The antenna doesn't match, so the power went down");
+    }
+    apply();
+}
+
+void Radio::follow_warnings(const chip::Packet& p, Clock::time_point now) {
+    // Between two dots the chip says that it sends 0 W.
+    if (!keyed_by_itself_ || !in_morse() || p.watts <= 0)
+        key_down_since_.reset();
+    else if (!key_down_since_)
+        key_down_since_ = now;
+    const char* w = warning();
+    if (w == told_warning_) return;
+    const bool heat = p.too_hot || told_warning_ == hot;
+    told_warning_ = w;
+    if (heat) apply();  // with less power, or with all of it again
+    tell_about_the_chip();
+}
+
+// One line for each transmission, so that a report shows what the radio did. Never what was said or keyed.
+void Radio::write_down(const chip::Packet& p, Clock::time_point now) {
+    if (p.sending && !tone_only_ && in_charge_since_) {
+        if (!log_) log_ = OnTheAir{sending_.log_words(), on_the_dial().hz, 0, 0, now, now};
+        log_->watts = std::max(log_->watts, p.watts);
+        log_->swr = std::max(log_->swr, p.swr);
+        log_->last = now;
+    } else if (log_ && now - log_->last > over_after) {
+        const auto s = std::chrono::duration<double>(log_->last - log_->since).count();
+        char line[200];
+        std::snprintf(line, sizeof line, "Sent by %s: %.4f MHz, %.1f W, SWR %.1f, %.1f s", log_->who.c_str(),
+                      double(log_->hz) / 1e6, log_->watts, log_->swr, s);
+        log_info(line);
+        log_.reset();
+    }
 }
 
 void Radio::follow_keys(const chip::Packet& p, Clock::time_point now) {
@@ -209,8 +272,9 @@ void Radio::follow_keys(const chip::Packet& p, Clock::time_point now) {
 
 void Radio::follow_battery(const chip::Packet& p, Clock::time_point now) {
     const bool before = battery_.runs_on_it();
+    const bool was_warm = battery_.state().too_warm;
     battery_.reading(p, options_.get("system.charging", true), now);
-    if (battery_.runs_on_it() != before) apply();
+    if (battery_.runs_on_it() != before || battery_.state().too_warm != was_warm) apply();
     if (!battery_.empty()) {
         empty_since_.reset();
         off_at_.reset();
@@ -228,12 +292,36 @@ void Radio::switch_off() {
     switching_off_ = true;
     sending_.stop("The radio is switching off.");
     save_place();
+    // Whatever hangs, somebody who switches the radio off finds it off.
+    still_on_ = loop().after(off_by_itself, [this] {
+        log_error("Linux didn't switch off, so the chip cuts the power");
+        std::thread(::sync).detach();  // which can hang as well
+        still_on_ = loop().after(Millis(500), [this] {
+            link_.cut_the_power();
+            switching_off_ = false;
+            apply();
+        });
+    });
+    ask_to_switch_off();
+    apply();
+}
+
+void Radio::ask_to_switch_off() {
     system_.change("switch_off", json::object(), [this](const Answer& a) {
-        // Not while an update is being written, for one.
-        if (!a.ok) switching_off_ = false;
+        if (a.ok || !switching_off_) return;
+        // Nobody there: it may just be starting again.
+        if (!a.refused) return void(loop().after(ask_again, [this] { ask_to_switch_off(); }));
+        // Not while the chip's firmware is being written, for one.
+        loop().cancel(still_on_);
+        switching_off_ = false;
         apply();
     });
-    apply();
+}
+
+void Radio::start_the_chip_again() {
+    sending_.stop("The radio chip didn't stop sending, so it was started again.");
+    save_place();  // the power can go with it
+    link_.restart_chip();
 }
 
 void Radio::follow_picture(const chip::Packet& p, Clock::time_point now) {

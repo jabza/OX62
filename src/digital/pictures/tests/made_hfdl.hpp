@@ -3,7 +3,6 @@
 // chapter 11): 600 bits a second, one slot.
 #include <algorithm>
 #include <cmath>
-#include <complex>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -55,7 +54,7 @@ inline Bytes place_from(const std::string& flight, double lat, double lon) {
 
 // Up to 128 bytes in all.
 inline Bytes from_aircraft(uint8_t aircraft, uint8_t ground, const std::vector<Bytes>& parts) {
-    Bytes out{static_cast<uint8_t>(0x02 | parts.size() << 2),
+    Bytes out{static_cast<uint8_t>(0x03 | parts.size() << 2),
               static_cast<uint8_t>(0x80 | ground),
               aircraft,
               0,
@@ -70,7 +69,6 @@ inline Bytes from_aircraft(uint8_t aircraft, uint8_t ground, const std::vector<B
 }
 
 inline Samples sent_hfdl(const Bytes& payload) {
-    using Dot = std::complex<double>;
     static const std::string a =
         "0101101110111100011101000101011100000011110110011000100100111001111100100000100011010101001101101001"
         "010000101"

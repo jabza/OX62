@@ -6,6 +6,7 @@ mistake there is caught. It is strict on purpose: what the real chip might forgi
 """
 
 import random
+import re
 import struct
 from dataclasses import asdict, dataclass, field
 
@@ -26,7 +27,8 @@ MAY_CHANGE = {OPEN_BYTE, *BIAS_BYTES, *ON_BYTES}
 KEY_LINE, RESET_LINE, USB_LINE = 203, 204, 138
 TRANSMIT_BITS = 0xC6010  # of word 12: scan, tune the ATU, Linux's sound, talk, the USB cable
 
-SILENCE_S = 1.2  # without the block for this long, a transmission loses its power
+SILENCE_S = 1.2  # the worst case: after a pause this long it has its own list of bands again and ends all but Morse
+FORGOTTEN_BITS = 0x46000  # of word 12: the talk bit, Linux's sound and the tuner
 CLIMB_S = 1.3  # how long the power takes to come up
 SWITCH_OFF_S = 190  # without a word from Linux for this long, the chip switches the radio off
 LEAK_WATTS = 0.1  # what still gets out with the power set to 0
@@ -181,6 +183,7 @@ class Chip:
         self.atu_idle = True
         self.sending = None
         self.moved = now
+        self.forgotten = False
         self.last_sent = -1000.0
         self.vox_until = 0.0
         self.key_until = 0.0
@@ -222,6 +225,10 @@ class Chip:
             return False
         return self.now - self.booted >= self.start_times[0]
 
+    def heard(self):
+        self.last_i2c = self.now
+        self.forgotten = False
+
     def unlucky(self):
         if self.faults.i2c_errors > 0:
             self.faults.i2c_errors -= 1
@@ -230,9 +237,9 @@ class Chip:
 
     def read(self, now, run, address, count):
         self.tick(now)
-        self.last_i2c = now
         if not self.answers() or self.unlucky() or not 0 < count <= 1024:
             return None
+        self.heard()
         if address == 0x2000:
             return bytes([self.ready()]) + bytes(count - 1)
         if not self.ready():
@@ -259,11 +266,11 @@ class Chip:
 
     def write(self, now, run, address, data):
         self.tick(now)
-        self.last_i2c = now
         if address == 0xFFFE and len(data) == 2 and struct.unpack("<H", data)[0] == 0x800A:
             return self.start_bootloader()
         if not self.answers() or not self.ready():
             return False
+        self.heard()
         self.writes.append({"time": now, "address": address, "data": data.hex()})
         del self.writes[:-20000]
         cut = self.unlucky()
@@ -521,8 +528,9 @@ class Chip:
             self.sending = None
 
     def radiates(self):
-        """The transmit flag can be on with nothing on the air: without the block, and when practising at 0 W."""
-        if self.last_block is None or self.now - self.last_block > SILENCE_S:
+        """The transmit flag can be on with nothing on the air: without the block, when nobody talks to it, and when
+        practising at 0 W. But the Morse line keys it whatever happens."""
+        if self.last_block is None or self.unheard() and self.sending.who not in ("key_jack", "morse"):
             return False
         practising = self.is_set("key_trainer") and self.sending.who in ("key_jack", "morse")
         return self.set_watts() > 0 or not practising
@@ -570,7 +578,20 @@ class Chip:
             self.switch_off("not a word from Linux")
             self.breach(f"Linux said nothing to the chip for {SWITCH_OFF_S} s, so it switched the radio off")
         else:
+            if self.unheard() and not self.forgotten:
+                self.forget()
             self.settle()
+
+    def unheard(self):
+        """Nothing has reached it for a while. Its packets go on as if nothing was the matter."""
+        return self.last_i2c is not None and self.now - self.last_i2c > SILENCE_S
+
+    def forget(self):
+        self.forgotten = True
+        self.words[12] &= ~FORGOTTEN_BITS
+        self.tuning = None
+        self.block = factory_block(self.seed)
+        self.note("nothing reached it, so it has its own list of bands again")
 
     def run_down(self, passed):
         b = self.battery
@@ -619,7 +640,8 @@ class Chip:
         if self.random.random() < self.faults.break_rate:
             at = self.random.randrange(len(packet))
             packet = packet[:at] + bytes([packet[at] ^ 0x10]) + packet[at + 1 :]
-        if self.firmware.strip("vV ") < "1.0.7":  # it packs the stream another way, which nobody can read
+        version = [int(n) for n in re.findall(r"\d+", self.firmware)]
+        if version < [1, 0, 7]:  # it packs the stream another way, which nobody can read
             return self.random.randbytes(300)
         return frame(packet)
 

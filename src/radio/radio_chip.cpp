@@ -9,6 +9,8 @@ namespace ox {
 using radio::Tuning;
 
 namespace {
+constexpr Millis relays_after{300};  // not between two dots
+
 size_t index(int vfo) {
     return static_cast<size_t>(vfo);
 }
@@ -43,6 +45,7 @@ Radio::Transmit Radio::transmit(int shift_hz) const {
 
 radio::Situation Radio::situation(int64_t hz, Mode mode) const {
     radio::Situation s;
+    s.other_radio = radio::of_another_radio(chip_.firmware);
     s.rx_only = !began_ || options_.get("transmit.rx_only", true);
     s.anywhere = options_.get<std::string>("transmit.allowed", "ham") == "anywhere";
     s.receive_only = receive_only();
@@ -84,6 +87,7 @@ double Radio::watts(const radio::Situation& s) const {
     if (const auto t = tuning_.transverter(s.hz)) p.transverter = t->max_watts;
     p.protection = guard_.most();
     p.on_battery = battery_.runs_on_it();
+    p.hot = too_hot();
     return radio::watts(s, p);
 }
 
@@ -110,7 +114,7 @@ chip::Settings Radio::chip_settings() const {
     sending_settings(c, s);
     sound_settings(c);
     morse_settings(c, s);
-    c.charging = options_.get("system.charging", true);
+    c.charging = options_.get("system.charging", true) && !battery_.state().too_warm;
     return c;
 }
 
@@ -238,6 +242,23 @@ void Radio::morse_settings(chip::Settings& c, const radio::Situation& s) const {
     c.trainer = s.tone_only() || s.rx_only;
 }
 
+// Relays aren't made to switch with power on them. So whatever moves one waits until nothing is on the air:
+// the preamplifier, the attenuator and the antenna tuner. The band's filters are move()'s and
+// follow_the_air()'s.
+bool Radio::relays_may_move() const {
+    return !(last_ && last_->sending) && !sending_.pressed() && Clock::now() - last_sent_ > relays_after;
+}
+
+bool Radio::keep_relays(chip::Settings& c) {
+    const Relays wanted{c.pre, c.att, c.atu, c.atu_network};
+    if (relays_may_move()) relays_ = wanted;
+    c.pre = relays_.pre;
+    c.att = relays_.att;
+    c.atu = relays_.atu;
+    c.atu_network = relays_.atu_network;
+    return !(relays_ == wanted);
+}
+
 void Radio::atu_found(uint32_t network) {
     // The chip remembers nothing, so we do.
     auto& found = tuning_.place.atu;
@@ -256,7 +277,7 @@ void Radio::follow_the_air() {
     const int64_t hz = on_the_dial().chip_hz;
     if (on_air() && on_air_at_ && on_air_at_->first == sending_.id() &&
         std::abs(hz - on_air_at_->second) > near) {
-        cut_off_ = !sending_.active();
+        cut_off_ = true;  // ours too: the chip may still send when its new frequency comes
         sending_.stop("The frequency changed, so the radio stopped.");
     }
     // Also before its first packet says that it sends: the hand microphone may already have taken over.
@@ -270,7 +291,8 @@ void Radio::apply() {
     if (!began_) return;
     sending_.judge();
     follow_the_air();
-    const chip::Settings c = chip_settings();
+    chip::Settings c = chip_settings();
+    relays_wait_ = keep_relays(c);
     const radio::Situation s = on_the_dial();
     const uint64_t number = link_.set(chip::to_words(c), wanted_table());
     set_watts_ = c.watts;

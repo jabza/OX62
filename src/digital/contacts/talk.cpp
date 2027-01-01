@@ -45,7 +45,7 @@ void Talk::offer() {
     s.look("contact", [this](const json&, const Caller&) { return contact(); });
     s.look("wording", [this](const json&, const Caller&) { return wording(); });
     s.send("message", [this](const json& a, const Caller& c) -> json {
-        pressed(a, c, [&] { return ready_one(a.at("name").get<std::string>(), a); });
+        pressed(a, c, [&] { return ready_one(a.at("which").get<std::string>(), a); });
         return nullptr;
     });
     s.send("say", [this](const json& a, const Caller& c) -> json {
@@ -103,19 +103,24 @@ void Talk::opened() {
     people_.me(me.call);
     pages_.usual_report(sort_ == Sort::typed ? "599" : sort_ == Sort::sstv ? "595" : "");
     running_.begin(me.call);
+    talking_to_.clear();  // the reader is new
 
     // Another speed of JS8 has the same stations.
-    const std::string where = name + " " + std::to_string(o.hz) + " " + me.call;
-    if (where != where_) {
+    if (where() != where_) {
         pages_.went_away();
         js8_.clear();
         likely_ = sort_ == Sort::js8 ? "snr" : "cq";
     }
-    where_ = where;
+    where_ = where();
     hz_ = o.hz;
     if (!std::exchange(remembers_, true))
         pages_.from_kept(digital_.kept().get("contacts.unsaved", json::array()));
     after();
+}
+
+std::string Talk::where() const {
+    const Open& o = *digital_.open_now();
+    return o.mode->name + " " + std::to_string(o.hz) + " " + digital_.me().call;
 }
 
 void Talk::closed() {
@@ -138,6 +143,7 @@ void Talk::moved() {
     js8_.clear();
     if (std::abs(hz - hz_) > elsewhere_hz) pages_.went_away();
     hz_ = hz;
+    where_ = where();
     going_.reset();
     waiting_.clear();
     after();
@@ -187,8 +193,8 @@ void Talk::heard(const Js8Message& m) {
     if (!s.grid.empty()) station["grid"] = s.grid;
     logging_.heard(std::move(station));
     if (m.doubt) return;
-    // A program answers a heartbeat by itself, so nobody has heard us.
-    pages_.heard({-m.id, s.from, same_station(s.to, me), s.heartbeat ? "" : s.report, "", s.grid, s.goodbye,
+    // A program answers a heartbeat by itself, so that isn't somebody who talks to us.
+    pages_.heard({-m.id, s.from, same_station(s.to, me) && !s.heartbeat, s.report, "", s.grid, s.goodbye,
                   report_text(m.snr_db)},
                  place(m.last_time), false);
 }
@@ -370,8 +376,8 @@ void Talk::after() {
     }
     const Page* p = pages_.open();
     if (sort_ == Sort::typed && likely_ == "cq" && p && !p->begun()) likely_ = "answer";
-    if (sort_ == Sort::js8 || !is_open()) {
-        const std::string partner = p && is_open() && p->begun() && !p->over ? p->call : "";
+    if (sort_ == Sort::js8) {
+        const std::string partner = p && p->begun() && !p->over ? p->call : "";
         if (partner != talking_to_) digital_.talking_to(talking_to_ = partner);
     }
     if ((p ? p->call : "") != before_for_) look_before();

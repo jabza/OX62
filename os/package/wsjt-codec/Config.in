@@ -2,7 +2,6 @@ config BR2_PACKAGE_WSJT_CODEC
 	bool "wsjt-codec"
 	depends on BR2_TOOLCHAIN_HAS_FORTRAN
 	depends on BR2_TOOLCHAIN_HAS_OPENMP
-	select BR2_PACKAGE_BOOST
 	select BR2_PACKAGE_FFTW
 	select BR2_PACKAGE_FFTW_SINGLE
 	help

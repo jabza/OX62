@@ -21,12 +21,35 @@ namespace {
 constexpr uint32_t mic = 0x40000, linux_sound = 0x4000, tune = 0x2000, speaker_bit = 0x8;
 constexpr uint32_t transmit_bits = mic | linux_sound | tune | 0x8000 | 0x80000;
 
+// Whoever sends, and a page in control, has to say again and again that it's still there. The programs in
+// these tests do that while the test waits for something.
+std::vector<std::function<void()>> renewals;
+void renew() {
+    static auto next = FakeChip::Clock::now();
+    if (FakeChip::Clock::now() < next) return;
+    for (const auto& fn : std::vector(renewals)) fn();
+    next = FakeChip::Clock::now() + 200ms;
+}
+
+// It was told to cut the radio's power.
+bool power_cut(const FakeChip& chip) {
+    for (const auto& e : chip.events())
+        if (e.kind == 'W' && e.address == 0xfffe && e.data == std::vector<uint8_t>{0x09, 0x80}) return true;
+    return false;
+}
+
 bool until(const std::function<bool()>& fn, Millis limit = 3000ms) {
-    return FakeChip::until(fn, limit);
+    return FakeChip::until([&] { return renew(), fn(); }, limit);
 }
 // The chip's table of bands is only written 3 seconds after the last moment that it could have been sending.
 constexpr Millis for_the_table = 6000ms;
 void rest(Millis time) {
+    const auto end = FakeChip::Clock::now() + time;
+    while (renew(), FakeChip::Clock::now() < end)
+        std::this_thread::sleep_until(std::min(end, FakeChip::Clock::now() + 20ms));
+}
+// Nobody says anything meanwhile, as when they all hang.
+void hang(Millis time) {
     std::this_thread::sleep_for(time);
 }
 
@@ -41,14 +64,15 @@ void starts(const json& entry, json& values) {
 // Settings and System, on a thread of their own because Radio asks them while the test waits for Radio.
 class Others {
 public:
-    Others(const json& changes, bool settings) {
+    Others(const json& changes, bool settings, bool with_system) {
         std::ifstream file(OX62_SETTINGS);
         starts(json::parse(file), values_);
         if (!CHECK(values_.size() > 100)) return;
-        values_["transmit.rx_only"] = false;  // it's on in a new radio, and then there is little to test
+        CHECK_EQ(values_["transmit.rx_only"], true);  // a new radio only receives
+        values_["transmit.rx_only"] = false;
         change(changes);
         std::atomic<bool> there = false;
-        thread_ = std::thread([this, settings, &there] {
+        thread_ = std::thread([this, settings, with_system, &there] {
             Loop loop;
             Bus bus(loop);
             Service s(bus, "Settings"), system(bus, "System");
@@ -67,12 +91,15 @@ public:
                 ++places;
                 return nullptr;
             });
+            system.look("versions", [this](const json&, const Caller&) -> json {
+                return {{"radio_firmware", {{"unfinished", unfinished.load()}}}};
+            });
             system.change("switch_off", [this](const json&, const Caller&) -> json {
                 ++switched_off;
                 return nullptr;
             });
             if (settings) s.start();
-            system.start();
+            if (with_system) system.start();
             there = true;
             while (!stop_) {
                 sd_event_run(loop.raw(), 5000);
@@ -106,6 +133,7 @@ public:
         return values_[name];
     }
     std::atomic<int> switched_off = 0, places = 0;
+    std::atomic<bool> unfinished = false;  // the chip's firmware
 
 private:
     mutable std::mutex mutex_;
@@ -136,6 +164,9 @@ public:
         return WIFEXITED(status) ? WEXITSTATUS(status) : 0;
     }
 
+    // Every thread of it, as when Linux has nothing left for it.
+    void freeze(bool on) const { ::kill(pid_, on ? SIGSTOP : SIGCONT); }
+
 private:
     pid_t pid_ = -1;
 };
@@ -146,7 +177,19 @@ struct App {
     Bus bus{loop};
     Service me;
     Client radio{bus, "Radio"};
-    explicit App(const std::string& name) : me(bus, name) { me.start(); }
+    uint64_t sending = 0;  // what it holds
+    bool in_control = false;
+    explicit App(const std::string& name) : me(bus, name) {
+        me.start();
+        renewals.emplace_back([this] {
+            if (sending && !radio.wait(Door::send, "hold", {{"id", sending}}).ok) sending = 0;
+            if (in_control) in_control = radio.wait(Door::listen, "hold_control").ok;
+        });
+        renewal_ = renewals.size();
+    }
+    ~App() {
+        renewals[renewal_ - 1] = [] {};
+    }
 
     json look(const std::string& what) { return radio.wait(Door::look, what).value; }
     json state(const std::string& part) {
@@ -154,12 +197,18 @@ struct App {
         return s.is_object() ? s.value(part, json()) : json("no answer");
     }
     bool listen(const std::string& action, const json& args = json::object()) {
-        return radio.wait(Door::listen, action, args).ok;
+        const bool ok = radio.wait(Door::listen, action, args).ok;
+        if (ok && action == "take_control") in_control = !args.contains("hold_ms");
+        return ok;
     }
     Answer send(const std::string& action, const json& args = json::object()) {
-        return radio.wait(Door::send, action, args);
+        const Answer a = radio.wait(Door::send, action, args);
+        const bool began = a.ok && a.value.is_object() && a.value.contains("id");
+        if (began && !args.contains("hold_ms")) sending = a.value["id"];
+        return a;
     }
-    // The transmission's number, or 0 when it was refused, which always comes with a reason.
+    // The transmission's number, or 0 when it was refused, which always comes with a reason. With hold_ms the
+    // test says itself that it goes on.
     uint64_t start(const json& args) {
         const Answer a = send("start", args);
         if (!a.ok) CHECK(a.error.size() > 10);
@@ -168,6 +217,9 @@ struct App {
     }
     uint64_t start(const char* why, const char* sound) { return start({{"why", why}, {"sound", sound}}); }
     bool may() { return state("can_send").is_null(); }
+
+private:
+    size_t renewal_ = 0;
 };
 
 struct Bench {
@@ -177,10 +229,10 @@ struct Bench {
     App display{"Display"};
 
     // On the pretend radio's 14.2 MHz, where everything is allowed.
-    explicit Bench(const json& settings = json::object(), bool with_settings = true)
+    explicit Bench(const json& settings = json::object(), bool with_settings = true, bool with_system = true)
         : chip((::setenv("OX62_CHIP", ("unix:" + paths::run("chip/chip")).c_str(), 1),
                 ::setenv("OX62_STREAM", paths::run("chip/stream").c_str(), 1), paths::run("chip"))),
-          others(settings, with_settings) {
+          others(settings, with_settings, with_system) {
         CHECK(until([this] { return !display.look("state").is_null(); }, 8000ms));
         if (with_settings && !settings.value("transmit.rx_only", false))
             CHECK(until([this] { return display.may(); }, for_the_table));
@@ -286,6 +338,10 @@ void who_may() {
     CHECK(!b.ever_pressed());
     App usb("Usb");
     CHECK(!usb.start("usb", "mic"));
+    // In Morse the chip would only open the microphone, and nothing sensible comes out.
+    CHECK(b.display.listen("mode", {{"mode", "cw"}}));
+    for (const char* sound : {"mic", "linux"}) CHECK(!b.display.start("talk", sound));
+    CHECK(!b.ever_pressed());
     CHECK(b.display.listen("mode", {{"mode", "usb-d"}}));
     const uint64_t id = usb.start("usb", "usb");
     CHECK(id && until([&] { return b.pressed() == mic; }));
@@ -342,6 +398,7 @@ void from_the_web_page() {
         else
             args["hold_ms"] = hold;
         id = web.start(args);
+        web.sending = 0;
         CHECK(id && until([&] { return b.pressed() == linux_sound; }));
         CHECK(until([&] { return b.quiet(); }, 1000ms));
     }
@@ -488,6 +545,17 @@ void a_hold() {
     rest(200ms);
     CHECK(b.quiet());
 
+    // A program that hangs is off the air within a second, also when it didn't ask for that or asked for
+    // more.
+    for (const json& hold : {json(), json(60'000)}) {
+        json args{{"why", "digital"}, {"sound", "linux"}, {"hold_ms", hold}};
+        if (hold.is_null()) args.erase("hold_ms");
+        CHECK(until([&] { return digital.start(args) != 0; }));
+        digital.sending = 0;
+        CHECK(until([&] { return b.pressed() == linux_sound; }));
+        CHECK(until([&] { return b.quiet(); }, 1200ms));
+    }
+
     const uint64_t second = digital.start({{"why", "digital"}, {"sound", "linux"}, {"at_most_s", 0.6}});
     CHECK(second > id);
     CHECK(until([&] { return b.pressed() == linux_sound; }));
@@ -523,13 +591,45 @@ void radio_ends() {
     CHECK(b.display.send("morse", {{"text", "TTTTTTTTT"}, {"wpm", 5}}).ok);
     CHECK(until([&] { return b.chip.key_down(); }));
     b.radio.end(SIGKILL);
-    CHECK(b.chip.key_down());
+    CHECK(until([&] { return !b.chip.key_down(); }, 100ms));  // its guard sees that at once
     CHECK_EQ(std::system(OX62_RADIO " --key-up"), 0);
-    CHECK(!b.chip.key_down());
     b.radio.start();
     CHECK(until([&] { return b.display.may(); }, for_the_table));
     rest(300ms);
     CHECK(!b.chip.key_down());
+}
+
+// It doesn't die but stands still, all of it, with the key down. The chip would go on sending for as long as
+// that lasts.
+void radio_stands_still_in_a_dash() {
+    Bench b;
+    CHECK(b.display.listen("tune", {{"hz", 14'020'000}}));
+    CHECK(until([&] { return b.display.send("morse", {{"text", "TTTTTTTTT"}, {"wpm", 5}}).ok; }));
+    CHECK(until([&] { return b.chip.key_down(); }));
+    b.radio.freeze(true);
+    hang(100ms);
+    CHECK(b.chip.key_down());
+    hang(900ms);
+    CHECK(!b.chip.key_down());
+    const size_t from = b.chip.count();
+    b.radio.freeze(false);
+    hang(1000ms);
+    CHECK(!b.ever_pressed(from));  // and nothing goes on afterwards
+    CHECK(until([&] { return b.display.may(); }, for_the_table));
+}
+
+// The same while somebody holds the talk button, and with RX only on. The chip may have its own table
+// of bands again then.
+void radio_stands_still_with_rx_only() {
+    Bench b({{"transmit.rx_only", true}});
+    CHECK(until([&] { return b.chip.table() == chip::BandTable{}; }, for_the_table));
+    b.radio.freeze(true);
+    hang(1500ms);
+    CHECK(b.chip.table() != chip::BandTable{});
+    b.radio.freeze(false);
+    CHECK(until([&] { return b.chip.table() == chip::BandTable{}; }, for_the_table));
+    CHECK_EQ(b.watts(), 0.0);
+    CHECK(b.display.state("warning").is_null());
 }
 
 void the_chip_is_silent() {
@@ -551,6 +651,29 @@ void it_never_starts() {
     CHECK(id && until([&] { return b.pressed() == mic; }));
     CHECK(until([&] { return b.quiet(); }, 5000ms));
     CHECK_EQ(b.display.look("stopped")["id"], id);
+
+    // It starts, and then it stops by itself.
+    b.chip.starts_sending = true;
+    CHECK(b.display.start("talk", "mic") && until([&] { return b.display.state("on_air") == true; }));
+    b.chip.starts_sending = false;
+    CHECK(until([&] { return b.quiet(); }, 1500ms));
+    CHECK_EQ(b.display.look("stopped")["why"], "The radio chip stopped sending by itself.");
+    b.chip.starts_sending = true;
+
+    // It doesn't take the press. Nobody has to wait seconds for that. Now and then its settings are due just
+    // then, and the press waits for those.
+    std::string why;
+    for (int i = 0; i < 10 && why != "The radio chip didn't do it. Try again."; ++i) {
+        rest(300ms);
+        b.chip.answers = false;
+        CHECK(b.display.start("talk", "mic"));
+        rest(150ms);
+        b.chip.answers = true;
+        rest(200ms);
+        why = b.display.look("stopped")["why"];
+        b.display.send("stop", {{"id", std::exchange(b.display.sending, 0)}});
+    }
+    CHECK_EQ(why, "The radio chip didn't do it. Try again.");
 }
 
 // ---- What else goes on
@@ -679,6 +802,125 @@ void power() {
     CHECK(until([&] { return b.watts() == 5 && b.display.state("sending").is_null(); }));
 }
 
+// Not even half a watt comes back from it, as when it isn't connected.
+void no_antenna() {
+    Bench b;
+    b.chip.swr = 95;
+    uint64_t id = b.display.start("talk", "mic");
+    CHECK(id && until([&] { return b.pressed() == mic; }));
+    CHECK(until([&] { return b.quiet(); }, 6000ms));
+    CHECK_EQ(b.display.look("stopped")["id"], id);
+    CHECK(b.display.look("stopped")["why"].get<std::string>().find("antenna") != std::string::npos);
+    // Nobody can let go of the hand microphone but the one who holds it. So it has no power.
+    CHECK(until([&] { return b.display.state("on_air") == false && b.watts() == 5; }));
+    b.chip.hand_mic = true;
+    CHECK(until([&] { return b.watts() == 0; }, 6000ms));
+    CHECK(b.display.state("warning").is_string());
+    rest(300ms);
+    CHECK_EQ(b.watts(), 0.0);
+    b.chip.hand_mic = false;
+    CHECK(until([&] { return b.watts() == 5 && b.display.state("warning").is_null(); }));
+}
+
+// Relays aren't made to switch with power on them.
+void relays_wait() {
+    Bench b;
+    const auto relays = [&] {
+        return std::array<uint32_t, 4>{b.chip.word(2), b.chip.word(3), b.chip.word(12) & 0x1000,
+                                       b.chip.word(17)};
+    };
+    const auto at_rest = relays();
+    const json changed{{"radio.pre", true}, {"radio.att", true}, {"radio.atu", true}};
+    const json before{{"radio.pre", false}, {"radio.att", false}, {"radio.atu", false}};
+    for (const bool ours : {true, false}) {
+        uint64_t id = 0;
+        if (ours)
+            CHECK(until([&] { return (id = b.display.start("talk", "mic")) != 0; }));
+        else
+            b.chip.hand_mic = true;
+        CHECK(until([&] { return b.display.state("on_air") == true; }));
+        b.set(changed);
+        b.set({{"radio.volume", ours ? 51 : 52}});
+        CHECK(until([&] { return b.chip.word(14) == (ours ? 51u : 52u); }));  // the rest doesn't wait
+        rest(500ms);
+        CHECK(relays() == at_rest);
+        if (ours) CHECK(b.display.send("stop", {{"id", id}}).ok);
+        b.chip.hand_mic = false;
+        CHECK(until([&] { return b.chip.word(2) && b.chip.word(3) && b.chip.word(12) & 0x1000; }));
+        b.set(before);
+        CHECK(until([&] { return relays() == at_rest; }));
+    }
+    // Nor in the gap between two letters, when the key is in someone's hand and we can't know what comes.
+    b.chip.hand_mic = true;
+    CHECK(until([&] { return b.display.state("on_air") == true; }));
+    b.chip.hand_mic = false;
+    const auto let_go = FakeChip::Clock::now();
+    CHECK(until([&] { return b.display.state("on_air") == false; }));
+    b.set(changed);
+    CHECK(until([&] { return b.chip.word(2) && b.chip.word(3) && b.chip.word(12) & 0x1000; }));
+    CHECK(FakeChip::Clock::now() - let_go > 250ms);
+    b.set(before);
+    CHECK(until([&] { return relays() == at_rest; }));
+    // What the tuner found for where it sends is there before the press.
+    b.chip.atu_ready = 0;
+    CHECK(b.display.listen("tune", {{"hz", 14'100'000}, {"vfo", "A"}}));
+    CHECK(until([&] { return b.display.send("tune_atu").ok; }));
+    CHECK(until([&] { return b.pressed() == tune; }));
+    rest(200ms);
+    b.chip.atu_network = 0x10305;
+    b.chip.atu_ready = 1;
+    CHECK(until([&] { return b.chip.word(17) == 0x10305 && b.chip.word(12) & 0x1000; }));
+    CHECK(b.display.listen("tune", {{"hz", 14'200'000}}));
+    CHECK(until([&] { return b.chip.word(17) == 0; }));
+    CHECK(b.display.listen("tune", {{"hz", 14'100'000}, {"mode", "usb"}, {"vfo", "B"}}));
+    CHECK(b.display.listen("vfo", {{"use", "A"}}));
+    b.set({{"transmit.split", true}});
+    CHECK(until([&] { return b.display.state("send_hz") == 14'100'000; }));
+    const size_t from = b.chip.count();
+    CHECK(until([&] { return b.display.start("talk", "mic") != 0; }));
+    CHECK(until([&] { return b.pressed() == mic; }));
+    CHECK_EQ(b.chip.word(17), 0x10305u);
+    bool pressed = false;
+    const auto events = b.chip.events();
+    for (size_t i = from; i < events.size(); ++i) {
+        pressed |= events[i].kind == 'W' && events[i].address == 48 && events[i].data[2] & mic >> 16;
+        if (pressed) CHECK(events[i].address != 17 * 4);
+    }
+}
+
+// The transmitter gets hot. WSPR would go on for hours in an empty room.
+void a_hot_transmitter() {
+    Bench b;
+    App digital("Digital");
+    CHECK(digital.start("digital", "linux") && until([&] { return b.pressed() == linux_sound; }));
+    b.chip.too_hot = true;
+    CHECK(until([&] { return b.quiet(); }, 500ms));
+    CHECK(!digital.start("digital", "linux"));
+    CHECK_EQ(b.display.state("warning"), "The radio is hot. Let it rest.");
+    // Whoever talks can go on, with less.
+    CHECK(until([&] { return b.display.start("talk", "mic") != 0; }));
+    CHECK(until([&] { return b.pressed() == mic; }));
+    CHECK_EQ(b.watts(), 2.5);
+    b.chip.too_hot = false;
+    CHECK(until([&] { return b.watts() == 5; }, 500ms));
+    CHECK(b.display.state("warning").is_null());
+}
+
+// Nobody but us stops charging when the battery is too warm.
+void a_warm_battery() {
+    Bench b;
+    const auto charges = [&] { return (b.chip.word(21) & 0x10) != 0; };
+    b.chip.external = true;
+    CHECK(until([&] { return b.display.look("power")["charging"] == true; }));
+    CHECK(charges());
+    b.chip.battery_celsius = 46;
+    CHECK(until([&] { return !charges(); }));
+    CHECK_EQ(b.display.look("power")["charging"], false);
+    CHECK_EQ(b.display.look("power")["too_warm"], true);
+    b.chip.battery_celsius = 40;
+    CHECK(until(charges));
+}
+
 // In Morse there is power for only half of the time, in pieces of 67 ms.
 void a_bad_antenna_in_morse() {
     Bench b;
@@ -695,6 +937,8 @@ void a_bad_antenna_in_morse() {
     }
     CHECK_EQ(before, 0.5);
     CHECK(until([&] { return b.watts() == 5; }, 2000ms));
+    // It isn't let to the end of the text.
+    CHECK(b.display.look("stopped")["why"].get<std::string>().find("antenna") != std::string::npos);
 }
 
 // The chip goes on sending after it was told to stop. Nobody would hear of it, and it could last for hours.
@@ -887,6 +1131,29 @@ void the_tuner() {
     CHECK(b.display.send("tune_atu").ok);
     CHECK(until([&] { return b.display.look("atu")["result"] == "did_not_start"; }, 4500ms));
     CHECK(until([&] { return b.quiet(); }, 300ms));
+
+    // It finds nothing and doesn't stop when it's told to. Its carrier has the chip's own power, so there is
+    // only the chip's reset left, with the key up, or it would come out of that in its updater.
+    b.chip.starts_sending = true;
+    b.chip.atu_ready = 0;
+    CHECK(until([&] { return b.display.send("tune_atu", {{"at_most_s", 1}}).ok; }));
+    CHECK(until([&] { return b.chip.sending(); }));
+    b.chip.stuck = true;
+    const size_t from = b.chip.count();
+    CHECK(until([&] { return !b.chip.sending(); }, 5000ms));
+    int key = 1;
+    bool reset = false;
+    const auto events = b.chip.events();
+    for (size_t i = from; i < events.size(); ++i) {
+        const auto& e = events[i];
+        if (e.kind == 'G' && e.address == 203) key = e.data[0];
+        if (e.kind == 'G' && e.address == 204) CHECK_EQ(key, 1);
+        reset |= e.kind == 'G' && e.address == 204 && e.data[0];
+    }
+    CHECK(reset);
+    CHECK(until([&] { return b.chip.pin(204) == 0; }));
+    b.chip.atu_ready = 1;
+    CHECK(until([&] { return b.display.may() && b.chip.word(1) == 14'200'000; }, for_the_table));
 }
 
 // Split moves where it sends to the other VFO, which can be on another band.
@@ -1042,6 +1309,13 @@ void mcp_borrows() {
     CHECK(until([&] { return b.chip.word(5) == 1 && b.chip.word(14) == 30; }, 500ms));
     CHECK(!mcp.listen("tune", {{"hz", 7'074'000}}));
     CHECK(mcp.listen("give_back"));  // somebody was quicker, and that's no mistake
+    {
+        App fax("Activity");
+        CHECK(fax.listen("borrow", {{"why", "Fax"}, {"touch", "end"}}));
+        CHECK(b.display.listen("touched"));
+        CHECK(!fax.listen("tune", {{"hz", 4'610'000}}));
+        CHECK_EQ(b.display.state("hz"), 14'200'000);
+    }
     CHECK(mcp.listen("borrow", {{"why", "again"}}));
     // An app a person opens goes before it, and not the other way round.
     App digital("Digital");
@@ -1087,6 +1361,56 @@ void a_borrower_crashes_under_a_message() {
     CHECK(until([&] { return b.quiet(); }, 500ms));
     CHECK_EQ(b.display.look("stopped")["id"], id);
     CHECK(until([&] { return b.chip.word(1) == 14'200'000; }, 1000ms));
+}
+
+// The web server hangs, or the phone is gone and it doesn't notice. What the page sends ends, and also what
+// another service sends for it, or would begin later.
+void control_ends_by_itself() {
+    Bench b({{"web.transmit", "home"}});
+    const auto in_control = [&] { return b.display.state("control")["who"] == "web"; };
+    {
+        App crashes("Web");
+        CHECK(crashes.listen("take_control", {{"name", "Phone"}, {"hold_ms", 3000}}));
+        CHECK(in_control());
+    }
+    CHECK(until([&] { return !in_control(); }, 500ms));
+    App web("Web"), sound("Sound");
+    const json phone{{"name", "Phone"}, {"hold_ms", 900}};
+    CHECK(web.listen("take_control", phone));
+    for (int i = 0; i < 6; ++i) {
+        rest(250ms);
+        CHECK(web.listen("hold_control", {{"hold_ms", 900}}));
+    }
+    CHECK(in_control());
+    const uint64_t id = sound.start(
+        {{"why", "message"}, {"sound", "linux"}, {"user", "ox62-web"}, {"name", "Phone"}, {"at_most_s", 60}});
+    CHECK(id && until([&] { return b.pressed() == linux_sound; }, 500ms));
+    CHECK(until([&] { return b.quiet(); }, 1000ms));
+    CHECK(!in_control());
+    CHECK_EQ(b.display.look("stopped")["why"], "The connection dropped, so the radio stopped.");
+    // A late one doesn't bring it back.
+    CHECK(!web.listen("hold_control", {{"hold_ms", 900}}));
+    CHECK(!in_control());
+
+    // Without a word about it, or with too much, it doesn't last either.
+    CHECK(web.listen("take_control", phone));
+    web.radio.wait(Door::listen, "take_control", {{"name", "Phone"}});
+    hang(1100ms);
+    CHECK(!in_control());
+    CHECK(web.listen("take_control", {{"name", "Phone"}, {"hold_ms", 1'000'000}}));
+    hang(2000ms);
+    CHECK(in_control());
+    CHECK(until([&] { return !in_control(); }, 1500ms));
+
+    // A hand at the radio took it. What was on its way then doesn't take it out of that hand.
+    CHECK(web.listen("take_control", phone));
+    CHECK(b.display.listen("touched"));
+    CHECK(!web.listen("hold_control", {{"hold_ms", 900}}));
+    CHECK(!in_control());
+    // Neither does somebody else's page, or somebody who isn't the web server.
+    CHECK(web.listen("take_control", phone));
+    CHECK(!web.listen("hold_control", {{"name", "Tablet"}}));
+    CHECK(!b.display.listen("hold_control", {{"hold_ms", 900}}));
 }
 
 void control_and_lock() {
@@ -1208,19 +1532,168 @@ void the_updater() {
     CHECK(!b.display.radio.wait(Door::change, "firmware_mode", {{"on", true}}).ok);
     CHECK(system.radio.wait(Door::change, "firmware_mode", {{"on", true}}).ok);
     CHECK(b.quiet());
+    CHECK_EQ(b.display.state("can_send"), "The radio's firmware is being updated.");
     CHECK(!b.display.start("talk", "mic"));
     rest(100ms);
     const size_t before = b.chip.count();
     b.set({{"radio.volume", 77}});
     rest(1200ms);
     CHECK_EQ(b.chip.count(), before);  // the chip is the updater's alone
+    // Another firmware has another calibration. The copy of the old one may not take its place, and nobody
+    // may think that it's spoiled.
+    chip::Block other = b.chip.block();
+    other[200] ^= 0x55;
+    b.chip.replace_block(other);
     CHECK(system.radio.wait(Door::change, "firmware_mode", {{"on", false}}).ok);
     CHECK(until([&] { return b.display.may() && b.chip.word(14) == 77; }, 5000ms));
+    CHECK(chip::same_factory(b.chip.block(), other));
+}
+
+// System crashes while it has the chip, once before it wrote anything and once when the chip is without its
+// firmware. A chip that waits for it mustn't be reset.
+void the_updater_crashes() {
+    Bench b;
+    const auto crashes = [&] {
+        App system("Nobody");
+        CHECK(system.radio.wait(Door::change, "firmware_mode", {{"on", true}}).ok);
+        CHECK_EQ(b.display.look("chip")["updating"], true);
+    };
+    crashes();
+    CHECK(until([&] { return b.display.may(); }, 5000ms));
+    CHECK_EQ(b.display.look("chip")["updating"], false);
+
+    b.chip.answers = b.chip.packets = false;
+    const size_t from = b.chip.count();
+    crashes();
+    CHECK(until([&] { return b.display.look("chip")["updating"] == false; }));
+    rest(6500ms);
+    const auto events = b.chip.events();
+    for (size_t i = from; i < events.size(); ++i) CHECK(events[i].address != 204 || !events[i].data[0]);
+    b.chip.answers = b.chip.packets = true;
+    CHECK(until([&] { return b.display.may(); }, for_the_table));
+}
+
+// The same after a new start: System still knows that the chip has no firmware.
+void a_chip_without_firmware() {
+    Bench b;
+    b.radio.end(SIGTERM);
+    b.others.unfinished = true;
+    b.chip.answers = b.chip.packets = false;
+    const size_t from = b.chip.count();
+    b.radio.start();
+    CHECK(until([&] { return b.display.look("chip")["unfinished"] == true; }, 8000ms));
+    rest(7000ms);
+    const auto events = b.chip.events();
+    for (size_t i = from; i < events.size(); ++i) CHECK(events[i].address != 204 || !events[i].data[0]);
+}
+
+// RX only shuts the chip's own list of bands. When the chip doesn't take that, its talk button still works.
+// The X6100 looks much the same, and somebody may put the card in one.
+void not_an_x6200() {
+    Bench b;
+    b.chip.x6100 = true;
+    b.chip.packets = false;
+    rest(1200ms);
+    b.chip.packets = true;
+    CHECK(until([&] { return b.display.look("chip")["firmware"] == "1.1.9"; }, 6000ms));
+    CHECK_EQ(b.display.state("can_send"), json("This radio isn't an X6200, so nothing can be sent."));
+    CHECK(!b.display.start("talk", "mic"));
+    CHECK(!b.display.send("tune_atu").ok);
+    b.chip.hand_mic = true;
+    for (int i = 0; i < 10; ++i, rest(30ms)) CHECK_EQ(b.watts(), 0.0);
+    b.chip.hand_mic = false;
+}
+
+void rx_only_that_the_chip_doesnt_take() {
+    Bench b;
+    b.chip.keeps_block = false;
+    b.set({{"transmit.rx_only", true}});
+    CHECK(until([&] { return b.watts() == 0; }, 500ms));
+    CHECK(until([&] { return b.display.state("warning").is_string(); }, for_the_table));
+    CHECK(b.display.state("warning").get<std::string>().starts_with("Unplug the hand microphone"));
+    // The chip obeys its button, without power. RX only isn't what stops the knob then.
+    b.chip.hand_mic = true;
+    CHECK(until([&] { return b.display.state("sending").is_object(); }));
+    CHECK_EQ(b.watts(), 0.0);
+    CHECK_EQ(b.display.radio.wait(Door::listen, "tune", {{"hz", 14'205'000}}).error,
+             "Let go of the talk button first.");
+    b.chip.hand_mic = false;
+    CHECK(until([&] { return b.display.state("sending").is_null(); }));
+    b.set({{"transmit.rx_only", false}});
+    CHECK(until([&] { return b.display.state("warning").is_null(); }));
+}
+
+// A plug with two poles holds it down for ever, and only a person can do something about that.
+void the_key_is_held_down() {
+    Bench b;
+    CHECK(b.display.listen("tune", {{"hz", 14'020'000}}));
+    CHECK(until([&] { return b.watts() == 5; }));
+    b.chip.hand_mic = true;
+    rest(9000ms);
+    CHECK(b.display.state("warning").is_null());
+    CHECK(until([&] { return b.display.state("warning") == "The Morse key is held down. Check its plug."; },
+                2000ms));
+    b.chip.hand_mic = false;
+    CHECK(until([&] { return b.display.state("warning").is_null(); }));
+}
+
+// The last step, when all else has stopped. The chip was busy, and nobody comes after this.
+void the_last_word_to_the_chip() {
+    FakeChip chip(paths::run("last"));
+    chip.answers = false;
+    std::thread later([&] {
+        hang(600ms);
+        chip.answers = true;
+    });
+    const std::string run = "OX62_CHIP=" + chip.chip_path() + " " + OX62_CHIP_OFF + " ";
+    CHECK(std::system((run + "poweroff").c_str()) == 0);
+    later.join();
+    CHECK(power_cut(chip));
+    const size_t before = chip.count();
+    CHECK(std::system((run + "reboot").c_str()) == 0);
+    CHECK_EQ(chip.count(), before);
+}
+
+// System is just starting again when somebody holds the power button.
+void system_comes_back() {
+    Bench b(json::object(), true, false);
+    b.chip.power_button = true;
+    CHECK(until([&] { return !b.display.may(); }));
+    b.chip.power_button = false;
+    rest(500ms);
+    App system("System");
+    int asked = 0;
+    system.me.change("switch_off", [&](const json&, const Caller&) -> json {
+        ++asked;
+        return nullptr;
+    });
+    CHECK(until(
+        [&] {
+            sd_event_run(system.loop.raw(), 5000);
+            return asked == 1;
+        },
+        4000ms));
+    CHECK(!power_cut(b.chip));
+}
+
+// System hangs or is gone, and somebody holds the power button.
+void nobody_switches_it_off() {
+    Bench b(json::object(), true, false);
+    b.chip.power_button = true;
+    const auto pressed = FakeChip::Clock::now();
+    CHECK(until([&] { return !b.display.may(); }));
+    b.chip.power_button = false;
+    const auto cut = [&] { return power_cut(b.chip); };
+    rest(15s);
+    CHECK(!cut());
+    CHECK(until(cut, 8000ms));
+    CHECK(FakeChip::Clock::now() - pressed < 23s);
+    CHECK(until([&] { return b.display.may(); }));  // the power is still there, so it's a radio again
 }
 }  // namespace
 
 int main(int argc, char** argv) {
-    // Each of these starts the program anew, so they run in five parts at the same time.
+    // Each of these starts the program anew, so they run in seven parts at the same time.
     const std::vector<std::vector<void (*)()>> parts{
         {rx_only, without_settings, only_where_it_may, who_may, a_hold, the_sender_ends, radio_ends},
         {from_the_web_page, through_another_service, the_cables_sound, away_from_the_dial, the_chip_is_silent,
@@ -1230,7 +1703,11 @@ int main(int argc, char** argv) {
          where_you_left_it, the_factorys_bands_come_back, switching_off, keys_on_the_hand_microphone,
          the_updater},
         {a_bad_antenna_in_morse, it_doesnt_stop, vox, an_app_ends_under_the_hand_microphone,
-         no_other_band_while_sending, split_comes_on, a_spoiled_calibration, the_tuner_and_a_transverter}};
+         no_other_band_while_sending, split_comes_on, a_spoiled_calibration, the_tuner_and_a_transverter},
+        {radio_stands_still_in_a_dash, radio_stands_still_with_rx_only, no_antenna, relays_wait,
+         a_hot_transmitter, a_warm_battery, control_ends_by_itself, the_updater_crashes},
+        {rx_only_that_the_chip_doesnt_take, not_an_x6200, a_chip_without_firmware, the_key_is_held_down,
+         the_last_word_to_the_chip, system_comes_back, nobody_switches_it_off}};
     const size_t part = argc > 1 ? std::stoul(argv[1]) : 0;
     for (const auto test : parts.at(part)) {
         if (std::getenv("ONE") && test != parts[part][std::stoul(std::getenv("ONE"))]) continue;

@@ -384,7 +384,7 @@ void NavtexReceiver::read_bits(std::vector<NavtexLetter>& out) {
 void NavtexReceiver::forget_old() {
     double keep = static_cast<double>(second_ * second) + std::min(begin_, 0.0) - 3 * bit;
     keep = std::min(keep, waiting_.empty() ? static_cast<double>(n_) : waiting_[0].at - bit / 2 - 1);
-    const int64_t n = std::min(static_cast<int64_t>(std::floor(keep)) - from_, std::ssize(own_mark_));
+    const auto n = std::min<int64_t>(static_cast<int64_t>(std::floor(keep)) - from_, std::ssize(own_mark_));
     if (n <= 0) return;
     for (auto* v : {&own_step_, &own_mark_, &own_space_}) v->erase(v->begin(), v->begin() + n);
     from_ += n;

@@ -6,8 +6,8 @@
 
 #include "check.hpp"
 #include "digital/pictures/navtex_receiver.hpp"
-#include "digital/pictures/plain.hpp"
 #include "digital/pictures/warnings.hpp"
+#include "digital/plain.hpp"
 #include "made_navtex.hpp"
 
 using namespace ox;

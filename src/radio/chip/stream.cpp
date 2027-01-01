@@ -1,3 +1,12 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Parts of this are from x6200control (https://github.com/gdyuldin/x6200control) and from OpenX6X00
+// (https://github.com/Guru-RF/OpenX6X00), both under the LGPL 2.1 or later. Section 3 of that licence allows
+// the GPL instead, and here it's version 3. Changed for OX62 in December 2026.
+//   x6200control: Copyright (c) 2022 Belousov Oleg aka R1CBU
+//   x6200control: Copyright (c) 2022 Rui Oliveira aka CT7ALW
+//   src/hw/x6200/hw_x6200.c, the flow and the start: Copyright (c) 2022-2023 Belousov Oleg aka R1CBU
+//   src/hw/x6200/hw_x6200.c: Copyright (c) 2026 RF.Guru
+
 #include "stream.hpp"
 
 #include <algorithm>
@@ -22,6 +31,9 @@ Packet read_packet(const uint8_t* p) {
     r.external_power = flag(3);
     r.charging = flag(4);
     r.no_battery = flag(5);
+    r.battery_too_hot = flag(6);
+    r.battery_too_cold = flag(16);
+    r.supply_too_low = flag(14);
     r.too_hot = flag(7);
     r.power_button = flag(11);
     r.squelched = flag(12);
@@ -32,6 +44,7 @@ Packet read_packet(const uint8_t* p) {
     r.supply_volts = p[0x20c] / 10.0;
     r.battery_volts = p[0x20d] / 10.0;
     r.battery_percent = static_cast<int8_t>(p[0x20e]);
+    r.battery_celsius = static_cast<int8_t>(p[0x20f]);
     r.atu_network = word_at(p + 0x210);
     r.mic_key = word_at(p + key_at);
     return r;

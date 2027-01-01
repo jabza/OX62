@@ -4,10 +4,13 @@
 #include <cmath>
 #include <utility>
 
+#include "digital/plain.hpp"
+
 namespace ox::digital::text {
 namespace {
 constexpr int64_t rest = rate / 2;  // so long after the last click of the knob the mark counts
 constexpr int64_t look_every = rate / 2;
+constexpr int looks_to_follow = 3;    // a decoder needs a moment to know where the signal is
 constexpr size_t piece = rate / 10;   // of older sound, between two looks at whether to end
 constexpr size_t most_waiting = 250;  // pieces: 5 s behind
 constexpr double pipe_s = 1.2;        // the letters that a decoder still has when the sound ends
@@ -43,7 +46,7 @@ void TextReader::hear(const Sound& s) {
     }
     const bool sent = std::exchange(sending_, false), lost = std::exchange(lost_, false);
     const bool anew = s.anew || sent || lost;
-    work([this, anew, time = s.time, samples = std::vector<float>(s.samples.begin(), s.samples.end())] {
+    work([this, anew, time = s.time, samples = plain(s.samples)] {
         if (anew) begin_anew();
         put(time, samples);
     });
@@ -58,9 +61,9 @@ void TextReader::moved() {
 }
 
 void TextReader::mark(float hz) {
+    if (std::fabs(hz - wanted_) < .5f) return;  // it was put there by ourselves
     wanted_ = hz;
     work([this, hz] {
-        if (std::fabs(hz - mark_) < .5f) return;  // where it was put by ourselves
         mark_ = hz;
         rested_at_ = now_ + rest;
     });
@@ -100,9 +103,13 @@ void TextReader::begin_anew() {
 // The new decoder also gets the last few seconds, as whoever is there may have begun before we came. But not
 // what was shown already.
 void TextReader::begin_decoder(float hz) {
-    const auto since = static_cast<size_t>(now_ - last_letter_);
-    const bool shown = last_letter_ >= 0 && std::fabs(hz - decoder_->hz()) <= kind_.reach_hz;
-    if (shown && since < kept_.size()) kept_.erase(kept_.begin(), kept_.end() - static_cast<long>(since));
+    if (last_letter_ >= 0 && std::fabs(hz - decoder_->hz()) > kind_.reach_hz) {  // to somebody else
+        if (const auto call = callsigns_.end()) words_.calls.push_back(*call);
+        words_.text += '\n';
+    } else if (const auto since = static_cast<size_t>(now_ - last_letter_);
+               last_letter_ >= 0 && since < kept_.size()) {
+        kept_.erase(kept_.begin(), kept_.end() - static_cast<long>(since));
+    }
     last_letter_ = -1;
     began_hz_ = hz;
     beside_ = 0;
@@ -119,6 +126,10 @@ void TextReader::put(double time, std::span<const float> samples) {
     keep(samples);
     decoder_->feed(samples);
     signals_->feed(samples);
+    if (std::exchange(again_, false)) {
+        again_from_ = now_ + static_cast<int64_t>(kind_.kept_s * rate);
+        begin_decoder(decoder_->hz());
+    }
     if (rested_at_ >= 0 && now_ >= rested_at_) settle();
     if (now_ >= look_at_) look_around();
     tell_words();
@@ -131,12 +142,22 @@ void TextReader::keep(std::span<const float> samples) {
 }
 
 void TextReader::found(const Letter& letter) {
+    if (again_) return;
     if (!letter.text) {  // the signal is there, and nobody types
         if (squelch_.is_open()) last_letter_ = now_;
         return;
     }
     if (!squelched_) return show(letter);
-    for (const Letter& l : squelch_.put(letter)) show(l);
+    const std::vector<Letter> letters = squelch_.put(letter);
+    again_ = !letters.empty() && has_strayed();
+    if (again_) return;
+    for (const Letter& l : letters) show(l);
+}
+
+// The decoder has found a signal beside where it began, and got the first letters wrong on the way.
+bool TextReader::has_strayed() const {
+    return last_letter_ < 0 && now_ >= again_from_ &&
+           std::fabs(decoder_->hz() - began_hz_) > kind_.near_hz / 2;
 }
 
 void TextReader::show(const Letter& letter) {
@@ -167,15 +188,37 @@ std::optional<float> TextReader::signal_near(float hz) const {
 
 void TextReader::look_around() {
     look_at_ = now_ + look_every;
-    if (auto places = signals_->now(); places != std::exchange(places_, places))
-        tell([this, places] { links_.signals(places); });
+    std::vector<float> places = signals_->now();
+    for (float& hz : places) hz = std::round(hz);
+    if (places != places_) tell([this, places] { links_.signals(places); });
+    places_ = std::move(places);
+    count_looks_away();
     if (!reading()) {
         if (const auto call = callsigns_.end()) words_.calls.push_back(*call);
         if (rested_at_ < 0) look_for_signal();
-    } else if (rested_at_ < 0 && std::fabs(decoder_->hz() - mark_) > kind_.off_hz) {
+    } else if (reads_wrong()) {
+        last_letter_ = -1;  // nothing of it was shown yet as it is
+        begin_decoder(*signal_near(decoder_->hz()));
+    } else if (rested_at_ < 0 && looks_away_ >= looks_to_follow) {
         move_mark(decoder_->hz());
     }
     tell_quality();
+}
+
+void TextReader::count_looks_away() {
+    // Without a squelch noise is read, too, and that isn't followed.
+    const bool there = reading() && (squelched_ || heard_ >= kind_.fair);
+    if (!there || std::fabs(decoder_->hz() - mark_) <= kind_.off_hz)
+        looks_away_ = 0;
+    else if (last_letter_ > now_ - look_every)  // when a signal ends the decoder strays from where it was
+        ++looks_away_;
+}
+
+// Half of its symbol rate beside it PSK looks as good to the decoder as on it, and every bit is wrong.
+bool TextReader::reads_wrong() const {
+    const auto signal = signal_near(decoder_->hz());
+    return signal && kind_.mistaken_hz > 0 &&
+           std::fabs(std::fabs(*signal - decoder_->hz()) - kind_.mistaken_hz) < kind_.near_hz;
 }
 
 // Nothing is read at the mark. Perhaps the signal is a little beside it, or the last one has gone.
@@ -186,7 +229,7 @@ void TextReader::look_for_signal() {
     // Seen twice at the same place, so that it isn't a crackle.
     if (beside && std::fabs(*signal - before) <= kind_.near_hz) return begin_decoder(*signal);
     // One that read a loud signal is hard of hearing afterwards.
-    if (last_letter_ >= 0) begin_decoder(decoder_->hz());
+    if (last_letter_ >= 0) begin_decoder(mark_);
 }
 
 // The knob has stopped: on to the signal under the mark, which may be the one that is being read already.
@@ -205,7 +248,9 @@ void TextReader::move_mark(float hz) {
     const float before = std::exchange(mark_, hz);
     if (std::fabs(before - hz) < 1) return;
     tell([this, before, hz] {
-        if (std::fabs(wanted_ - before) < .5f) links_.mark(hz);  // unless the knob was turned meanwhile
+        if (std::fabs(wanted_ - before) >= .5f) return;  // the knob was turned meanwhile
+        wanted_ = hz;
+        links_.mark(hz);
     });
 }
 

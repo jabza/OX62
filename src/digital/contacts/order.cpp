@@ -46,9 +46,10 @@ void Order::turn(double now) {
     if (begins < last_turn_ - s) {  // the clock was set back
         last_turn_ = 0;
         over_.clear();
-        touched_ = std::min(touched_, now);
-        calling_since_ = std::min(calling_since_, now);
     }
+    // Or what ends after some minutes would go on for the hours that the clock was ahead.
+    touched_ = std::min(touched_, now);
+    calling_since_ = std::min(calling_since_, now);
     std::erase_if(fresh_, [&](const Fresh& f) { return f.message.time < begins - 4 * s; });
     if (begins >= over_until_) over_.clear();
 
@@ -60,10 +61,14 @@ void Order::turn(double now) {
         calling_ = false;
         words_.push_back("Nobody answered in 6 minutes. Press Call CQ to go on.");
     }
-    if (auto_ && (!now_ || only_picked()) && now - touched_ >= untouched_limit_s) {
-        stopped();
-        words_.push_back("Auto is off, because nobody has touched the radio for 30 minutes.");
-    }
+    nobody_there(now);
+}
+
+// A contact that has begun goes on to its end.
+void Order::nobody_there(double now) {
+    if (!auto_ || (now_ && !only_picked()) || now - touched_ < untouched_limit_s) return;
+    stopped();
+    words_.push_back("Auto is off, because nobody has touched the radio for 30 minutes.");
 }
 
 void Order::heard(const Heard& h, double now) {
@@ -273,6 +278,7 @@ Contact Order::begin_with(const std::string& call, Says last) const {
 
 std::optional<Sending> Order::plan(double now) {
     if (out_ && now > latest_change(out_->sending.turn)) return out_->sending;
+    nobody_there(now);  // a contact can end in the middle of a turn
     const double turn = next_turn(now);
     if (!now_ || only_picked()) pick(turn, now);
     const std::optional<Out> n = next(turn);

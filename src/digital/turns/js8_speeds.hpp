@@ -5,13 +5,13 @@
 
 namespace ox::digital {
 struct Js8Speed {
-    const char* name;   // as a kind of the mode
+    const char* name;  // as a kind of the mode
     int turn_s;
     double starts_s;
-    int tone_samples;   // how long one tone lasts
-    int number;         // JS8Call's own for this speed
-    int bit;            // JS8Core's for reading it
-    float reads_low_db; // its strengths are so much too low, and everybody's are
+    int tone_samples;    // how long one tone lasts
+    int number;          // JS8Call's own for this speed
+    int bit;             // JS8Core's for reading it
+    float reads_low_db;  // its strengths are so much too low, and everybody's are
 
     double spacing_hz() const { return 12000.0 / tone_samples; }
     double length_s() const { return 79 * tone_samples / 12000.0; }

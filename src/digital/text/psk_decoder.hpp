@@ -45,6 +45,8 @@ private:
     int keep(int letter, std::vector<Ended>& letters, std::vector<int>& moved);
     int back_to(int letter, int64_t at) const;
     float foreseen(int64_t from, int64_t to) const;
+    bool steady(int64_t from, int64_t to, float heard) const;
+    float alike(int64_t from, int64_t to, int64_t apart) const;
     float mean_power(int64_t from, int64_t to) const;
 
     Found found_;

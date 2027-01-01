@@ -6,13 +6,13 @@
 #include <vector>
 
 #include "common/log.hpp"
-#include "plain.hpp"
+#include "digital/plain.hpp"
 
 namespace ox::digital {
 namespace {
 constexpr auto pause = std::chrono::seconds(1);
 constexpr size_t longest_line = 32'768;
-constexpr size_t too_much = 10 * rate * 2 * sizeof(float);  // 10 s that it hasn't taken
+constexpr size_t too_much = 60 * rate * 2 * sizeof(float);  // a minute that it hasn't taken
 
 std::string program() {
     const char* other = std::getenv("OX62_DUMPHFDL");  // the tests have one of their own

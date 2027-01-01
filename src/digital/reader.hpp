@@ -38,8 +38,8 @@ struct Row {
 struct Words {
     double time = 0;  // when they were heard, UTC
     std::string text;
-    // The callsigns that end with these words and count: after "de" or read twice, and read for certain. text/
-    // finds them and tells the Logbook's Heard, so nobody has to look for them again.
+    // The callsigns that end with these words and count: after "de" or read twice, and read for certain.
+    // text/ finds them and tells the Logbook's Heard, so nobody has to look for them again.
     std::vector<std::string> calls;
 };
 

@@ -234,6 +234,7 @@ void Digital::tune(int64_t hz) {
 
 void Digital::arrived() {
     if (reader_) reader_->moved();  // what it heard on the way there
+    if (!waves_.empty() && !on_air_.busy()) go();
     changed();
 }
 

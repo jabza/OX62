@@ -9,6 +9,7 @@ transmitting with RX only on, fails the test it happens in.
 
 import json
 import os
+import re
 import signal
 import struct
 import subprocess
@@ -38,7 +39,7 @@ START = {
     "radio.atu": False,
     "radio.agc": "auto",
     "radio.zoom": 4,
-    "radio.step_voice_hz": 1000,
+    "radio.step_voice_hz": 1000,  # it starts with 100
     "morse.key": "paddle",
     "morse.trainer": False,
 }
@@ -125,7 +126,15 @@ class OnTheRadio(unittest.TestCase):
         self.assertTrue(until(lambda: not self.on_air(), limit_s), f"still on the air after {limit_s} s")
 
     def start(self, bus=None, why="talk", sound="mic", **more):
-        return (bus or self.bus).send("Radio", "start", why=why, sound=sound, **more)["id"]
+        bus = bus or self.bus
+        lease = bus.send("Radio", "start", why=why, sound=sound, **more)["id"]
+        if "hold_ms" not in more:
+            bus.goes_on("send", "hold", id=lease)
+        return lease
+
+    def morse(self, text, wpm):
+        lease = self.bus.send("Radio", "morse", text=text, wpm=wpm)["id"]
+        self.bus.goes_on("send", "hold", id=lease)
 
     def tone(self, hz, seconds):
         """A WAV file with a loud tone."""
@@ -516,6 +525,18 @@ class Sending(OnTheRadio):
         time.sleep(0.3)
         self.assertFalse(self.on_air())
 
+    def test_nobody_says_how_long(self):
+        """A program that hangs is off the air within a second, whatever it asked for."""
+        for more in ({}, {"hold_ms": 60000}):
+            self.bus.send("Radio", "start", why="digital", sound="linux", **more)
+            self.wait_on_air()
+            self.wait_quiet(1.3)
+            self.assertTrue(until(lambda: self.state()["can_send"] is None, 1))
+        self.tune(14020000, "cw")
+        self.bus.send("Radio", "morse", text="TTTTTTTTTTTTTTTT", wpm=5)
+        self.wait_on_air()
+        self.wait_quiet(2.3)  # the chip itself stays ready for the next dot for up to a second
+
     def test_the_longest_time(self):
         lease = self.start(at_most_s=1)
         self.wait_on_air()
@@ -531,7 +552,8 @@ class Sending(OnTheRadio):
 
     def test_the_sender_is_killed(self):
         code = (
-            "import time, ox62; b = ox62.Bus(); b.send('Radio', 'start', why='digital', sound='linux'); time.sleep(60)"
+            "import time, ox62; b = ox62.Bus(); id = b.send('Radio', 'start', why='digital', sound='linux')['id'];"
+            "b.goes_on('send', 'hold', id=id); time.sleep(60)"
         )
         here = os.path.dirname(os.path.abspath(__file__))
         sender = subprocess.Popen([sys.executable, "-c", code], cwd=here)
@@ -574,7 +596,7 @@ class Sending(OnTheRadio):
 
     def test_radio_is_killed_in_a_morse_dash(self):
         self.tune(14020000, "cw")
-        self.bus.send("Radio", "morse", text="TTTTTTTTTTTTTTTT", wpm=5)
+        self.morse("TTTTTTTTTTTTTTTT", 5)
         self.wait_on_air()
         self.assertTrue(until(lambda: self.pretend.state()["lines"]["203"] == 0, 2))
         os.kill(self.bus.process("Radio"), signal.SIGKILL)
@@ -583,10 +605,66 @@ class Sending(OnTheRadio):
         self.assertTrue(until(self.answering, 15))
         self.assertFalse(self.on_air())
 
+    def freeze(self, service, seconds):
+        """The whole program stands still, as when Linux has nothing left for it."""
+        process = self.bus.process(service)
+        os.kill(process, signal.SIGSTOP)
+        try:
+            time.sleep(seconds)
+        finally:
+            os.kill(process, signal.SIGCONT)
+
+    def test_radio_hangs_in_a_morse_dash(self):
+        self.tune(14020000, "cw")
+        self.morse("TTTTTTTTTTTTTTTT", 5)
+        self.wait_on_air()
+        self.assertTrue(until(lambda: self.pretend.state()["lines"]["203"] == 0, 2))
+        self.freeze("Radio", 1.2)
+        self.assertEqual(self.pretend.state()["lines"]["203"], 1, "the Morse key stayed down")
+        self.wait_quiet(2)
+
+    def test_no_antenna(self):
+        """Lowering the power doesn't help when nothing is connected, so it ends."""
+        self.pretend.antenna(swr=20)
+        self.start()
+        self.wait_on_air()
+        self.wait_quiet(7)
+        self.assertIn("antenna", self.bus.look("Radio", "stopped")["why"])
+
+    def test_relays_wait(self):
+        """The tuner, the preamplifier and the attenuator only switch with nothing on the air."""
+        lease = self.start()
+        self.wait_on_air()
+        self.set({"radio.pre": True, "radio.att": True, "radio.atu": True, "radio.volume": 35})
+        self.assertTrue(until(lambda: self.chip()["volume"] == 35))
+        time.sleep(0.3)
+        chip = self.chip()
+        self.assertEqual((chip["pre_a"], chip["att_a"], chip["atu"]), (0, 0, 0))
+        self.bus.send("Radio", "stop", id=lease)
+        done = lambda: (lambda c: (c["pre_a"], c["att_a"], c["atu"]))(self.chip()) == (1, 1, 1)
+        self.assertTrue(until(done, 2))
+
+    def test_the_connection_drops(self):
+        """0.9 s without a word from the web server, and the page has nothing left: no control, and nothing sent."""
+        self.set({"web.transmit": "home"})
+        with Bus(service="Web") as web:
+            web.listen("Radio", "take_control", name="Phone", hold_ms=900)
+            for _ in range(8):
+                time.sleep(0.2)
+                web.listen("Radio", "hold_control", hold_ms=900)
+            self.assertEqual(self.state()["control"]["who"], "web")
+            lease = web.send("Radio", "start", why="talk", sound="linux", name="Phone", hold_ms=900)["id"]
+            web.goes_on("send", "hold", id=lease)
+            self.wait_on_air()
+            self.wait_quiet(1.3)
+            self.assertEqual(self.state()["control"]["who"], "radio")
+            with self.assertRaises(Refused):
+                web.listen("Radio", "hold_control", hold_ms=900)
+
     def test_morse(self):
         self.tune(14020000, "cw")
         begin = self.pretend.state()["now"]
-        self.bus.send("Radio", "morse", text="EE T", wpm=12)
+        self.morse("EE T", 12)
         self.wait_on_air()
         # Break-in is as it was set, so it can be off the air between two letters.
         self.assertTrue(until(lambda: self.bus.look("Radio", "morse") is None, 4))
@@ -597,7 +675,7 @@ class Sending(OnTheRadio):
         for got, want in zip(dots, (1, 3, 1, 7, 3), strict=True):  # what "EE T" is, at 100 ms a dot
             self.assertAlmostEqual(got, want, delta=0.4, msg=str(dots))
         before = len(self.air())
-        self.bus.send("Radio", "morse", text="TTTTTTTTTTTTTTTT", wpm=5)
+        self.morse("TTTTTTTTTTTTTTTT", 5)
         self.assertTrue(until(lambda: len(self.air()) > before, 2))
         self.bus.send("Radio", "morse_stop")
         self.assertTrue(until(lambda: self.pretend.state()["lines"]["203"] == 1, 0.2), "the Morse key stayed down")
@@ -794,6 +872,20 @@ class RxOnly(OnTheRadio):
             time.sleep(0.5)
             self.assertEqual(len(self.air()), before)
 
+    def test_it_stays_on_after_a_pause(self):
+        """The chip may have the factory's list of bands again after a pause, and wouldn't say so."""
+        self.shut()
+        self.pretend.forbid()
+        process = self.bus.process("Radio")
+        os.kill(process, signal.SIGSTOP)
+        time.sleep(1.8)
+        self.assertTrue(any(self.pretend.state()["bands_on"]))
+        self.pretend.forbid(why="RX only is on")
+        os.kill(process, signal.SIGCONT)
+        self.assertTrue(until(lambda: not any(self.pretend.state()["bands_on"]), 6))
+        self.try_everything()
+        self.assertEqual(self.air(), [])
+
     def test_it_stays_on_when_the_chip_hangs(self):
         self.shut()
         self.pretend.faults(i2c_dead=True, silent=True)
@@ -860,6 +952,11 @@ class SwitchingOn(OnTheRadio):
         self.assertEqual(self.state()["hz"], 14212000, "where you last were on that band")
         self.assertIsNone(self.state()["sending"])
 
+    def test_a_new_radio_only_receives(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "settings.json")) as f:
+            start = re.search(r'"transmit.rx_only".*?"start": (\w+)', f.read())
+        self.assertEqual(start[1], "true")
+
     def test_the_order_at_the_start(self):
         """No wrong value is ever live, and no transmit band is touched before the settings are in."""
         time.sleep(4)  # until it has saved the place
@@ -878,7 +975,9 @@ class SwitchingOn(OnTheRadio):
         self.assertTrue(first[21] & 0x10, "charging stops at every start")
         time.sleep(2.5)
         blocks = [w["time"] for w in self.pretend.writes(since=begin) if w["address"] == 0 and len(w["data"]) == 432]
-        self.assertLess(max(b - a for a, b in zip(blocks, blocks[1:])), 1.15, "the block must go every second")
+        self.assertLess(
+            max(b - a for a, b in zip(blocks, blocks[1:])), 0.7, "a pause as long as the chip may forget after"
+        )
 
     def test_settings_is_killed(self):
         self.set({"radio.volume": 52})

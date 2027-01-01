@@ -1,7 +1,8 @@
 #pragma once
-// Digital with only this part and made-up modes. Nothing listens in them: the test says what is heard. They
+// Digital with made-up modes. Nothing listens in them: the test says what is heard. They
 // have the real names, as contacts goes by those, and turns of 2 s.
 #include <algorithm>
+#include <cstdio>
 #include <map>
 #include <memory>
 #include <string>
@@ -47,9 +48,9 @@ struct Air : Part {
             m.sender = [name](const Start&) { return std::make_unique<Maker>(name == "js8"); };
             return m;
         };
-        return {mode("ft8", "FT8", {{"", 50, turn_s, 0, 1}}), mode("psk31", "PSK31", {{"", 31}}),
+        return {mode("ft8", "FT8", {{"", 50, turn_s, 0.3, 1}}), mode("psk31", "PSK31", {{"", 31}}),
                 mode("sstv", "SSTV", {{"", 0}}),
-                mode("js8", "JS8", {{"normal", 50, turn_s, 0, 1}, {"fast", 80, turn_s, 0, 1}})};
+                mode("js8", "JS8", {{"normal", 50, turn_s, 0.3, 1}, {"fast", 80, turn_s, 0.3, 1}})};
     }
     void sending(const Wave& w) override { sent_texts.push_back(w.text); }
     void sent(bool whole) override { ended += whole; }
@@ -124,7 +125,7 @@ struct Table {
     PretendSettings settings{loop};
     Books books{loop};
     Person display{loop, "Display"};
-    Bus bus{loop};
+    std::unique_ptr<Bus> bus;
     std::unique_ptr<Digital> digital;
     Air* air = nullptr;
 
@@ -136,8 +137,9 @@ struct Table {
         start();
     }
     void start() {
-        digital = std::make_unique<Digital>(bus);
-        digital->add(contacts_part(*digital));
+        digital.reset();
+        bus = std::make_unique<Bus>(loop);
+        digital = std::make_unique<Digital>(*bus);
         auto a = std::make_unique<Air>(*digital);
         air = a.get();
         digital->add(std::move(a));
@@ -156,16 +158,17 @@ struct Table {
     void rest(int ms) { wait_for(loop, ms); }
     bool until(int ms, const std::function<bool()>& fn) { return wait_for(loop, ms, fn); }
     double now() const { return digital->clock().now(); }
-    double this_turn() const { return turn_at(now(), turn_s).begins; }
     // Waits until so far into the next turn.
     void next_turn(double into = 0.05) {
         const double then = turn_at(now(), turn_s).ends() + into;
         rest(static_cast<int>((then - now()) * 1000));
     }
-    // Was heard in the turn that is just over.
+    // To the moment when a message of the next turn has been read.
+    void next_heard() { next_turn(1.6); }
+    // What is read, near the end of the turn it was sent in or just after it.
     void hears(const std::string& text, float snr = -12) {
         Row r;
-        r.time = this_turn() - turn_s;
+        r.time = turn_at(now() - turn_s / 2, turn_s).begins;
         r.text = text;
         r.snr_db = snr;
         r.hz = 1000;
@@ -176,6 +179,11 @@ struct Table {
         air->finds.words({now(), text, calls});
     }
     const std::vector<std::string>& sent() const { return air->sent_texts; }
+    std::string all_sent() const {
+        std::string all;
+        for (const std::string& text : sent()) all += (all.empty() ? "" : " | ") + text;
+        return all;
+    }
     bool was_sent(const std::string& text) const {
         return std::count(sent().begin(), sent().end(), text) > 0;
     }
@@ -188,4 +196,17 @@ struct Table {
         return json::object();
     }
 };
+
+// All of them, or the one that is named.
+inline int run_all(const std::vector<std::pair<std::string, void (*)()>>& all, int argc, char** argv) {
+    for (const auto& [name, test] : all) {
+        if (argc > 1 && name != argv[1]) continue;
+        const auto began = Steady::now();
+        const int before = check_failures;
+        test();
+        std::fprintf(stderr, "%s %s, %.1f s\n", check_failures == before ? "ok  " : "BAD ", name.c_str(),
+                     std::chrono::duration<double>(Steady::now() - began).count());
+    }
+    return checks_failed();
+}
 }  // namespace ox::digital

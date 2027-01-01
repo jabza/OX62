@@ -8,7 +8,7 @@
 
 namespace ox::digital {
 namespace {
-constexpr double before_s = 10;  // to make the sound in
+constexpr double before_s = 20;  // to make the sound in, before the turn that is on now is read
 }
 
 std::string beacon_text(const std::string& call, const std::string& grid, double watts, bool second) {
@@ -42,11 +42,6 @@ void Beacon::sent() {
     // From 2 on, so never two in a row, and as many on average as was asked for.
     const int gap = std::uniform_int_distribution(2, std::max(2, 2 * every_ - 2))(dice_);
     next(next_->after(gap));
-}
-
-void Beacon::cut() {
-    if (!next_ || timer_) return;
-    next_->begins > clock_.now() ? next(*next_) : sent();
 }
 
 // The clock may be set while it waits.

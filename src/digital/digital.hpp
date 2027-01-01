@@ -36,7 +36,8 @@
 //             can_save (null, or the sentence that says why not), before (null, or {time, band, mode}: the
 //             last contact in the Logbook), calls [] (the pages there are)}
 //   wording   {messages [{name ("cq", "answer", "report", "goodbye", and JS8's own), text, sends: exactly
-//             what would go out}], likely: the name of the one that comes next}
+//             what would go out, or null while it isn't known to whom}], likely: the name of the one that
+//             comes next}
 //   spots     WSPR, newest first: {spots [{time, call, grid, country, flag, lat, lon, placed_by, km,
 //             power_dbm, band, snr_db, drift_hz, late_s, hz}], send_every, next_time}
 //   pictures  SSTV, newest first: {pictures [{file, time, hz, kind, complete, yours, name, note, bytes}],
@@ -88,7 +89,7 @@
 //   auto {on}             FT8, FT4, FT2: answers callers, and CQs from whoever is new. Off after 30 minutes
 //                         in which nobody touched the radio
 //   say {text, to}        typed words
-//   message {name, to}    one of wording
+//   message {which, to}   one of wording, by its name there
 //   heartbeat             JS8
 //   beacon {every}        WSPR: one turn in so many, 0 to stop
 //   picture {file, words, kind, report}       SSTV

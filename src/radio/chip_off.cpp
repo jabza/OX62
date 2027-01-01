@@ -12,7 +12,12 @@ int main(int argc, char** argv) {
     // On a restart the power has to stay.
     if (argc < 2 || std::string(argv[1]) != "poweroff") return 0;
     const char* chip = std::getenv("OX62_CHIP");
-    // The chip can miss a command that comes right after its settings.
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    return ox::chip::Wire(chip ? chip : "/dev/i2c-0").switch_off() ? 0 : 1;
+    ox::chip::Wire wire(chip ? chip : "/dev/i2c-0");
+    bool heard = false;
+    // The chip can miss a command that comes right after its settings, and nothing else would switch it off.
+    for (int i = 0; i < 20; ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        heard |= wire.switch_off();
+    }
+    return heard ? 0 : 1;
 }

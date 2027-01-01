@@ -6,7 +6,11 @@
 #include "radio.hpp"
 
 namespace ox {
+using namespace std::chrono_literals;
+
 namespace {
+constexpr auto key_is_stuck = 10s;
+
 const char* letter(int vfo) {
     return vfo ? "B" : "A";
 }
@@ -19,6 +23,26 @@ void Radio::tell(const char* what, const json& now, json& before) {
     if (now == before) return;
     before = now;
     service_.changed(what, now);
+}
+
+// What a person has to know or do now, the most urgent first, or null.
+const char* Radio::warning() const {
+    if (!last_ || !hears_the_chip()) return nullptr;
+    const bool shut = chip_.table == wanted_table() && !chip_.spoiled;
+    // Its own list of bands is what stops the talk button. Without that it still sends, at 0 W, which isn't
+    // quite nothing.
+    if (on_the_dial().rx_only && began_ && chip_.tried == wanted_table() && !shut)
+        return "Unplug the hand microphone and the Morse key. The radio chip didn't take RX only, so they "
+               "can "
+               "still send a little.";
+    if (no_antenna_) return "The antenna doesn't match, so nothing is sent. Let go and check it.";
+    if (key_down_since_ && Clock::now() - *key_down_since_ >= key_is_stuck)
+        return "The Morse key is held down. Check its plug.";
+    if (last_->too_hot) return hot;
+    if (last_->battery_too_hot) return "The battery is too hot.";
+    if (last_->battery_too_cold) return "The battery is too cold.";
+    if (last_->supply_too_low) return "The power supply is too low.";
+    return nullptr;
 }
 
 json Radio::state() const {
@@ -58,7 +82,9 @@ json Radio::state() const {
            {"lowered", guard_.most().has_value()},
            {"borrowed", nullptr},
            {"control", {{"who", control_.empty() ? "radio" : "web"}, {"name", control_}}},
-           {"speaker", speaker_}};
+           {"speaker", speaker_},
+           {"warning", nullptr}};
+    if (const char* w = warning()) j["warning"] = w;
     if (why) j["can_send"] = *why;
     if (j["sending"].is_null() && chip_keyed_since_)
         j["sending"] = {{"id", nullptr},
@@ -76,14 +102,11 @@ json Radio::state() const {
 
 json Radio::power_state() const {
     const radio::Battery::State& b = battery_.state();
-    json j{{"percent", nullptr},
-           {"volts", b.volts},
-           {"plugged_in", b.plugged_in},
-           {"charging", b.charging},
-           {"minutes_left", nullptr},
-           {"steady", b.steady},
-           {"weak_charger", battery_.weak_charger()},
-           {"switching_off_in_s", nullptr}};
+    json j{
+        {"percent", nullptr},           {"volts", b.volts},       {"plugged_in", b.plugged_in},
+        {"charging", b.charging},       {"too_warm", b.too_warm},  // so it isn't charged now
+        {"minutes_left", nullptr},      {"steady", b.steady},     {"weak_charger", battery_.weak_charger()},
+        {"switching_off_in_s", nullptr}};
     if (b.percent) j["percent"] = *b.percent;
     if (b.minutes_left) j["minutes_left"] = *b.minutes_left;
     if (switching_off_)
@@ -98,7 +121,9 @@ json Radio::chip_state() const {
     return {{"firmware", chip_.firmware},
             {"expected", chip_.firmware == "1.0.8"},
             {"answering", hears_the_chip()},
-            {"gone", chip_.gone},
+            // Whoever sees this says to switch off and on again, and that's wrong without its firmware.
+            {"gone", chip_.gone && !no_firmware_},
+            {"unfinished", no_firmware_},
             {"updating", updating_}};
 }
 

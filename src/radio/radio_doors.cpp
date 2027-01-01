@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <filesystem>
 
+#include "common/log.hpp"
 #include "common/mcp.hpp"
 #include "radio.hpp"
 
@@ -35,6 +37,11 @@ bool could_be(const json& value, const json& persons_own) {
     if (value.is_number())
         return (persons_own.is_number() || persons_own.is_null()) && std::abs(value.get<double>()) <= 10'000;
     return value.type() == persons_own.type() || persons_own.is_null();
+}
+
+// How long the page has control without another word, 0.9 s when nobody says.
+Millis control_time(const json& args) {
+    return Millis(std::clamp(args.value("hold_ms", 900), 100, 3000));
 }
 }  // namespace
 
@@ -73,6 +80,8 @@ void Radio::move(const Caller& caller, const std::function<void(Tuning::Who)>& f
         const radio::Situation now = on_the_dial();
         auto why = radio::why_not(now);
         if (!why) why = sending_.wrong_mode();
+        // A chip that didn't take RX only says that it sends while the button is held, with no power at all.
+        if (now.rx_only) why = "Let go of the talk button first.";
         // Other filters come in there, and nothing says that their relays may switch with power on them.
         if (!why && !radio::same_band(before_hz, now.hz)) why = "Wait until the radio has finished sending.";
         if (why) {
@@ -90,23 +99,53 @@ void Radio::person_acts() {
 
 // Somebody is at the radio: with a button, or without one, by the talk button, VOX or the key in KEY.
 void Radio::touched(bool button) {
-    sending_.touched();
-    control_.clear();
-    control_gone_.reset();
+    sending_.stop_the_page("Someone is at the radio.");
+    end_control();
     if (button) practice_lock_ = false;
     person_acts();
     apply();
 }
 
-void Radio::take_control(const std::string& name, const Caller& caller) {
-    control_ = name.substr(0, 60);
-    control_gone_.reset();
-    if (!control_.empty())
+// The page in control has to say so again and again. When it's gone, or the web server hangs, it loses
+// control by itself, and with it ends what it sends and what another service sends for it.
+void Radio::take_control(const json& args, const Caller& caller) {
+    const Millis time = control_time(args);
+    end_control();
+    control_ = args.at("name").get<std::string>().substr(0, 60);
+    if (!control_.empty()) {
+        control_by_ = caller.name;
         control_gone_ = service_.when_gone(caller, [this] {
-            control_.clear();
+            end_control();
             apply();
         });
+        control_lasts(time);
+    }
     apply();  // which ends what the one before was sending
+}
+
+// Not the same as taking it: that, sent just before a hand touched the radio, would take it out of that hand.
+void Radio::hold_control(const json& args, const Caller& caller) {
+    const Millis time = control_time(args);
+    if (control_.empty() || control_by_ != caller.name || args.value("name", control_) != control_)
+        throw Refused("The page isn't in control any more.");
+    control_lasts(time);
+}
+
+void Radio::control_lasts(Millis time) {
+    loop().cancel(control_timer_);
+    control_timer_ = loop().after(time, [this] {
+        control_timer_ = 0;
+        sending_.stop_the_page("The connection dropped, so the radio stopped.");
+        end_control();
+        apply();
+    });
+}
+
+void Radio::end_control() {
+    loop().cancel(std::exchange(control_timer_, 0));
+    control_.clear();
+    control_by_.clear();
+    control_gone_.reset();
 }
 
 // ---- Borrowing
@@ -173,7 +212,8 @@ void Radio::receive(const json& args, const Caller& caller) {
 void Radio::speaker(const std::string& plays, const Caller& caller) {
     static const std::array kinds{"receiver", "linux", "mic", "nothing"};
     if (std::find(kinds.begin(), kinds.end(), plays) == kinds.end())
-        throw Refused("The speaker can't play " + plays + ".");
+        throw Refused(plays.empty() ? "Say what the speaker should play."
+                                    : "The speaker can't play " + plays + ".");
     if (plays != "receiver" && (sending_.active() || chip_keyed_since_))
         throw Refused("Wait until the radio has finished sending.");
     speaker_ = plays;
@@ -194,7 +234,7 @@ void Radio::give_up_speaker() {
 
 // ---- The chip's firmware
 
-void Radio::firmware_mode(bool on) {
+void Radio::firmware_mode(bool on, const Caller& caller) {
     if (on == updating_) return;
     if (on) {
         if (chip_keyed_since_) throw Refused("Wait until the radio has finished sending.");
@@ -202,12 +242,29 @@ void Radio::firmware_mode(bool on) {
         updating_ = true;
         link_.stop();
         pins_.close();
+        // Another firmware may have another block.
+        std::error_code none;
+        std::filesystem::remove(calibration_file(), none);
         chip_ = {};
+        updater_gone_ = service_.when_gone(caller, [this] {
+            // It crashed, perhaps in the middle of writing. The link waits until the chip's line is free. And
+            // without its firmware the chip only waits for it, which a reset could end.
+            log_warning("System stopped while it had the radio chip");
+            link_.may_reset(false);
+            take_the_chip_back();
+        });
+        tell("chip", chip_state(), told_chip_);
+        apply();
     } else {
-        updating_ = false;
-        pins_.usb_serial(usb_there_);
-        link_.start();
+        take_the_chip_back();
     }
+}
+
+void Radio::take_the_chip_back() {
+    updating_ = false;
+    updater_gone_.reset();
+    pins_.usb_serial(usb_there_);
+    link_.start();
     tell("chip", chip_state(), told_chip_);
     apply();
 }
@@ -272,7 +329,12 @@ void Radio::offer_borrowing() {
     });
     service_.listen("take_control", [this](const json& a, const Caller& c) -> json {
         only_from("ox62-web", c);
-        take_control(a.at("name").get<std::string>(), c);
+        take_control(a, c);
+        return nullptr;
+    });
+    service_.listen("hold_control", [this](const json& a, const Caller& c) -> json {
+        only_from("ox62-web", c);
+        hold_control(a, c);
         return nullptr;
     });
     service_.listen("touched", [this](const json&, const Caller& c) -> json {
@@ -322,7 +384,7 @@ void Radio::offer_the_rest() {
     });
     service_.change("firmware_mode", [this](const json& a, const Caller& c) -> json {
         only_from("root", c);
-        firmware_mode(a.at("on").get<bool>());
+        firmware_mode(a.at("on").get<bool>(), c);
         return nullptr;
     });
 }

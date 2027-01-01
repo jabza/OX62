@@ -18,7 +18,9 @@ void go_first() {
 }
 }  // namespace
 
-Keyer::Keyer(Loop& loop, Link& link, Pins& pins) : loop_(loop), link_(link), pins_(pins) {}
+Keyer::Keyer(Loop& loop, Link& link, Pins& pins) : loop_(loop), link_(link), pins_(pins) {
+    pins_.watch_the_key();
+}
 
 void Keyer::press(const Press& press) {
     let_go();
@@ -72,13 +74,14 @@ void Keyer::chip_says(const Link::Status& status) {
         std::thread([this, steps = std::exchange(steps_, {}), number = number_] { key(steps, number); });
 }
 
-bool Keyer::rest_until(Clock::time_point time) {
+bool Keyer::rest_until(Clock::time_point time, bool down) {
     std::unique_lock lock(mutex_);
     while (!stop_) {
         const auto now = Clock::now();
         if (now >= until_) return false;  // the service hangs
         if (now >= time) return true;
-        wake_.wait_until(lock, std::min(time, until_));
+        if (down) pins_.still_down();
+        wake_.wait_until(lock, std::min({time, until_, now + KeyGuard::news_every}));
     }
     return false;
 }
@@ -100,9 +103,9 @@ void Keyer::key(std::vector<MorseStep> steps, uint64_t number) {
     for (size_t i = 0; i < steps.size(); ++i) {
         tell(i + 1);
         if (!pins_.key_down(morse_)) return tell(0);
-        const bool go_on = rest_until(time += steps[i].down);
+        const bool go_on = rest_until(time += steps[i].down, true);
         pins_.key_up();
-        if (!go_on || !rest_until(time += steps[i].up)) return;
+        if (!go_on || !rest_until(time += steps[i].up, false)) return;
     }
     tell(steps.size() + 1);
 }

@@ -3,8 +3,8 @@
 #include <utility>
 #include <vector>
 
+#include "digital/plain.hpp"
 #include "navtex_receiver.hpp"
-#include "plain.hpp"
 
 namespace ox::digital {
 struct NavtexReader::Inside {

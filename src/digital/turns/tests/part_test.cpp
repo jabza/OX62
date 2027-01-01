@@ -104,11 +104,6 @@ void the_beacon() {
     CHECK(next >= turn + 240 && next <= turn + 480);
     CHECK_EQ(b.display.state("doing"), "armed");
 
-    // Another band: it goes on there.
-    CHECK_EQ(b.display.listen("band", {{"by", 1}}), "");
-    CHECK_EQ(b.display.look("spots")["next_time"], next);
-    CHECK_EQ(b.display.state("doing"), "armed");
-
     CHECK_EQ(b.display.send("stop"), "");
     spots = b.display.look("spots");
     CHECK_EQ(spots["send_every"], 0);
@@ -116,14 +111,35 @@ void the_beacon() {
     CHECK_EQ(spots["every"], 3);  // the button goes on saying it
     CHECK_EQ(b.display.state("doing"), "listening");
 
-    // The power it says is the one it has when it begins, and it ends with the mode.
-    b.before_a_turn(12, 120);
+    // It sends with the power that it says, so with the one it had when the message was made. And it ends
+    // with the mode.
+    b.before_a_turn(20.5, 120);
     CHECK_EQ(b.display.send("beacon", {{"every", 2}}), "");
     CHECK_EQ(b.display.send("watts", {{"watts", 5}}), "");
-    CHECK(wait_for(b.loop, 16'000, [&] { return b.display.state("doing") == "sending"; }));
+    wait_for(b.loop, 1500);
+    CHECK_EQ(b.display.send("watts", {{"watts", 1}}), "");
+    b.before_a_turn(1, 120);
+    CHECK(wait_for(b.loop, 5000, [&] { return b.display.state("doing") == "sending"; }));
     CHECK_EQ(b.radio.last("start")["watts"], 5.0);
+    CHECK(b.display.state("sending").dump().find(" 37") != std::string::npos);
     b.open("ft8");
     CHECK_EQ(b.display.look("spots")["send_every"], 0);
+
+    // Another band, and the dial turned by hand, end it. Nobody pressed for sending there.
+    for (const bool by_hand : {false, true}) {
+        b.open("wspr");
+        b.display.told.clear();
+        CHECK_EQ(b.display.send("beacon", {{"every", 2}}), "");
+        CHECK_EQ(b.display.state("doing"), "armed");
+        if (by_hand)
+            b.radio.set({{"hz", b.radio.state["hz"].get<int64_t>() + 50'000}});
+        else
+            CHECK_EQ(b.display.listen("band", {{"by", 1}}), "");
+        CHECK(b.is("doing", "listening"));
+        CHECK_EQ(b.display.look("spots")["send_every"], 0);
+        CHECK(wait_for(b.loop, 1000, [&] { return !b.display.told.empty(); }));
+        CHECK_EQ(b.display.told.at(0), "The frequency changed, so WSPR stopped sending.");
+    }
 }
 
 void without_a_grid_square() {
@@ -139,7 +155,10 @@ struct Others {
     Service stations, logbook;
     json asked = json::array(), heard = json::array();
     explicit Others(Loop& loop)
-        : stations_bus(loop), logbook_bus(loop), stations(stations_bus, "Stations"), logbook(logbook_bus, "Logbook") {
+        : stations_bus(loop),
+          logbook_bus(loop),
+          stations(stations_bus, "Stations"),
+          logbook(logbook_bus, "Logbook") {
         stations.look("country_of", [this](const json& a, const Caller&) -> json {
             asked.push_back(a["calls"]);
             json out = json::array();
@@ -147,7 +166,8 @@ struct Others {
                 if (call == "Q1AAA")
                     out.push_back({{"call", call}, {"name", ""}});
                 else
-                    out.push_back({{"call", call}, {"name", "Nowhere"}, {"iso", "XX"}, {"lat", 10.0}, {"lon", 20.0}});
+                    out.push_back(
+                        {{"call", call}, {"name", "Nowhere"}, {"iso", "XX"}, {"lat", 10.0}, {"lon", 20.0}});
             }
             return out;
         });
@@ -180,7 +200,8 @@ void who_was_heard() {
     spots.read(wspr_row("Q9XYZ/P 23"));
     spots.read(wspr_row("Q1AAA 27"));
     spots.read(wspr_row("<Q9XYZ/P> JO22AB 23"));
-    for (const char* bad : {"", "Q9XYZ", "<...> JO22AB 23", "Q9XYZ JO22 XX", "A B C D", "Q9XYZ JO22 99999999999"})
+    for (const char* bad :
+         {"", "Q9XYZ", "<...> JO22AB 23", "Q9XYZ JO22 XX", "A B C D", "Q9XYZ JO22 99999999999"})
         spots.read(wspr_row(bad));
     CHECK(wait_for(b.loop, 4000, [&] { return !others.asked.empty() && !others.heard.empty(); }));
     wait_for(b.loop, 100);
@@ -228,7 +249,8 @@ void the_mark() {
     for (int i = 0; i < 48000 * 60; ++i) {
         float v = 0;
         for (int hz = 300; hz < 2900; hz += 60)  // everywhere but around 1,000 Hz
-            if (std::abs(hz - 1000) > 150) v += static_cast<float>(0.01 * std::sin(2 * M_PI * hz * i / 48000.0 + hz));
+            if (std::abs(hz - 1000) > 150)
+                v += static_cast<float>(0.01 * std::sin(2 * M_PI * hz * i / 48000.0 + hz));
         loud.push_back(v);
     }
     const Player band(b.loop, "pretend.receiver", 48000, Player::all_of(loud));
@@ -242,7 +264,8 @@ void the_mark() {
     // The person knows better, and is told when there is somebody. It stays all the same.
     CHECK_EQ(b.display.listen("mark", {{"hz", 2010}}), "");
     CHECK(b.is("mark_busy", true, 12'000));
-    CHECK(wait_for(b.loop, 6000, [&] { return b.told("Someone else is on your spot. Turn the big knob to move."); }));
+    CHECK(wait_for(b.loop, 6000,
+                   [&] { return b.told("Someone else is on your spot. Turn the big knob to move."); }));
     wait_for(b.loop, 4000);
     CHECK_EQ(mark(), 2010.0);
     CHECK_EQ(b.display.told.size(), 1u);  // once

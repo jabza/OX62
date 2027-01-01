@@ -152,12 +152,6 @@ void Js8List::drop_old(double now) {
     std::erase_if(stations_, [&](const auto& s) { return s.second.last.last_time < now - kept_s; });
 }
 
-std::vector<std::string> Js8List::calls() const {
-    std::vector<std::string> all;
-    for (const auto& [base, s] : stations_) all.push_back(s.last.said.from);
-    return all;
-}
-
 std::optional<int> Js8List::report_for(const std::string& call) const {
     const auto s = stations_.find(base_call(call));
     return s == stations_.end() ? std::nullopt : std::optional(s->second.last.snr_db);

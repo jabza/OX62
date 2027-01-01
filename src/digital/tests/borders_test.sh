@@ -11,7 +11,7 @@ look() { # SOURCE_FOLDER
         grep -vE '^digital/(on_air\.cpp|tests/)'
     # Only Borrow takes the radio, and Digital's own tune() turns it.
     grep -rnE '\.listen\("(borrow|give_back|tune|mode|band|vfo|filter|receive)"' digital --include=*.cpp --include=*.hpp |
-        grep -vE '^digital/(borrow\.cpp|tests/)'
+        grep -vE '^digital/(borrow\.cpp|([a-z]+/)?tests/)'
     # The decoders are programs that can also make a signal. The words that ask for one are only in the senders'
     # files, so nothing that MCP can reach has them.
     grep -rnE '"(render|pack)\b|\b(render|pack) *\\n' digital mcp web online --include=*.cpp --include=*.hpp 2>/dev/null |

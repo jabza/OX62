@@ -72,13 +72,16 @@ public:
         found_hz_ = o.mark_hz;
         certain_ = false;
     }
-    void closed() override { beacon_.stop(); }
     void moved() override {
         const Open& o = *digital_.open_now();
         finds_place_ = o.by == "person" && finds_its_own(o);
         found_hz_ = o.mark_hz;
         certain_ = false;
-        if (beacon_.every()) beacon_.cut();
+        // Nobody pressed for this frequency, and the antenna may be for another band.
+        if (beacon_.every()) {
+            beacon_.stop();
+            digital_.tell("The frequency changed, so WSPR stopped sending.");
+        }
         tell_spots();
     }
     void turn(const Turn& t) override {
@@ -196,7 +199,9 @@ std::vector<Mode> Turning::modes() {
     ft4.sender = [](const Start& s) { return wsjt_sender(s, "FT4"); };
 
     Mode& ft2 = add("ft2", "FT2", {{"", 170, 3.75, 0.15, 0.5}});
-    ft2.reader = reads({.name = "FT4", .turn_s = 3.75, .wanted_s = 3.024, .looks = {1, 3}, .slower = 2});
+    // Many answer in FT2 as soon as they have read the turn before, and so begin up to a second late.
+    ft2.reader = reads(
+        {.name = "FT4", .turn_s = 3.75, .wanted_s = 3.024, .looks = {1, 3}, .later_s = 0.35, .slower = 2});
     ft2.sender = [](const Start& s) { return wsjt_sender(s, "FT4", 2); };
 
     std::vector<Kind> speeds;
@@ -220,6 +225,7 @@ std::vector<Mode> Turning::modes() {
                          .turn_s = 120,
                          .wanted_s = 114,
                          .looks = {3},
+                         .step_s = 0.63,
                          .cores = cores,
                          .low_hz = 1400,
                          .high_hz = 1600});
@@ -241,7 +247,8 @@ void Turning::keep_mark_free() {
     if (o.mark_hz != found_hz_) finds_place_ = false;  // the person turned the knob
     const bool taken = busy(o.mark_hz).value_or(false);
     if (!finds_place_) {
-        if (taken && !warned_) digital_.tell("Someone else is on your spot. Turn the big knob to move.", "warn");
+        if (taken && !warned_)
+            digital_.tell("Someone else is on your spot. Turn the big knob to move.", "warn");
         warned_ = taken;
         return;
     }

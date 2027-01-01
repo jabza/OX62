@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <filesystem>
+#include <fstream>
 
 #include "common/log.hpp"
 
@@ -17,7 +19,8 @@ namespace ox::chip {
 using namespace std::chrono_literals;
 
 namespace {
-constexpr auto whole_set = 800ms;       // after 1.2 s without it the chip takes its power away
+// The chip is only sure of its settings while they keep coming. So often that one may get lost.
+constexpr auto whole_set = 400ms;
 constexpr auto between_writes = 10ms;   // a knob turned quickly is a few writes and not a hundred
 constexpr auto table_rests = 500ms;     // so that turning through the bands doesn't write it at every step
 constexpr auto after_sending = 3000ms;  // the table is left alone this long after a transmission
@@ -61,16 +64,19 @@ int lost_bytes(int fd) {
 }
 }  // namespace
 
-Link::Link(Loop& loop, std::string chip_path, std::string stream_path, Pins& pins, Events events)
+Link::Link(Loop& loop, std::string chip_path, std::string stream_path, Pins& pins, Events events,
+           std::string copy_path)
     : loop_(loop),
       pins_(pins),
       events_(std::move(events)),
       stream_path_(std::move(stream_path)),
+      copy_path_(std::move(copy_path)),
       wire_(std::move(chip_path)) {}
 
 void Link::start() {
     if (!stop_) return;
     stop_ = false;
+    restart_ = cut_ = false;
     ours_ = false;
     first_.reset();
     spoiled_ = false;
@@ -123,6 +129,18 @@ void Link::again() {
     wake_.notify_all();
 }
 
+void Link::restart_chip() {
+    std::lock_guard lock(mutex_);
+    restart_ = true;
+    wake_.notify_all();
+}
+
+void Link::cut_the_power() {
+    std::lock_guard lock(mutex_);
+    cut_ = true;
+    wake_.notify_all();
+}
+
 template <class Fn>
 void Link::on_loop(Fn fn) {
     loop_.post([this, run = run_, fn = std::move(fn)] {
@@ -153,6 +171,12 @@ void Link::write_thread() {
     wire_.close();
 }
 
+void Link::pulse_reset() {
+    pins_.hold_in_reset(true);
+    wait(100ms);
+    pins_.hold_in_reset(false);
+}
+
 // From nothing to a chip that has our settings.
 bool Link::bring_up() {
     {
@@ -172,11 +196,9 @@ bool Link::bring_up() {
     bool was_reset = false;
     while (!wire_.ready()) {
         if (!wait(100ms)) return false;
-        if (!was_reset && Clock::now() - began > reset_after) {
+        if (!was_reset && may_reset_ && Clock::now() - began > reset_after) {
             log_warning("The radio chip doesn't answer: starting it again");
-            pins_.hold_in_reset(true);
-            wait(100ms);
-            pins_.hold_in_reset(false);
+            pulse_reset();
             was_reset = true;
         }
         if (Clock::now() - began > gone_after) {
@@ -185,14 +207,9 @@ bool Link::bring_up() {
         }
     }
     status_.gone = false;
+    may_reset_ = true;
     status_.firmware = wire_.firmware().value_or("");
-    auto now = calibration();
-    if (!now) now = calibration();
-    if (!now) log_error("The radio chip's calibration can't be read");
-    if (!first_) first_ = now;
-    spoiled_ = spoiled_ && !(now && same_factory(*first_, *now));
-    status_.block = first_;
-    status_.spoiled = spoiled_;
+    look_at_the_table();
     {
         // It may have started again since we began, and then this isn't its state any more.
         std::lock_guard lock(mutex_);
@@ -201,8 +218,6 @@ bool Link::bring_up() {
         tell();
     }
 
-    found_ = now && !spoiled_ && looks_right(*first_) ? std::optional(table_of(*now)) : std::nullopt;
-
     Words first;
     {
         std::unique_lock lock(mutex_);
@@ -210,6 +225,8 @@ bool Link::bring_up() {
         if (stop_) return false;
         first = wanted_.words;
     }
+    // At the start the settings can take longer than the chip remembers.
+    if (wire_.silent() && wire_.ready()) look_at_the_table();
     // One set has everything, so no wrong value is ever in use. No power until the table of bands is right.
     first[word_power] &= rf_gain_only;
     const uint32_t unknown = std::exchange(first[word_unknown], 0);
@@ -223,11 +240,14 @@ bool Link::bring_up() {
 
 bool Link::work() {
     Wanted w;
+    bool restart = false, cut = false;
     {
         std::unique_lock lock(mutex_);
         wake_.wait_until(lock, next_step(wanted_),
-                         [this] { return stop_ || changed_ || again_ || came_back_; });
+                         [this] { return stop_ || changed_ || again_ || came_back_ || restart_ || cut_; });
         if (stop_) return false;
+        restart = std::exchange(restart_, false);
+        cut = std::exchange(cut_, false);
         if (std::exchange(again_, false)) all_due_ = Clock::now();
         // It may have started again by itself and forgotten everything, so we do too.
         if (std::exchange(came_back_, false)) return false;
@@ -236,7 +256,25 @@ bool Link::work() {
         if (Clock::now() >= wanted_.held_until) wanted_.held = {};
         w = wanted_;
     }
-    step(w);
+    if (restart) {
+        log_error("The radio chip didn't stop sending: starting it again");
+        pulse_reset();
+        return false;
+    }
+    // Letting go comes before everything else.
+    if (on_.any() && w.held.number != status_.pressed) release();
+    // Nothing is said to a chip that may have forgotten its table, until that was looked at.
+    const bool there = !wire_.silent() || wire_.ready();
+    if (wire_.forgot()) {
+        log_warning("The radio chip heard nothing for more than a second, so it gets everything again");
+        return false;
+    }
+    if (there) step(w);
+    if (cut) {
+        // It can miss a command that comes right after its settings. Less than a second, or it forgets those.
+        for (int i = 0; i < 5 && wait(100ms); ++i) wire_.switch_off();
+        all_due_ = {};
+    }
     tell();
     // Its packets can go on while it hears nothing we say. Then the radio isn't where the screen says it is.
     if (Clock::now() - answered_ > deaf_after || !ours_) return false;
@@ -272,8 +310,6 @@ Clock::time_point Link::next_step(const Wanted& w) const {
 }
 
 void Link::step(const Wanted& w) {
-    // Letting go comes before everything else.
-    if (on_.any() && w.held.number != status_.pressed) release();
     // After a crash the table is often the right one already, and then nothing has to be written.
     if (found_ == w.table) status_.table = status_.tried = w.table;
 
@@ -379,6 +415,45 @@ std::optional<Block> Link::calibration() {
     return once && twice && same(*once, *twice) ? twice : std::nullopt;
 }
 
+// What the chip has now, before anything is written.
+// The Radio before this one may have crashed with a spoiled calibration on the chip. Its copy is all that can
+// put it right.
+std::optional<Block> Link::before_us(const std::optional<Block>& now) const {
+    if (copy_path_.empty()) return now;
+    Block copy;
+    std::ifstream file(copy_path_, std::ios::binary);
+    if (file.read(reinterpret_cast<char*>(copy.data()), copy.size()) && file.peek() == EOF &&
+        looks_right(copy))
+        return copy;
+    if (!now || !looks_right(*now)) return now;
+    std::error_code e;
+    std::filesystem::create_directories(std::filesystem::path(copy_path_).parent_path(), e);
+    const std::string fresh = copy_path_ + ".new";
+    std::ofstream out(fresh, std::ios::binary | std::ios::trunc);
+    out.write(reinterpret_cast<const char*>(now->data()), now->size());
+    out.close();
+    if (out) std::filesystem::rename(fresh, copy_path_, e);
+    if (!out || e) log_warning("The copy of the chip's calibration can't be written");
+    return now;
+}
+
+void Link::look_at_the_table() {
+    wire_.forgot();
+    auto now = calibration();
+    if (!now) now = calibration();
+    if (!now) log_error("The radio chip's calibration can't be read");
+    if (!first_) {
+        first_ = before_us(now);
+        spoiled_ = now && !same_factory(*first_, *now);
+        if (spoiled_)
+            log_warning("The radio chip's calibration isn't as it was when the radio was switched on");
+    }
+    spoiled_ = spoiled_ && !(now && same_factory(*first_, *now));
+    status_.block = first_;
+    status_.spoiled = spoiled_;
+    found_ = now && !spoiled_ && looks_right(*first_) ? std::optional(table_of(*now)) : std::nullopt;
+}
+
 void Link::write_table(const BandTable& table) {
     found_.reset();
     const char* problem = put_table(table);
@@ -402,7 +477,7 @@ void Link::write_table(const BandTable& table) {
 const char* Link::put_table(const BandTable& table) {
     const auto now = calibration();
     if (!now) return "they can't be read";
-    if (!first_) status_.block = first_ = now;
+    if (!first_) status_.block = first_ = before_us(now);
     if (!looks_right(*first_)) return "they look different in this firmware";
     const bool whole = same_factory(*first_, *now);
     if (whole) spoiled_ = false;

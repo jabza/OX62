@@ -5,8 +5,8 @@
 #include <string>
 
 #include "check.hpp"
-#include "digital/pictures/plain.hpp"
 #include "digital/pictures/time_ear.hpp"
+#include "digital/plain.hpp"
 #include "made_time.hpp"
 
 using namespace ox;
@@ -36,11 +36,15 @@ void station(const std::string& name, double begins, double s, double snr_db, do
 }
 
 void minutes() {
-    station("RWM", noon + 11 * 60 + 17, 150, -10, 1.3);
-    station("RWM", noon + 51 * 60 + 3, 150, 0, -21.4);
-    station("BPM", noon + 16 * 60 + 40, 150, 12, 0.25);
-    station("WWV", noon + 20 * 60 + 5, 150, 9, -0.7);
-    station("WWVH", noon + 20 * 60 + 5, 150, 12, 0.0);
+    station("RWM", noon + 11 * 60 + 17, 200, -10, 1.3);
+    station("RWM", noon + 51 * 60 + 3, 200, 0, -21.4);
+    // So strong that much less than a whole pulse is loud enough.
+    station("RWM", noon + 11 * 60 + 17, 200, 30, 1.3);
+    station("RWM", noon + 21 * 60 + 3, 200, 30, 1.3);
+    station("WWV", noon + 21 * 60 + 3, 200, 40, 1.3);
+    station("BPM", noon + 16 * 60 + 40, 200, 12, 0.25);
+    station("WWV", noon + 20 * 60 + 5, 200, 9, -0.7);
+    station("WWVH", noon + 20 * 60 + 5, 200, 12, 0.0);
     // Its pulses are longer up to minute 20 and shorter from there on: it begins anew, and finds it later.
     station("RWM", noon + 18 * 60 + 55, 230, 3, 4.0);
 }
@@ -175,7 +179,8 @@ void dates() {
         std::printf("Noise %.2f: %d right, %d wrong, %d without an answer\n", static_cast<double>(loud),
                     right, wrong, none);
         CHECK_EQ(wrong, 0);
-        if (loud < 0.3f) CHECK(right > 110);
+        // With more noise it doesn't say, as one wrong date is worse than none.
+        if (loud < 0.2f) CHECK(right > 110);
     }
     // Seconds in disorder are no date.
     WwvDate nonsense;

@@ -7,6 +7,8 @@
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 
 #include "check.hpp"
 #include "common/paths.hpp"
@@ -52,11 +54,12 @@ static BandTable shut() {
 }
 
 struct Rig {
+    const std::string copy_path;
     FakeChip chip{paths::run("chip")};
     Loop loop;
     Pins pins{chip.chip_path()};
     Link::Status status;
-    int packets = 0, went_away = 0;
+    int packets = 0, starts = 0;
     chip::Settings settings;
     BandTable table = factory();
     Link link{loop,
@@ -65,16 +68,17 @@ struct Rig {
               pins,
               {[this](const Link::Status& s) {
                    const bool came_up = s.up && !status.up;
-                   went_away += !s.up && status.up;
                    status = s;
+                   starts += came_up;
                    if (came_up && answers) set();
                    keyer.chip_says(s);
                },
-               [this](const Packet&) { ++packets; }, [] {}}};
+               [this](const Packet&) { ++packets; }, [] {}},
+              copy_path};
     Keyer keyer{loop, link, pins};
     bool answers = true;
 
-    Rig() {
+    explicit Rig(std::string copy = "") : copy_path(std::move(copy)) {
         settings.watts = 5;
         settings.vfo[0].hz = 14'200'000;
     }
@@ -160,7 +164,7 @@ static void after_a_crash() {
     CHECK(r.until([&] { return r.status.table == shut() && r.chip.word(15) >> 8 == 50; }, 2500ms));
 }
 
-// Without the whole set for 1.2 s the chip takes its power away.
+// The whole set comes again and again, and one that gets lost makes no pause of a second.
 static void every_second() {
     Rig r;
     r.begin();
@@ -169,12 +173,12 @@ static void every_second() {
     int whole = 0;
     for (const auto& e : r.chip.events()) {
         if (!is_whole(e)) continue;
-        if (last) CHECK(e.time - *last < 1000ms);
+        if (last) CHECK(e.time - *last < 500ms);
         last = e.time;
         ++whole;
     }
-    CHECK(whole >= 4);
-    CHECK(whole <= 7);  // and not all the time
+    CHECK(whole >= 7);
+    CHECK(whole <= 12);  // and not all the time
 }
 
 static void only_what_changed() {
@@ -345,6 +349,27 @@ static void letting_go_on_a_bad_line() {
     CHECK(r.until([&] { return r.chip.word(12) == 0; }, 300ms));
 }
 
+// The chip can miss a word without anybody knowing. So all of it follows at once, and not when it's due.
+static void letting_go_is_said_twice() {
+    Rig r;
+    r.begin();
+    for (int i = 0; i < 5; ++i) {
+        ox::Sending::microphone(r.keyer);
+        CHECK(r.until([&] { return r.chip.sending(); }, 500ms));
+        const size_t before = r.chip.count();
+        r.keyer.let_go();
+        const auto times = [&] {
+            size_t n = 0;
+            const auto events = r.chip.events();
+            for (size_t e = before; e < events.size(); ++e)
+                n += events[e].kind == 'W' && (events[e].address == 48 || is_whole(events[e]));
+            return n;
+        };
+        CHECK(r.until([&] { return times() >= 2; }, 60ms));
+        r.rest(70ms);
+    }
+}
+
 static void a_press_that_fails() {
     Rig r;
     r.begin();
@@ -423,7 +448,7 @@ static void not_even_just_then() {
     r.chip.talks_at = 2;
     r.table = shut();
     r.set();
-    CHECK(r.until([&] { return r.chip.sending(); }));
+    CHECK(r.until([&] { return r.chip.sending(); }, 6000ms));
     r.rest(1000ms);
     CHECK(r.chip.table() == factory());
     CHECK(r.status.tried != shut());  // so nobody believes that it's done
@@ -506,6 +531,22 @@ static void a_wrong_reading() {
     for (const auto& e : r.chip.events()) CHECK(e.kind != 'W' || e.address != 0xf000);
 }
 
+// Another firmware may have something else in that place, and then not one byte of it may change.
+static void a_block_we_dont_know() {
+    for (const size_t at : {280u, 292u, 301u}) {  // the open switch, and the lowest band's two ends
+        Rig r;
+        Block other = a_block();
+        other[at] = 0x77;
+        r.chip.replace_block(other);
+        r.link.start();
+        CHECK(r.until([&] { return r.status.tried.has_value(); }, 6000ms));
+        r.rest(300ms);
+        CHECK(!r.status.table);
+        CHECK(same(r.chip.block(), other));
+        for (const auto& e : r.chip.events()) CHECK(e.kind != 'W' || e.address != 0xf000);
+    }
+}
+
 static void the_chip_doesnt_keep_it() {
     Rig r;
     r.begin_long_ago();
@@ -571,11 +612,11 @@ static void a_write_that_spoils() {
 
     // The link begins anew, but the chip was never off: what it says now isn't how Xiegu made it.
     const auto gap = [&] {
-        const int before = r.went_away;  // it can be back before anybody looks
+        const int before = r.starts;
         r.chip.packets = false;
         r.rest(1200ms);
         r.chip.packets = true;
-        CHECK(r.until([&] { return r.went_away > before && r.status.up; }, 6000ms));
+        CHECK(r.until([&] { return r.starts == before + 1; }));
     };
     gap();
     r.rest(300ms);
@@ -588,6 +629,29 @@ static void a_write_that_spoils() {
     gap();
     CHECK(r.until([&] { return r.status.table == factory() && r.chip.word(15) >> 8 == 50; }, 6000ms));
     CHECK(!r.status.spoiled);
+}
+
+// Radio crashes right after a spoiled write, and the one that starts next has to put it right.
+static void a_restart_after_a_write_that_spoils() {
+    const std::string copy = paths::run("radio/copy");
+    for (const bool damaged_copy : {false, true}) {
+        Rig r(copy);
+        r.begin_long_ago();
+        CHECK(r.until([&] { return r.status.table == factory(); }));
+        if (damaged_copy) std::ofstream(copy) << "nothing";
+        r.link.stop();
+        r.chip.spoil_now();
+        r.link.start();
+        if (damaged_copy) {
+            r.rest(500ms);
+            CHECK(!same_factory(r.chip.block(), a_block()));  // nobody can know
+        } else {
+            CHECK(r.until([&] { return same_factory(r.chip.block(), a_block()); }, 6000ms));
+            CHECK(r.until([&] { return !r.status.spoiled && r.status.table == factory(); }, 6000ms));
+            CHECK(r.status.block && same_factory(*r.status.block, a_block()));
+        }
+        std::filesystem::remove(copy);
+    }
 }
 
 // What is written back when that happens has to be right, so one reading isn't enough.
@@ -610,6 +674,85 @@ static void it_forgot_everything() {
     r.chip.forget();
     r.chip.packets = true;
     CHECK(r.until([&] { return r.chip.word(1) == 14'200'000 && r.chip.table() == shut(); }, 6000ms));
+}
+
+static std::atomic<bool> stand_still = false;
+
+static std::vector<pid_t> threads() {
+    std::vector<pid_t> all;
+    for (const auto& t : std::filesystem::directory_iterator("/proc/self/task"))
+        all.push_back(std::stoi(t.path().filename().string()));
+    std::sort(all.begin(), all.end());
+    return all;
+}
+
+static std::vector<pid_t> since(const std::vector<pid_t>& before) {
+    std::vector<pid_t> more;
+    const auto after = threads();
+    std::set_difference(after.begin(), after.end(), before.begin(), before.end(), std::back_inserter(more));
+    return more;
+}
+
+// The thread stops wherever it is, until stand_still is false again.
+static void stop_thread(pid_t thread) {
+    struct sigaction act {};
+    act.sa_handler = [](int) {
+        const timespec moment{0, 5'000'000};
+        while (stand_still) ::nanosleep(&moment, nullptr);
+    };
+    ::sigaction(SIGUSR1, &act, nullptr);
+    stand_still = true;
+    CHECK(::syscall(SYS_tgkill, ::getpid(), thread, SIGUSR1) == 0);
+}
+
+// Our own words don't get out for a while, as when I2C hangs, and its packets never stop. Then the chip
+// may have its own table again, which lets the hand microphone send, and nothing would say so.
+static void it_forgot_and_said_nothing() {
+    Rig r;
+    r.table = shut();
+    r.table.on[4] = 1;
+    const auto before = threads();
+    r.link.start();
+    const auto ours = since(before);
+    if (!CHECK_EQ(ours.size(), 2u)) return;
+    CHECK(r.until([&] { return r.status.table == r.table && r.chip.word(15) >> 8 == 50; }, 6000ms));
+    r.rest(500ms);
+    const size_t from = r.chip.count();
+    stop_thread(ours[0]);  // the one that writes was started first
+    CHECK(r.until([&] { return r.chip.forgot == 1; }));
+    CHECK(r.chip.table() == factory());
+    stand_still = false;
+    CHECK(r.until([&] { return r.chip.table() == r.table; }, 6000ms));
+    CHECK(r.until([&] { return r.status.table == r.table && r.chip.word(15) >> 8 == 50; }));
+    CHECK_EQ(r.chip.forgot, 1);
+    // No power before its table was right.
+    bool right = false;
+    const auto events = r.chip.events();
+    for (size_t i = from; i < events.size(); ++i) {
+        const auto& e = events[i];
+        right |= e.kind == 'W' && e.address == 0xf000;
+        if (!right && is_whole(e)) CHECK_EQ(word_in(e, 15) >> 8, 0u);
+        if (!right && e.kind == 'W') CHECK(e.address != 15 * 4 || !e.data[1]);
+    }
+    CHECK(right);
+}
+
+// It has our table from before, and the settings come after it may have forgotten that.
+static void it_forgets_while_we_wait() {
+    Rig r;
+    r.table = shut();
+    r.link.start();
+    CHECK(r.until([&] { return r.status.table == shut(); }, 6000ms));
+    r.link.stop();
+    r.status = {};
+    r.answers = false;
+    r.link.start();
+    CHECK(r.until([&] { return r.status.up; }));
+    CHECK(r.until([&] { return r.chip.forgot > 0; }));
+    CHECK(r.chip.table() == factory());
+    r.set();
+    CHECK(r.until([&] { return r.status.table == shut(); }, 6000ms));
+    CHECK(r.chip.table() == shut());
 }
 
 static void it_never_answers() {
@@ -657,6 +800,28 @@ static void the_updater_has_it() {
     CHECK_EQ(r.chip.count(), before);
     ::close(fd);
     CHECK(r.until([&] { return r.status.up && r.status.table && r.packets; }));
+}
+
+// The chip can miss a command that comes right after its settings, so one is not enough. And should it stay
+// on all the same, it's a radio like before.
+static void cutting_the_power() {
+    Rig r;
+    r.begin();
+    const size_t before = r.chip.count();
+    r.set();
+    r.link.cut_the_power();
+    const auto told = [&] {
+        size_t n = 0;
+        const auto events = r.chip.events();
+        for (size_t i = before; i < events.size(); ++i)
+            n += events[i].kind == 'W' && events[i].address == 0xfffe &&
+                 events[i].data == std::vector<uint8_t>{0x09, 0x80};
+        return n;
+    };
+    CHECK(r.until([&] { return told() >= 3; }, 1500ms));
+    r.rest(1500ms);
+    CHECK_EQ(r.chip.forgot.load(), 0);
+    CHECK(r.status.up && r.chip.word(15) >> 8 == 50);
 }
 
 static void stop_means_stop() {
@@ -743,37 +908,18 @@ static void morse_stops_at_once() {
     CHECK_EQ(edges(r.chip).size(), before);
 }
 
-static std::atomic<bool> stand_still = false;
-
-static std::vector<pid_t> threads() {
-    std::vector<pid_t> all;
-    for (const auto& t : std::filesystem::directory_iterator("/proc/self/task"))
-        all.push_back(std::stoi(t.path().filename().string()));
-    std::sort(all.begin(), all.end());
-    return all;
-}
-
 // The Morse thread hangs with the key down, and whoever lets go hangs with it. The link still works.
 static void the_morse_thread_hangs() {
     Rig r;
     r.begin();
-    struct sigaction act {};
-    act.sa_handler = [](int) {
-        const timespec moment{0, 5'000'000};
-        while (stand_still) ::nanosleep(&moment, nullptr);
-    };
-    ::sigaction(SIGUSR1, &act, nullptr);
     const auto before = threads();
     ox::Sending::morse(r.keyer, morse_steps("TTTTTTTT", 5, 3), [](size_t) {});
     CHECK(r.until([&] { return r.chip.key_down(); }, 500ms));
-    std::vector<pid_t> more;
-    const auto after = threads();
-    std::set_difference(after.begin(), after.end(), before.begin(), before.end(), std::back_inserter(more));
+    const auto more = since(before);
     if (!CHECK_EQ(more.size(), 1u)) return;
-    stand_still = true;
-    CHECK(::syscall(SYS_tgkill, ::getpid(), more[0], SIGUSR1) == 0);
+    stop_thread(more[0]);
     std::thread later([&] {
-        std::this_thread::sleep_for(1500ms);
+        std::this_thread::sleep_for(900ms);  // the guard is faster than the link
         CHECK(!r.chip.key_down());
         stand_still = false;
     });
@@ -791,6 +937,7 @@ int main(int argc, char** argv) {
         linux_sound_and_tuner();
         nobody_holds();
         letting_go_on_a_bad_line();
+        letting_go_is_said_twice();
         a_press_that_fails();
         morse_timing();
         morse_stops_at_once();
@@ -803,10 +950,14 @@ int main(int argc, char** argv) {
         a_press_waits_for_the_table();
     } else if (part == "spoiled") {
         a_wrong_reading();
+        a_block_we_dont_know();
         the_chip_doesnt_keep_it();
         a_write_that_spoils();
+        a_restart_after_a_write_that_spoils();
         the_start_copy_is_read_twice();
         it_forgot_everything();
+        it_forgot_and_said_nothing();
+        it_forgets_while_we_wait();
     } else {
         the_start();
         after_a_crash();
@@ -818,6 +969,7 @@ int main(int argc, char** argv) {
         it_never_answers();
         it_is_deaf();
         the_updater_has_it();
+        cutting_the_power();
         stop_means_stop();
     }
     return checks_failed();

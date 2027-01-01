@@ -1,3 +1,9 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Parts of this are from OpenX6X00 (https://github.com/Guru-RF/OpenX6X00), under the LGPL 2.1 or later.
+// Section 3 of that licence allows the GPL instead, and here it's version 3. Changed for OX62 in December
+// 2026.
+//   src/radio_types.h: Copyright (c) 2026 RF.Guru
+
 #include "mic_keys.hpp"
 
 #include <map>

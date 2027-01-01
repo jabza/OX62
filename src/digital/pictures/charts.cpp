@@ -55,13 +55,16 @@ void Charts::finished(const json& before, Chart chart) {
                   {"lines", chart.picture.h},
                   {"complete", complete},
                   {"mark", chart.picture.h ? mark_of(chart.grain) : 0}});
-    if (now_.value("file", "") == file) now_ = about;
+    const auto tell = [this, about, file] {
+        if (now_.value("file", "") == file) now_ = about;
+        changed_(about);
+    };
     if (!chart.picture.h) {
         store_.drop(file);
-        return changed_(about);
+        return tell();
     }
     // It's told once the file is what it says.
     store_.put(file, std::move(chart.picture), {"Weather chart", complete, false}, true,
-               [this, about](const std::string&) { changed_(about); });
+               [tell](const std::string&) { tell(); });
 }
 }  // namespace ox::digital

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 //
 // Weather charts line by line, see decoder.h. From OpenX6X00's src/wefax/decoder.c. Changed here: 12000 samples a second, only
-// its Auto mode, and it says nothing.
+// its Auto mode, it says nothing, and what is written on a chart doesn't end it.
 //
 // The Auto logic follows the approach of 1KO125's x6100_gui 1.0.2 (Hany El
 // Imam): the APT tones are measured on the demodulated grey signal, a start
@@ -29,13 +29,14 @@
 
 /*
  * APT tones (black/white square wave on the grey signal: 300 Hz start, 450
- * Hz stop), measured on half second windows in two ways:
- *  - rising edges through fixed levels (start) or levels taken from the
- *    window itself, 5th..95th percentile (stop: still works with the radio
- *    mistuned by 100 Hz and more; a window with less swing is no tone);
+ * Hz stop), measured on half second windows:
  *  - the share of the grey power in the three 2 Hz bins around the tone:
- *    survives far more noise than the edges. Real picture rows stay below
- *    0.03 at 300 Hz and 0.017 at 450 Hz, the tones give 0.3..0.6.
+ *    survives far more noise than counting edges;
+ *  - for the start also the rising edges through fixed levels.
+ * A start taken by mistake does no harm: it needs the black band after it. A
+ * stop ends the chart, and small bold print on a real one gave a share of
+ * 0.10 at 450 Hz, row after row. A stop tone, which lasts 5 s, gives 0.95,
+ * and at -2 dB never less than 0.22.
  */
 #define TONE_WINDOW     (WEFAX_SAMPLE_RATE / 2)
 #define TONE_WHITE      215
@@ -45,9 +46,8 @@
 #define START_SHARE     0.12f
 #define START_WINDOWS   2
 #define STOP_HZ         450.0f
-#define STOP_TOL_HZ     30.0f
-#define STOP_SHARE      0.10f
-#define STOP_MIN_SWING  150
+#define STOP_SHARE      0.20f
+#define STOP_WINDOWS    2
 
 /*
  * A start is real when 4 rows in a row are black (85% of the pixels below
@@ -113,7 +113,7 @@ struct wefax_decoder {                      /* opaque in decoder.h */
 
     /* Auto */
     bool        started, confirmed, stopped;
-    unsigned    start_hits, black_rows;
+    unsigned    start_hits, stop_hits, black_rows;
     uint32_t    start_age, generation, holdoff;
     bool        next_seen;                  /* start tone over a confirmed fax, waiting for its black band */
     unsigned    next_hits, next_black_rows;
@@ -219,6 +219,7 @@ void wefax_decoder_auto_join(wefax_decoder_t *d)
     d->confirmed  = true;
     d->stopped    = false;
     d->start_hits = 0;
+    d->stop_hits  = 0;
     d->black_rows = 0;
     d->next_seen  = false;
     d->ph_on      = false;
@@ -227,49 +228,6 @@ void wefax_decoder_auto_join(wefax_decoder_t *d)
 }
 
 /* ---- tone measurements on a window of grey samples ---- */
-
-/* Rising edges per second, levels from the window's own 5th/95th percentile; 0 without enough swing */
-static float tone_rate_own_levels(const uint8_t *buf, unsigned n)
-{
-    unsigned count[256] = {0};
-    unsigned lo_at = (n * 5U + 99U) / 100U, hi_at = (n * 95U + 99U) / 100U, acc = 0;
-    int      lo = -1, hi = 255;
-
-    for (unsigned i = 0; i < n; i++)
-        count[buf[i]]++;
-    for (int v = 0; v < 256; v++) {
-        acc += count[v];
-        if (lo < 0 && acc >= lo_at)
-            lo = v;
-        if (acc >= hi_at) {
-            hi = v;
-            break;
-        }
-    }
-
-    int swing = hi - lo;
-
-    if (lo < 0 || swing < STOP_MIN_SWING)
-        return 0.0f;
-
-    float    mid   = 0.5f * (float)(lo + hi);
-    float    up    = mid + 0.25f * (float)swing;
-    float    down  = mid - 0.25f * (float)swing;
-    bool     high  = (float)buf[0] > mid;
-    unsigned rises = 0;
-
-    for (unsigned i = 0; i < n; i++) {
-        float v = (float)buf[i];
-
-        if (v > up && !high) {
-            high = true;
-            rises++;
-        } else if (v < down && high) {
-            high = false;
-        }
-    }
-    return (float)WEFAX_SAMPLE_RATE * (float)rises / (float)n;
-}
 
 /* Share (0..1) of the window's grey power in the 3 DFT bins nearest to hz (Goertzel) */
 static float tone_share(const uint8_t *buf, unsigned n, float hz)
@@ -530,9 +488,8 @@ static void tone_window(wefax_decoder_t *d)
         return;
     }
 
-    float stop_rate = tone_rate_own_levels(d->tone_buf, d->tone_n);
-
-    if (fabsf(stop_rate - STOP_HZ) <= STOP_TOL_HZ || tone_share(d->tone_buf, d->tone_n, STOP_HZ) >= STOP_SHARE) {
+    d->stop_hits = tone_share(d->tone_buf, d->tone_n, STOP_HZ) >= STOP_SHARE ? d->stop_hits + 1 : 0;
+    if (d->stop_hits >= STOP_WINDOWS) {
         d->stopped = true;
         return;
     }

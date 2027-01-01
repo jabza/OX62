@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <iostream>
 #include <string>
 #include <thread>
@@ -36,23 +37,31 @@ std::string label() {
 }
 
 void decode() {
+    // The real one leaves looks out in this way of working when it's slow. This one leaves out all of them.
+    if (settings.value("live_audio", true)) return period.clear();
     const int level = period.empty() ? 0 : period.front();
     const bool wspr = settings["mode"] == "WSPR";
-    const auto steps = static_cast<int>(period.size() / 3456);
-    say({{"t", "busy"}, {"busy", true}, {"mode", settings["mode"]}, {"period_end", label()}, {"nzhsym", steps}});
+    const int steps = static_cast<int>((period.size() + 1) / (wspr ? 7557 : 3456));
+    say({{"t", "busy"},
+         {"busy", true},
+         {"mode", settings["mode"]},
+         {"period_end", label()},
+         {"nzhsym", steps}});
     if (level == crashes) std::abort();
     if (level == hangs) hang();
     if (level == talks_nonsense) {
-        std::cout << "\n{\n[1,2]\nnull\n{\"t\":5}\n{\"t\":\"decode\",\"time\":7}\n{\"t\":\"busy\",\"busy\":\"x\"}\n"
-                  << std::string(300'000, 'x') << "\n{\"t\":\"decode_finished\",\"period_end\":\"999999\"}\n";
+        std::cout
+            << "\n{\n[1,2]\nnull\n{\"t\":5}\n{\"t\":\"decode\",\"time\":7}\n{\"t\":\"busy\",\"busy\":\"x\"}\n"
+            << std::string(300'000, 'x') << "\n{\"t\":\"decode_finished\",\"period_end\":\"999999\"}\n";
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(slow_ms));
     std::string text = "L" + std::to_string(level) + " D" + settings["depth"].dump() + " N" +
                        std::to_string(period.size()) + " " + settings["mycall"].get<std::string>();
+    if (const std::string other = settings.value("his_call", ""); !other.empty()) text += " " + other;
     if (wspr) text = "Q0ABC IO91 23";
     if (level == is_not_sure) text = text + std::string(36 - text.size(), ' ') + "?";
-    json line{{"t", "decode"}, {"mode", settings["mode"]}, {"time", label()}, {"snr", -12},
-              {"dt", 0.4},     {"freq", 1000},             {"message", text}};
+    json line{{"t", "decode"}, {"mode", settings["mode"]}, {"time", label()}, {"snr", -12}, {"dt", 0.4},
+              {"freq", 1000},  {"message", text}};
     if (wspr) line.update({{"audio_freq", 1512.3}, {"drift", 2}});
     say(line);
     if (settings["mode"] == "FT4") {
@@ -98,7 +107,9 @@ int main() {
     say({{"t", "ready"}});
     char head[5];
     while (std::cin.read(head, 5)) {
-        std::vector<char> body(*reinterpret_cast<uint32_t*>(head + 1));
+        uint32_t size = 0;
+        std::memcpy(&size, head + 1, sizeof size);
+        std::vector<char> body(size);
         if (!std::cin.read(body.data(), static_cast<std::streamsize>(body.size()))) return 3;
         if (head[0] == 1) sound(body);
         if (head[0] == 2) control(json::parse(body.begin(), body.end()));

@@ -85,12 +85,6 @@ void take_texts(Saved& s, const Texts& texts) {
     if (const auto y = about.find("yours"); y != about.end() && y->is_boolean()) s.about.yours = *y;
 }
 
-std::string read_whole(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
-    if (!in) throw std::runtime_error("Can't read " + path);
-    return {std::istreambuf_iterator<char>(in), {}};
-}
-
 std::map<std::string, Saved> read_folder(const std::string& folder) {
     std::map<std::string, Saved> out;
     std::error_code none;
@@ -134,6 +128,12 @@ std::string read_plain_file(const std::string& path, size_t most) {
     return out;
 }
 }  // namespace
+
+std::string read_whole(const std::string& path) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) throw std::runtime_error("Can't read " + path);
+    return {std::istreambuf_iterator<char>(in), {}};
+}
 
 void write_whole(const std::string& path, const std::string& bytes) {
     const std::string half = path + ".new";

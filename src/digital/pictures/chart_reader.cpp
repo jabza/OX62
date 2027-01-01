@@ -2,8 +2,8 @@
 
 #include <utility>
 
+#include "digital/plain.hpp"
 #include "digital/worker.hpp"
-#include "plain.hpp"
 
 namespace ox::digital {
 namespace {

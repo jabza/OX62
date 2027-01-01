@@ -161,7 +161,7 @@ void Pages::confirmed(Page& p, const Remark& said, const Place& at) {
     if (!p.saved && p.left && !p.received.empty() && p.mode != at.mode) return;
     const bool same_message = p.confirmed_by == said.message;
     p.confirmed_by = said.message;
-    if (p.saved && p.afresh && !same_message && !said.goodbye) {
+    if (p.saved && p.afresh && !said.goodbye) {
         p.saved = p.over = p.left = false;
         p.entry = 0;
         p.began = p.began_afresh ? p.began_afresh : at.time;

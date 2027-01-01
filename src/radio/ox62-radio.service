@@ -18,8 +18,9 @@ WatchdogSec=10
 TimeoutStopSec=3
 # Who goes first when memory runs out: docs/services.md.
 OOMScoreAdjust=-900
-# The thread that keys Morse goes before all other work.
-LimitRTPRIO=60
+# The thread that keys Morse goes before all other work, and only the small program that lifts the key when Radio hangs
+# goes before that.
+LimitRTPRIO=61
 CPUWeight=1000
 
 NoNewPrivileges=yes

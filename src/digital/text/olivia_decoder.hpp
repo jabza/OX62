@@ -26,7 +26,7 @@ private:
     void hear(std::span<const float> powers);
     void find(size_t phase);
     void read(int64_t end);
-    void read_one(int64_t end);
+    bool read_one(int64_t end);
     const float* powers(int64_t step) const;
 
     Found found_;

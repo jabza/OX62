@@ -1,4 +1,5 @@
-// The order in which the kinds of frames are tried is JS8Call's, taken from OpenX6X00's src/js8/frame_text.cpp.
+// The order in which the kinds of frames are tried is JS8Call's, taken from OpenX6X00's
+// src/js8/frame_text.cpp.
 #include "js8_text.hpp"
 
 #include <algorithm>

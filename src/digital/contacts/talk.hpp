@@ -66,6 +66,7 @@ private:
     void heard(const std::vector<Spoken>& spoken, double time);
     void heard(const Js8Message& m);
     Place place(double time) const;
+    std::string where() const;
 
     // What comes of it
     void after();

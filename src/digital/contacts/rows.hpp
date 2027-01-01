@@ -6,7 +6,6 @@
 #include <map>
 #include <optional>
 #include <string>
-#include <vector>
 
 #include "common/bus.hpp"
 #include "digital/reader.hpp"
@@ -49,9 +48,6 @@ public:
     int64_t last() const { return next_ - 1; }
     Choice choice(const Entry& pressed, const std::string& me) const;  // of one that has a callsign
     std::string grid_of(const std::string& call) const;                // the last one they sent, or empty
-    std::vector<std::string> calls() const;
-    // Whether anybody was heard here since then.
-    bool anybody_at(float hz, float width_hz, double since) const;
     json look(const Order::Knows& knows, const std::string& me, const std::string& my_grid) const;
 
 private:

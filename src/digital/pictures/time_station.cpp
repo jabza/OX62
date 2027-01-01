@@ -4,8 +4,8 @@
 #include <chrono>
 #include <utility>
 
+#include "digital/plain.hpp"
 #include "digital/worker.hpp"
-#include "plain.hpp"
 
 namespace ox::digital {
 namespace {
@@ -115,6 +115,7 @@ void TimeStation::heard(int64_t dial, const TimeHeard& what) {
     if (!running_ || dial != places_[at_].carrier_hz - below_carrier(places_[at_].group)) return;
     came_ = seconds();
     const bool first = heard_.name.empty() && !what.name.empty();
+    if (what.s < heard_.s) listened_ += heard_.s;  // the clock was set, so its reader began again
     heard_ = what;
     if (choosing_) {
         places_[at_].clear_db = what.clear_db.value_or(-100);

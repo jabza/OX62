@@ -195,7 +195,8 @@ void the_real_one(const std::string& path) {
     append(s, sent_hfdl(from_aircraft(6, 7, {place_from("XY456", 51.2, -34.6)})));
     append(s, noise(1.5, 0.02f, 3));
     for (const auto& [what, bad] : nasty(2)) append(s, bad);
-    append(s, noise(1, 0.02f, 4));
+    // Clicks in absolute silence make it deaf for some seconds. Clicks in noise, as a radio has them, don't.
+    append(s, noise(20, 0.02f, 4));
     append(s, sent_hfdl(from_aircraft(9, 7, {acars_from("XZ-DEF", "XZ0789", "STILL HERE")})));
     append(s, noise(2, 0.02f, 5));
     in_pieces(s, 0, [&](double time, auto piece) { reader.hear({time, false, piece}); });

@@ -9,7 +9,7 @@ set_source_files_properties(${sstv} TARGET_DIRECTORY ox62-digital-parts PROPERTI
 set_source_files_properties(clean.cpp TARGET_DIRECTORY ox62-digital-parts PROPERTIES COMPILE_OPTIONS "-O3")
 
 target_sources(ox62-digital-parts PRIVATE
-  part.cpp raster.cpp store.cpp draw.cpp letters/letters.cpp clean.cpp
+  part.cpp pictures.cpp raster.cpp store.cpp draw.cpp letters/letters.cpp clean.cpp
   ${sstv} sstv_sound.cpp sstv_finder.cpp sstv_reader.cpp sstv_sender.cpp
   fourier.cpp wefax/decoder.c chart_finder.cpp chart_finish.cpp chart_reader.cpp charts.cpp
   navtex_letters.cpp navtex_receiver.cpp warnings.cpp navtex_reader.cpp
@@ -24,7 +24,12 @@ install(FILES sstv/LICENSE-SSTVNext-GPL-3.txt wefax/LICENSE-wefax_decoder-MIT.tx
 ox62_test(digital_raster_test tests/raster_test.cpp LIBRARIES ox62-digital-parts)
 ox62_test(digital_store_test tests/store_test.cpp LIBRARIES ox62-digital-parts)
 ox62_test(digital_sstv_test tests/sstv_test.cpp LIBRARIES ox62-digital-parts)
+ox62_test(digital_sstv_trouble_test tests/sstv_trouble_test.cpp LIBRARIES ox62-digital-parts)
 ox62_test(digital_chart_test tests/chart_test.cpp LIBRARIES ox62-digital-parts)
+ox62_test(digital_chart_clock_test tests/chart_clock_test.cpp LIBRARIES ox62-digital-parts)
 ox62_test(digital_navtex_test tests/navtex_test.cpp LIBRARIES ox62-digital-parts)
 ox62_test(digital_time_ear_test tests/time_ear_test.cpp LIBRARIES ox62-digital-parts)
 ox62_test(digital_hfdl_test tests/hfdl_test.cpp LIBRARIES ox62-digital-parts)
+ox62_test(digital_picture_sender_test tests/sender_test.cpp LIBRARIES ox62-digital-parts)
+ox62_pipewire_test(digital_time_station_test tests/time_station_test.cpp LIBRARIES ox62-digital-parts)
+ox62_pipewire_test(digital_pictures_test tests/pictures_test.cpp LIBRARIES ox62-digital-parts)

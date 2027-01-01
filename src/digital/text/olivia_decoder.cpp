@@ -10,7 +10,7 @@ namespace ox::digital::text {
 namespace {
 // Found by trying, on made-up signals in noise and fading.
 // How well a block fits: about 3 in noise.
-constexpr float begins_at = 3.85f, begins_in_doubt = 3.2f, goes_on_at = 3;
+constexpr float begins_at = 3.85f, begins_in_doubt = 3.2f, goes_on_at = 3, afterwards = 5;
 constexpr float all_sure = .98f;  // its letters, on average
 constexpr float letter_sure = .5f;
 }  // namespace
@@ -77,12 +77,19 @@ void OliviaDecoder::read(int64_t end) {
     if (best_ < (certain_ ? begins_at : begins_in_doubt) || std::llabs(end - read_) < block / 8) return;
     const bool begins = read_ < 0 || end - read_ > 7 * block;
     const int64_t blocks = begins ? 5 : std::max<int64_t>(1, (end - read_ + block / 8) / block);
+    bool there = false;
     for (int64_t e = end - (blocks - 1) * block; e <= end; e += block)
-        if (e >= block - OliviaTones::steps) read_one(e);
+        there = e >= block - OliviaTones::steps && read_one(e);
     read_ = end;
+    if (there) return;
+    // It has ended, or somebody talks over it. The next one may be a lot weaker, so how well this one fitted
+    // doesn't count for much any more.
+    for (float& fits : fits_) fits = std::min(fits, afterwards);
+    best_ = std::min(best_, afterwards);
 }
 
-void OliviaDecoder::read_one(int64_t end) {
+// False when there was nothing that is certain.
+bool OliviaDecoder::read_one(int64_t end) {
     const auto at = [&](int64_t i) {
         return powers(std::min(end - OliviaTones::steps * (olivia::block - 1 - i), now_ - 1)) + best_place_;
     };
@@ -90,7 +97,7 @@ void OliviaDecoder::read_one(int64_t end) {
     for (size_t i = 0; i < olivia::block; ++i)
         fit_.bits(at(static_cast<int64_t>(i)), &usual_[best_place_], bits[i].data());
     const float fit = fit_([&](size_t i) { return bits[i].data(); });
-    if (fit < goes_on_at) return;
+    if (fit < goes_on_at) return false;
 
     OliviaBlock b;
     b.tones = count_;
@@ -107,9 +114,10 @@ void OliviaDecoder::read_one(int64_t end) {
     const auto count = fit_.letters();
     float sure = 0;
     for (size_t i = 0; i < count; ++i) sure += letters[i].sure / static_cast<float>(count);
-    if (certain_ && sure < all_sure) return;
+    if (certain_ && sure < all_sure) return false;
     const float heard = std::min(1.f, (fit - goes_on_at) / 10);
     for (size_t i = 0; i < count; ++i)
         if (letters[i].sure >= letter_sure) found_({letters[i].text, heard, letters[i].sure});
+    return true;
 }
 }  // namespace ox::digital::text
