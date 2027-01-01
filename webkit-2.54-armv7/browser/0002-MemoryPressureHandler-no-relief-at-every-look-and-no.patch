@@ -1,6 +1,8 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Robin <robin@localhost>
-Subject: [PATCH 2/4] MemoryPressureHandler: no relief at every look, and no end
- because of one short peak
+Date: Fri, 1 Jan 2027 05:50:07 +0000
+Subject: MemoryPressureHandler: no relief at every look, and no end because of
+ one short peak
 
 The memory of the page's process is looked at every second here, because the browser has 512 MB and a page must end
 before the whole browser does. At every look above a mark WebKit throws away all compiled code, every document's style
@@ -16,12 +18,12 @@ From: patches 0027 ("Wren", sostk/webos-wpe-browser) and 0028 ("Robin") of mihai
 Changed here: both in one; members instead of globals of the file; fixed numbers instead of two environment variables;
 29 seconds instead of 30, so that with WebKit's usual look every 30 seconds nothing changes.
 ---
- Source/WTF/wtf/MemoryPressureHandler.cpp | 31 +++++++++++++++++++++++++++++++
- Source/WTF/wtf/MemoryPressureHandler.h   |  5 +++++
+ Source/WTF/wtf/MemoryPressureHandler.cpp | 31 ++++++++++++++++++++++++
+ Source/WTF/wtf/MemoryPressureHandler.h   |  5 ++++
  2 files changed, 36 insertions(+)
 
 diff --git a/Source/WTF/wtf/MemoryPressureHandler.cpp b/Source/WTF/wtf/MemoryPressureHandler.cpp
-index 7125641..fd3fcf7 100644
+index 71256410f9..fd3fcf762a 100644
 --- a/Source/WTF/wtf/MemoryPressureHandler.cpp
 +++ b/Source/WTF/wtf/MemoryPressureHandler.cpp
 @@ -53,6 +53,15 @@ static const double s_strictThresholdFraction = 0.5;
@@ -85,7 +87,7 @@ index 7125641..fd3fcf7 100644
      case MemoryUsagePolicy::Unrestricted:
          break;
 diff --git a/Source/WTF/wtf/MemoryPressureHandler.h b/Source/WTF/wtf/MemoryPressureHandler.h
-index 624c40e..d09874d 100644
+index 624c40eca0..d09874d4db 100644
 --- a/Source/WTF/wtf/MemoryPressureHandler.h
 +++ b/Source/WTF/wtf/MemoryPressureHandler.h
 @@ -32,6 +32,7 @@

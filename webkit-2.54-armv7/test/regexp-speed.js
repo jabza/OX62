@@ -24,5 +24,5 @@ const T = [
  ["u flag", () => wide.match(/\p{L}+/gu).length, 5],
  ["once each (compile)", () => { let n = 0; for (let i = 0; i < 200; i++) n += new RegExp("ab" + i + "[c-f]+\\d*").test("xxab" + i + "cde12") ? 1 : 0; return n; }, 1],
 ];
-const only = arguments[0], f = +(arguments[1] || 1);
+const given = typeof arguments == "undefined" ? [] : arguments, only = given[0], f = +(given[1] || 1);
 for (const [n, g, k] of T) { if (only && only != "all" && n != only) continue; g(); let best = 1e9, r; for (let i = 0; i < 5; i++) { const t = preciseTime(); for (let j = 0; j < k * f; j++) r = g(); best = Math.min(best, preciseTime() - t); } print(n.padEnd(22), String(r).padStart(7), (best * 1000 / k / f).toFixed(2), "ms"); }

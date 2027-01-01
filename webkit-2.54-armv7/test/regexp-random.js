@@ -1,6 +1,8 @@
 // regexp-random.js SEED CASES [1]: random patterns and strings with a fixed seed; one line for each case (1: in full).
-// Run it with the RegExp compiler on and off and compare the two outputs.
-let seed = (arguments[0] | 0) || 1; const cases = arguments[1] | 0, verbose = arguments[2] | 0;
+// Run it with the RegExp compiler on and off and compare the two outputs; where they differ, node --js-regexp-modifiers
+// (another engine) tells who is right, though its modifiers, as in (?i:a), are new and have mistakes of their own.
+const given = globalThis.process ? process.argv.slice(2) : arguments, print = globalThis.print || console.log;
+let seed = (given[0] | 0) || 1; const cases = given[1] | 0, verbose = given[2] | 0;
 function rnd(n) { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) % n; }
 const pick = a => a[rnd(a.length)];
 const N = ["a", "b", "c", "A", "B", "0", "1", " ", "_", "-", "\n", "x", "s", "k"], L1 = ["\xe9", "\xc9", "\xdf", "\xff", "\xb5", "\xa0"], W = ["\u0142", "\u03a9", "\u03c9", "\u212a", "\u017f", "\u2028", "\u03bc"], S = ["\u{1f600}", "\u{10400}", "\u{10428}", "\ud83d", "\ude00"];
@@ -76,7 +78,7 @@ for (let c = 0; c < cases; c++) {
         }
         re.lastIndex = 0; one += "T" + re.test(t) + re.lastIndex; re.lastIndex = 0;
         one += "S" + t.search(re) + "R" + h(t.replace(re, "<$&$1>")) + "P" + h(t.split(re, 9).join("\0"));
-        if (rnd(4) == 0) one += "Q" + h(t.replace(re, (...a) => "[" + a.slice(0, 1 + groups).map(x => x === undefined ? "U" : x.length).join() + "]"));
+        re.lastIndex = 0; if (rnd(4) == 0) one += "Q" + h(t.replace(re, (...a) => "[" + a.slice(0, 1 + groups).map(x => x === undefined ? "U" : x.length).join() + "]"));
         out += verbose ? one + "\n   " + JSON.stringify(t).slice(0, 300) + "\n  " : h(one) + " ";
     }
     print(c + " " + (verbose ? JSON.stringify(p) + " " + flags + "\n  " : h(p + flags) + " ") + out);

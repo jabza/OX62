@@ -1,7 +1,7 @@
-From 07935a0e0eb23596790613bff2ca15f1f08374b1 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Robin <robin@localhost>
 Date: Thu, 31 Dec 2026 23:35:11 +0000
-Subject: [PATCH] [ARMv7] Compile CSS selectors on 32-bit ARM too
+Subject: Compile CSS selectors on 32-bit ARM too
 
 The selector compiler was only made for x86_64 and ARM64, so on ARMv7 every
 selector went through the C++ checker. This gives it the ARMv7 registers
@@ -25,7 +25,7 @@ Changed here: two comments only.
  4 files changed, 81 insertions(+), 5 deletions(-)
 
 diff --git a/Source/WTF/wtf/PlatformEnable.h b/Source/WTF/wtf/PlatformEnable.h
-index 0be64163bcb4..022b170ede5b 100644
+index 0be64163bc..022b170ede 100644
 --- a/Source/WTF/wtf/PlatformEnable.h
 +++ b/Source/WTF/wtf/PlatformEnable.h
 @@ -974,7 +974,7 @@
@@ -38,7 +38,7 @@ index 0be64163bcb4..022b170ede5b 100644
  #endif
  
 diff --git a/Source/WebCore/cssjit/RegisterAllocator.h b/Source/WebCore/cssjit/RegisterAllocator.h
-index 6d65d3e84a6c..503d143b1d45 100644
+index 6d65d3e84a..503d143b1d 100644
 --- a/Source/WebCore/cssjit/RegisterAllocator.h
 +++ b/Source/WebCore/cssjit/RegisterAllocator.h
 @@ -72,6 +72,24 @@ static constexpr std::array<JSC::MacroAssembler::RegisterID, 4> calleeSavedRegis
@@ -86,7 +86,7 @@ index 6d65d3e84a6c..503d143b1d45 100644
  #error RegisterAllocator does not define the valid caller saved register range for the current architecture.
  #endif
 diff --git a/Source/WebCore/cssjit/SelectorCompiler.cpp b/Source/WebCore/cssjit/SelectorCompiler.cpp
-index 2efc07501839..bbc6cfb501c8 100644
+index 2efc075018..bbc6cfb501 100644
 --- a/Source/WebCore/cssjit/SelectorCompiler.cpp
 +++ b/Source/WebCore/cssjit/SelectorCompiler.cpp
 @@ -623,6 +623,9 @@ private:
@@ -187,7 +187,7 @@ index 2efc07501839..bbc6cfb501c8 100644
      // idiv takes RAX + an arbitrary register, and return RAX + RDX. Most of this code is about doing
      // an efficient allocation of those registers. If a register is already in use and is not the inputDividend,
 diff --git a/Source/WebCore/cssjit/StackAllocator.h b/Source/WebCore/cssjit/StackAllocator.h
-index f61558da298a..16c102824f36 100644
+index f61558da29..16c102824f 100644
 --- a/Source/WebCore/cssjit/StackAllocator.h
 +++ b/Source/WebCore/cssjit/StackAllocator.h
 @@ -183,7 +183,13 @@ public:

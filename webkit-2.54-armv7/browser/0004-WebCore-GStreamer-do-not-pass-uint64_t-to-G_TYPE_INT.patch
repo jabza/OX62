@@ -1,6 +1,8 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Wren <wren@localhost>
-Subject: [PATCH 4/4] WebCore GStreamer: do not pass uint64_t to G_TYPE_INT
- varargs (32-bit crash in WebCodecs)
+Date: Fri, 1 Jan 2027 05:50:09 +0000
+Subject: WebCore GStreamer: do not pass uint64_t to G_TYPE_INT varargs (32-bit
+ crash in WebCodecs)
 
 VideoDecoder::Config and AudioDecoder::Config hold width/height/sampleRate/numberOfChannels as uint64_t. The decoders
 pass them straight to gst_caps_set_simple()/gst_caps_new_simple() after a G_TYPE_INT tag. On a 32-bit target a
@@ -13,12 +15,12 @@ From: patch 0024 of mihai2mn/robin-webos (buildroot-external/patches/wpewebkit/2
 files (BSD-2-Clause or LGPL-2.0-or-later, see each file).
 Changed here: only moved to the lines of WebKit 5bc83b47b348071004f7a448ad3b07b684ffebe4 (2.54.6 and a few fixes).
 ---
- .../WebCore/platform/audio/gstreamer/AudioDecoderGStreamer.cpp | 10 +++++-----
- .../platform/graphics/gstreamer/VideoDecoderGStreamer.cpp      |  2 +-
+ .../platform/audio/gstreamer/AudioDecoderGStreamer.cpp | 10 +++++-----
+ .../graphics/gstreamer/VideoDecoderGStreamer.cpp       |  2 +-
  2 files changed, 6 insertions(+), 6 deletions(-)
 
 diff --git a/Source/WebCore/platform/audio/gstreamer/AudioDecoderGStreamer.cpp b/Source/WebCore/platform/audio/gstreamer/AudioDecoderGStreamer.cpp
-index c4d7855..04cd870 100644
+index c4d7855fab..04cd870316 100644
 --- a/Source/WebCore/platform/audio/gstreamer/AudioDecoderGStreamer.cpp
 +++ b/Source/WebCore/platform/audio/gstreamer/AudioDecoderGStreamer.cpp
 @@ -161,14 +161,14 @@ GStreamerInternalAudioDecoder::GStreamerInternalAudioDecoder(const String& codec
@@ -60,7 +62,7 @@ index c4d7855..04cd870 100644
      } else {
          DEC_WARNING("Unsupported codec");
 diff --git a/Source/WebCore/platform/graphics/gstreamer/VideoDecoderGStreamer.cpp b/Source/WebCore/platform/graphics/gstreamer/VideoDecoderGStreamer.cpp
-index e51a557..ac13a4f 100644
+index e51a557867..ac13a4fce7 100644
 --- a/Source/WebCore/platform/graphics/gstreamer/VideoDecoderGStreamer.cpp
 +++ b/Source/WebCore/platform/graphics/gstreamer/VideoDecoderGStreamer.cpp
 @@ -232,7 +232,7 @@ GStreamerInternalVideoDecoder::GStreamerInternalVideoDecoder(const String& codec

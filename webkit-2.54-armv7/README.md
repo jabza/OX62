@@ -1,12 +1,12 @@
 # WebKit 2.54 with fast JavaScript and WebAssembly on 32-bit ARM
 
-WPE WebKit and WebKitGTK 2.54 switched the JavaScript compilers off on ARMv7 and removed WebAssembly there, so a 32-bit ARM chip only gets an interpreter. 2.52 still had both. These patches put them back on top of 2.54.
+WPE WebKit and WebKitGTK 2.54 switched the JavaScript compilers off on ARMv7 and removed WebAssembly there, so a 32-bit ARM chip only gets an interpreter. 2.52 still had both. These patches put them back on top of 2.54, and add the compiler for regular expressions, which 32-bit didn't have in 2.52 either.
 
-**Paused on 31 December 2026, to be continued.** Everything here ran in QEMU on an emulated Cortex-A7, with the `jsc` shell only. Nothing has run on real hardware, and the complete WPE WebKit hasn't been built from this source yet.
+**State of 1 January 2027, work goes on.** The engine ran in QEMU on an emulated Cortex-A7, with the `jsc` shell. The complete WPE WebKit has been built for 32-bit ARM with 0001 to 0035 and the patches in [browser](browser), and starts under the same emulator. It is being built again with the rest. **Nothing has run on real hardware.**
 
 ## The patches
 
-34 patches on `webkitglib/2.54` at `5bc83b47b348071004f7a448ad3b07b684ffebe4` (2.54.6 and a few fixes). 12 of them are fixes by WebKit's own 32-bit developers, cherry-picked from `webkitglib/2.52` with their authors and links kept.
+43 patches on `webkitglib/2.54` at `5bc83b47b348071004f7a448ad3b07b684ffebe4` (2.54.6 and a few fixes). 12 of them are fixes by WebKit's own 32-bit developers, cherry-picked from `webkitglib/2.52` with their authors and links kept.
 
 | Patches | What they do |
 |---|---|
@@ -19,12 +19,18 @@ WPE WebKit and WebKitGTK 2.54 switched the JavaScript compilers off on ARMv7 and
 | 0025 | `-DOX62_NEVER_C_LOOP=ON` stops the build if the C loop is on or a compiler is off |
 | 0026 | The rest that is needed to compile the DFG and the thunks |
 | 0027 to 0030 | Mistakes the WebAssembly tests found: 32-bit addresses, and both halves of 64-bit values in `select`, `rotl`/`rotr` and the slow paths |
-| 0031 | Loads aligned pairs with one instruction again: 59 instead of 70 instructions a turn in a small loop with one load and one store |
+| 0031 | Loads aligned pairs with one instruction again |
 | **0032** | `for (… of map)` and `for (… of set)` killed the process as soon as the DFG compiled them. From robin-webos |
 | **0033** | An empty value profile looked like the number 0.0 on 32-bit. `Map.prototype.forEach` could hand out the first entry twice. From robin-webos |
 | 0034 | `array.length = n` uses the inline cache on 32-bit too. After robin-webos |
+| **0035** | The regular expressions' interpreter, on every kind of computer: `/\u212a/i` found a `k` and `/\u017f/i` an `S`. They mustn't |
+| 0036 | The list of all time zones is made when it's first needed, not at every start. Saves 52 million instructions per process |
+| **0037** | The compiler for regular expressions is on, on 32-bit too |
+| 0038 | `array["length"] = n`: a mistake in 0034 that ended the process |
+| 0039 | The DFG took a whole number for no number, and compiled again and again |
+| **0040 to 0043** | **WebAssembly's 64-bit integers: wrong results from `mul`, `div`, `rem`, `and`, `or`, `xor`, shifts and rotates, or the process ended, as soon as a few other values were in registers. 2.52 has the same mistakes** |
 
-[not-built-yet](not-built-yet) holds five more patches for the browser around the engine. They apply on top of these 34, but **nobody has compiled them on 2.54.6 yet**:
+[browser](browser) holds 11 more patches for the browser around the engine. They go on top of these 43:
 
 | Patch | What it does |
 |---|---|
@@ -32,74 +38,89 @@ WPE WebKit and WebKitGTK 2.54 switched the JavaScript compilers off on ARMv7 and
 | 0002 | Memory relief not at every look, and a page isn't ended because of one short peak |
 | 0003 | No download buffer for video when the media disk cache is off |
 | 0004 | WebCodecs' decoders hand GStreamer an `int` where it expects one: a crash on 32-bit |
-| 0005 | Compiles CSS selectors on 32-bit ARM too |
+| 0005, 0010 | Compile CSS selectors on 32-bit ARM too |
+| 0006 | WPE starts OpenGL only when the settings want it |
+| 0007 | The accessibility bus can be left out (`USE_ATSPI=OFF`) |
+| 0008 | A program can keep all pages in one process, to save memory. A page that broke out could then read what the last site left |
+| 0009, 0011 | Recording a microphone: MP4 files were empty, and WebM files claimed to be as long as the computer had been on |
 
     git clone --branch webkitglib/2.54 https://github.com/WebKit/WebKit.git webkit
     cd webkit && git checkout 5bc83b47b348071004f7a448ad3b07b684ffebe4
     git am ../patches/*.patch
-    # git apply ../not-built-yet/*.patch
+    git apply ../browser/*.patch     # only for the complete browser
 
 `git am` mentions a few lines with spaces at the end. They are in WebKit's own old file, which patch 0019 takes out again.
 
-## Results so far
+## Tests
 
-All with `clang-18 -O2`, `-mcpu=cortex-a7`, Thumb-2, hard float.
+All with `clang-18 -O2`, `-mcpu=cortex-a7`, Thumb-2, hard float, and the patches the table names.
 
 | Test | Patches | Result |
 |---|---|---|
-| `JSTests/stress`, every 20th file, default and eager options | 0001 to 0031 | 261 files, all pass |
-| `JSTests/wasm` (11 folders), every 5th file, default and eager | 0001 to 0029 | 130 of 142 files pass |
-| The same with every 5th file from the third on | 0001 to 0030 | 148 of 152 files pass |
-| The 7 of these files that crashed | 0001 to 0031, 5 of them 0001 to 0030 | All pass |
-| `test/wasmops.js`: every numeric WebAssembly instruction with many values, each operand form | 0001 to 0031 | No wrong results. The same script found 4,532 in Debian's ready-made 2.52.6 for armhf |
-| `test/no-c-loop.sh` | 0001 to 0026 | Passes: compiled by Baseline, DFG and BBQ |
-| The plain loop of that test, instructions counted | 0001 to 0031 | 19 a turn, and 692 with the compilers off |
+| All of `JSTests/stress`, default options | before 0038 | 5,343 pass, 6 fail, 241 left out |
+| Every second file of it, eager options | before 0038 | 2,617 pass, 4 fail, 175 left out |
+| All of `JSTests/wasm`, default options | before 0038 | 1,125 pass, 35 fail, 360 left out |
+| A part of it, eager options | before 0038 | 189 pass, 2 fail. Stopped before the end |
+| The tests about regular expressions in `stress`, `mozilla` and `LayoutTests`, their compiler on | before 0038 | 711, 222 and 104 pass, none fail |
+| `test/wasm-random.js`, 4,000 random programs | all 43 | The same results as node on all |
+| `test/no-c-loop.sh` | all 43 | Passes: compiled by Baseline, DFG and BBQ |
 
-| `JSTests/stress`, a second sample of 269 files | 0001 to 0031 | 531 runs pass, 7 fail: see below |
-| The two files of these that crashed (`iterator-dfg-fast-path-no-generic.js`, `set-iterator-fast-watchpoint-invalidate-symbol-iterator.js`) | 0001 to 0034 | Pass |
-| `JSTests/stress`, 421 files about regular expressions, default options, their compiler off | 0001 to 0031 | All pass |
+**The full sets are running again now with all 43 patches.** So far that is 3,295 runs of `stress`, with 2 failures.
 
-The 7 failing runs of the second sample: 4 were the crash that patch 0032 mends, 2 were `date-two-digit-years.js`, which wants Californian time (`tests.py` sets that now), and `waitasync-promise-timeout-finite-gc.js` ran out of time once on a very busy computer.
+What fails:
 
-**One more test fails and is open:** `stress/for-of-const-closure-captured-tier-up.js` with the eager options. The function is compiled 3 times by the DFG and the test allows 2. The result is right, it only costs time.
+- **Mended since by 0038 and 0039**: `array-length-store-ic-by-val.js`, `dfg-number-check-takes-int32.js`. Both tests came with the patches.
+- **Still fail with all 43, and not explained yet**: `async-iterator-open-next-loljit.js` (the process ends), `finalization-registry-dead-token-key-is-pruned.js`.
+- **Not run again yet, and not explained**: `int8-repeat-in-then-out-of-bounds.js`, `sampling-profiler-display-name.js` (the process ends), `shadow-chicken-enabled.js`.
+- **WebAssembly**: 12 of the 35 are about JSPI and 7 about SIMD, which 32-bit doesn't have. The other 16 are being looked into. A list comes with the finished run.
 
-Of the WebAssembly files 10 still fail, all for reasons outside what 32-bit has:
+**Two things that were open:**
 
-- **JSPI** (5): `stress/jspi-basic.js`, `jspi-rejection.js`, `jspi-suspending-reentry-from-conversion.js`, `jspi-exceptions-from-wasm.js`, `jspi-stack-traces.js`. It's new since 2.52 and only written for 64-bit; patch 0020 switches it off.
-- **SIMD** (3): `stress/inline-wasm-simd-into-non-simd.js`, `stress/simd-multimemory.js`, `gc/struct-new-default-v128.js`. There's no SIMD on 32-bit. (`struct-new-default-v128.js` was run on its own.)
-- **Not for this build** (2): `stress/block-signature-create-adhoc-type-definition.js` wants the `fuzzilli` function of a fuzzing build. `v8/exceptions-utils.js` is a helper of other tests, not a test.
+- The regular expressions' compiler was off because it and the interpreter gave different answers. The compiler was right. The interpreter had the mistake that 0035 mends, and a 64-bit WebKit has it too.
+- `stress/for-of-const-closure-captured-tier-up.js` fails with the eager options because the DFG compiles a function 3 times and the test allows 2. A 64-bit WebKit with the same options does the same. The test is meant for its own options, and passes with them.
 
-These are samples: about three fifths of the WebAssembly files haven't run yet.
+**What WebAssembly still got wrong.** 2.52's own 32-bit compiler, and so ours until patch 0040, kept 64-bit values right only while registers were free. `i64.rem_u` by a constant could divide by 0, which ends the process; 128-bit multiplication, which `long double` needs, was wrong two times out of three. WebKit's tests hardly see it. `test/wasm-random.js` makes random programs, with 64-bit values, calls, several results, exceptions, structs, arrays and atomics: of 300, 2.52 gets 55 wrong, and node, a 64-bit WebKit and this one agree on all.
 
-## The compiler for regular expressions: fast, but not safe yet
+## Speed
 
-WebKit leaves it off on 32-bit (`useRegExpJIT`), and so do we for now. With `--useRegExpJIT=1` many patterns are 5 to 300 times faster:
+Counted ARM instructions, less those of an empty program, so they don't depend on the computer. They aren't milliseconds on a real chip.
 
-| `test/regexp-speed.js`, milliseconds in the emulator | Off | On |
+Three engines, 82 programs: `bench.js`, SunSpider, V8's suite, JetStream 2 and five WebAssembly programs. "2.52" is Debian's ready-made 2.52.6 for armhf, built with GCC. "2.52, same compiler" is our own build of it, with the same clang and options as this one. The figure is the middle (geometric mean) of each program's instructions divided by 2.52's, so 0.59 means 41 % fewer.
+
+| | against 2.52 | against 2.52, same compiler |
 |---|---|---|
-| Words | 34.0 | 6.9 |
-| Web addresses | 16.5 | 0.05 |
-| Dates with groups | 37.0 | 0.10 |
-| Trimming | 82.1 | 9.0 |
-| Repeated groups, back references | 115.2, 28.2 | 108.7, 31.0 |
+| All | **0.59** | **0.63** |
+| `bench.js` | 0.52 | 0.52 |
+| SunSpider | 0.47 | 0.46 |
+| V8's suite | 0.61 | 0.70 |
+| JetStream 2 | 0.72 | 0.83 |
 
-But it isn't always right. `test/regexp-random.js` makes random patterns and strings; run it with the compiler on and off and compare. **Seed 105 with 1500 cases gives two different answers**, every time, and the interpreter's look right:
+Most is won where regular expressions are used: `regexp-dna` needs 0.07 of what it did. The worst against Debian's are `unipoker` (1.07) and `splay` (1.05), and against our own build `calls` in `bench.js` (1.18) and `unipoker` (1.09).
 
-- case 159, `/K*A\d+/is` in a long string: found at 585 instead of 584, so the `k` before the `A` is missed;
-- case 1175, `/[α-ωa-cb]{3}\s*\nK/gi`: a match at 286 isn't found at all.
+This was measured before patches 0038 to 0043. They are being counted now: 64 programs so far, and none of them more than 6 % above 2.52.
 
-Both ignore case and have a `K`, and both strings hold characters above U+00FF. Short strings of that kind come out right. Seeds 101 to 104 show no difference, and WebKit's own tests don't find it either: 237 runs with the compiler on all passed before we stopped. Whether a 64-bit WebKit does the same hasn't been tried.
+## Regular expressions
+
+WebKit leaves their compiler off on 32-bit (`useRegExpJIT`). Patch 0037 switches it on. Million instructions of `test/regexp-speed.js`:
+
+| | Off | On |
+|---|---|---|
+| Web addresses | 2.35 | 0.13 |
+| Dates with groups | 5.42 | 0.16 |
+| E-mail addresses | 10.3 | 0.96 |
+| Words | 4.27 | 1.47 |
+| Trimming | 11.5 | 3.0 |
+| No upper or lower case | 4.70 | 0.17 |
+| Groups that repeat | 20.5 | 20.5 |
+| Back references | 5.40 | 5.41 |
+| A pattern that's used once | 1.50 | 2.12 |
+
+Over the 17 programs of the speed table that use them, it needs 0.56 times the instructions. `test/regexp-random.js` found no fault: 100 seeds with 1500 cases each, compared with the interpreter and with V8, and seeds on a 64-bit WebKit too.
 
 ## Not done yet
 
-- The fault above.
-- Why `for-of-const-closure-captured-tier-up.js` compiles once too often.
-- Build and try the five patches in `not-built-yet`.
-
-- `test/no-c-loop.sh` measures time, and can fail on a very busy computer because the DFG compiles in the background. It did once with patches 0001 to 0031. It should wait for the compiler, and count instructions.
-- The full test sets.
-- A speed comparison with 2.52 on real pages.
-- The complete WPE WebKit, WebGL and video.
+- The full test sets with all 43 patches, and the failures above.
+- Real pages against 2.52, WebGL and video with the complete WPE WebKit.
 - Real hardware.
 
 ## Please look here first
@@ -111,22 +132,23 @@ Both ignore case and have a `K`, and both strings hold characters above U+00FF. 
 
 ## Try it
 
-The scripts in [test](test) need clang-18, lld, ninja, `g++-arm-linux-gnueabihf`, `libc6-dev-armhf-cross` and `qemu-arm`. `test/env.sh` says which folders they use. They were adapted from the ones used for the results above, and haven't been run from start to end in this form.
+The scripts in [test](test) need clang-18, lld, ninja, `g++-arm-linux-gnueabihf`, `libc6-dev-armhf-cross` and `qemu-arm`; those that count also QEMU's `qemu-plugin.h` (`test/nocloop/insn.c` says how). `test/env.sh` says which folders they use.
 
     test/make-sysroot.sh                      # ICU for armhf
     test/build.sh                             # the jsc shell
-    test/no-c-loop.sh jsc test/jsc.sh         # is it compiled code?
-    test/tests.py --every 20 stress           # JavaScript
-    test/tests.py --every 5 wasm/stress wasm/gc wasm/v8
+    test/no-c-loop.sh jsc test/jsc.sh         # is it compiled code? Counts instructions and waits for the compilers
+    test/tests.py stress                      # JavaScript; stopped and started again it goes on where it was
+    test/tests.py wasm/stress wasm/gc wasm/v8 # WebAssembly
     test/jsc.sh test/wasmops.js               # every numeric instruction
+    test/jsc.sh test/wasm-random.js -- 1 300  # random WebAssembly; compare with `node test/wasm-random.js 1 300`
     test/random.sh 1 200                      # random programs, compilers against interpreter
-    test/jsc.sh test/regexp-random.js -- 105 1500   # once like this, once with --useRegExpJIT=1 before the file
+    test/jsc.sh test/regexp-random.js -- 105 1500   # once like this, once with --useRegExpJIT=0 before the file
     test/jsc.sh test/regexp-speed.js
-    test/jsc.sh test/bench.js -- objects      # fixed pieces of work for comparing two builds, hardly used yet
+    test/speed.py ours test/jsc.sh            # counts bench.js, SunSpider, V8's suite and JetStream 2; --compare ours other
 
 ## Related work
 
-[robin-webos](https://github.com/mihai2mn/robin-webos) brings JavaScript's compilers back on WPE WebKit 2.54.3 for a 32-bit ARM television (`docs/jit-armv7.md` there), and tested it on the real thing. It leaves WebAssembly out. What we took over keeps its authors' names and says where it's from: patches 0032 to 0034 here, and four of the five in `not-built-yet`. Some of it began in [webos-browser-lab](https://github.com/ViieeS/webos-browser-lab) (MIT). The comparison isn't finished.
+[robin-webos](https://github.com/mihai2mn/robin-webos) brings JavaScript's compilers back on WPE WebKit 2.54.3 for a 32-bit ARM television (`docs/jit-armv7.md` there), and tested it on the real thing. It leaves WebAssembly out. What we took over keeps its authors' names and says where it's from: patches 0032 to 0034 here, and patches 0001 to 0004 in `browser`. Some of it began in [webos-browser-lab](https://github.com/ViieeS/webos-browser-lab) (MIT).
 
 ## Licence
 

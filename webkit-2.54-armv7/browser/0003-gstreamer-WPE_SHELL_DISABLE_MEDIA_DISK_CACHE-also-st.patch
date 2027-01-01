@@ -1,5 +1,7 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Wren <wren@localhost>
-Subject: [PATCH 3/4] gstreamer: WPE_SHELL_DISABLE_MEDIA_DISK_CACHE also stops
+Date: Fri, 1 Jan 2027 05:50:08 +0000
+Subject: gstreamer: WPE_SHELL_DISABLE_MEDIA_DISK_CACHE also stops
  urisourcebin's download buffer
 
 The playbin "download" flag honoured it, but urisourcebin's "download" property was set for every preload=auto player.
@@ -13,11 +15,11 @@ From: patch 0012 of mihai2mn/robin-webos (buildroot-external/patches/wpewebkit/2
 sostk/webos-wpe-browser. Licence: that of the changed file (LGPL-2.0-or-later).
 Changed here: nothing.
 ---
- .../WebCore/platform/graphics/gstreamer/MediaPlayerPrivateGStreamer.cpp | 2 +-
+ .../platform/graphics/gstreamer/MediaPlayerPrivateGStreamer.cpp | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/Source/WebCore/platform/graphics/gstreamer/MediaPlayerPrivateGStreamer.cpp b/Source/WebCore/platform/graphics/gstreamer/MediaPlayerPrivateGStreamer.cpp
-index fa2154e..d9f05ab 100644
+index fa2154ee76..d9f05ab5f0 100644
 --- a/Source/WebCore/platform/graphics/gstreamer/MediaPlayerPrivateGStreamer.cpp
 +++ b/Source/WebCore/platform/graphics/gstreamer/MediaPlayerPrivateGStreamer.cpp
 @@ -2828,7 +2828,7 @@ void MediaPlayerPrivateGStreamer::configureElement(GstElement* element)
